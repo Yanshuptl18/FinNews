@@ -19,8 +19,8 @@ class Settings(BaseSettings):
 
     app_name: str = "FinNews"
     app_env: Literal["development", "staging", "production", "test"] = "development"
-    app_version: str = "0.1.0"
-    app_phase: str = "phase-1-foundation"
+    app_version: str = "0.2.0"
+    app_phase: str = "phase-2-ingestion"
     debug: bool = False
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     # Public API abuse protection (no login / no user accounts).
     rate_limit_enabled: bool = True
     rate_limit_requests_per_minute: int = Field(default=60, ge=1, le=10000)
+    ingestion_trigger_rate_limit_per_minute: int = Field(default=3, ge=1, le=60)
     trusted_proxy_count: int = Field(default=0, ge=0, le=5)
 
     # PostgreSQL + pgvector connection string.
@@ -47,14 +48,81 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = ""
 
-    # Planned data source settings (Phase 2).
-    sec_edgar_user_agent: str = "FinNewsResearch/0.1 (contact@example.com)"
+    # Financial data ingestion settings (Phase 2).
+    ingestion_timeout_seconds: float = Field(default=20.0, ge=2.0, le=120.0)
+    ingestion_max_retries: int = Field(default=3, ge=0, le=6)
+    ingestion_default_max_records: int = Field(default=25, ge=1, le=250)
+
+    # GDELT DOC API v2 search queries (comma-separated, broad multi-market defaults).
+    gdelt_default_queries: str = (
+        "global financial markets earnings,central bank interest rates inflation"
+    )
+    gdelt_timespan: str = "24h"
+
+    # Public RSS/Atom feeds (comma-separated URLs).
+    rss_default_feeds: str = (
+        "https://www.federalreserve.gov/feeds/press_all.xml,"
+        "https://www.sec.gov/news/pressreleases.rss,"
+        "https://www.ecb.europa.eu/rss/press.html,"
+        "https://www.bankofengland.co.uk/rss/news"
+    )
+
+    # SEC EDGAR fair-access settings (descriptive User-Agent required, <=10 req/s).
+    sec_edgar_user_agent: str = "FinNewsResearch/0.2 (contact@example.com)"
+    sec_edgar_default_ciks: str = "0000320193,0000789019,0001652044"
+    sec_edgar_form_types: str = "10-K,10-Q,8-K"
+
+    # World Bank Open Data indicator codes and country codes.
+    world_bank_indicators: str = "NY.GDP.MKTP.KD.ZG,FP.CPI.TOTL.ZG,SL.UEM.TOTL.ZS"
+    world_bank_countries: str = "WLD,USA,IND,GBR,JPN,DEU"
+
+    # FRED API (optional free key — https://fred.stlouisfed.org/docs/api/api_key.html).
     fred_api_key: str = ""
+    fred_series_ids: str = "CPIAUCSL,UNRATE,FEDFUNDS,GDP"
+
+    @staticmethod
+    def _split_csv(value: str) -> list[str]:
+        return [item.strip() for item in value.split(",") if item.strip()]
 
     @property
     def cors_origin_list(self) -> list[str]:
         """Return parsed, non-empty CORS origins."""
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        return self._split_csv(self.cors_origins)
+
+    @property
+    def gdelt_query_list(self) -> list[str]:
+        """Return configured GDELT default search queries."""
+        return self._split_csv(self.gdelt_default_queries)
+
+    @property
+    def rss_feed_list(self) -> list[str]:
+        """Return configured RSS/Atom feed URLs."""
+        return self._split_csv(self.rss_default_feeds)
+
+    @property
+    def sec_edgar_cik_list(self) -> list[str]:
+        """Return configured SEC EDGAR CIKs."""
+        return self._split_csv(self.sec_edgar_default_ciks)
+
+    @property
+    def sec_edgar_form_list(self) -> list[str]:
+        """Return configured SEC EDGAR filing form types."""
+        return [form.upper() for form in self._split_csv(self.sec_edgar_form_types)]
+
+    @property
+    def world_bank_indicator_list(self) -> list[str]:
+        """Return configured World Bank indicator codes."""
+        return self._split_csv(self.world_bank_indicators)
+
+    @property
+    def world_bank_country_list(self) -> list[str]:
+        """Return configured World Bank country codes."""
+        return [code.upper() for code in self._split_csv(self.world_bank_countries)]
+
+    @property
+    def fred_series_list(self) -> list[str]:
+        """Return configured FRED series IDs."""
+        return [series.upper() for series in self._split_csv(self.fred_series_ids)]
 
     @property
     def is_production(self) -> bool:

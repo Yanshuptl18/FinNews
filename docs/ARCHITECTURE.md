@@ -1,6 +1,6 @@
 # FinNews Architecture
 
-> **Status:** Living architecture document. Phase 1 foundation is **implemented**; Phases 2–10 components are **planned** and clearly marked below.
+> **Status:** Living architecture document. Phase 1 foundation and Phase 2 ingestion engine are **implemented**; Phases 3–10 components remain **planned**.
 
 ## 1. Architectural Style
 
@@ -45,8 +45,10 @@ Solid lines represent the Phase 1 core path or planned primary runtime flow; dot
 | `core` | 1 | Env settings, structured JSON/text logging, error handlers, rate limit middleware | Implemented |
 | `db` | 1 | SQLAlchemy 2.0 engine, session factory, declarative `Base`, Alembic setup | Implemented |
 | `api/routes/health.py` | 1 | Liveness, readiness, and metadata health checks | Implemented |
-| `providers/sources/*` | 2 | GDELT, RSS, SEC EDGAR, World Bank, FRED, IR, regulators | Planned |
-| `services/ingestion/*` | 2 | Normalization, URL/content deduplication, health tracking, idempotent writes | Planned |
+| `ingestion/providers/*` | 2 | GDELT, RSS/Atom, SEC EDGAR, World Bank, FRED | Implemented |
+| `ingestion/service.py` | 2 | Normalization, 3-level dedup design, run audit, idempotent upserts | Implemented |
+| `jobs/ingest.py` | 2 | Standalone CLI runner (`python -m app.jobs.ingest`) | Implemented |
+| `api/routes/{sources,ingestion,news,economics}.py` | 2 | Public ingestion monitoring, trigger, news & macro endpoints | Implemented |
 | `services/intelligence/*` | 3 | Entity extraction/resolution, sentiment, event detection/clustering | Planned |
 | `services/knowledge/*` | 4 | Chunking, embedding generation, pgvector storage, sparse index | Planned |
 | `services/rag/*` | 5 | Query understanding, dense + sparse retrieval, RRF, reranking, citation verification | Planned |

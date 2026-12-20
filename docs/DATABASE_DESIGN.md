@@ -1,6 +1,6 @@
 # FinNews Database Design
 
-> **Status:** PostgreSQL + `pgvector` engine, SQLAlchemy 2.0 `Base` (with constraint naming conventions), session factory, and Alembic migration environment are **implemented** in Phase 1. **No business tables have been migrated yet** — all tables below are **planned** for Phases 2–7.
+> **Status:** Phase 1 DB setup **and** Phase 2 ingestion schema (`0001_create_ingestion_schema` — `data_sources`, `ingestion_runs`, `documents`, `economic_series`, `economic_observations`) are **implemented** via SQLAlchemy 2.0 + Alembic. Live PostgreSQL migration application is pending database provisioning (Neon Free or local PostgreSQL). Tables for Phases 3–7 remain **planned**.
 
 ## 1. Database Choice & Free-Tier Verification
 

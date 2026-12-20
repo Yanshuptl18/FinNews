@@ -1,6 +1,15 @@
-"""ORM models package.
+"""SQLAlchemy ORM models package for FinNews."""
 
-Business tables are intentionally not created during Phase 1 foundation.
-Phase 2 will introduce data_sources, ingestion_runs, documents, economic_series,
-and economic_observations. See docs/DATABASE_DESIGN.md for the planned schema.
-"""
+from app.models.data_source import DataSource
+from app.models.document import Document
+from app.models.economic import EconomicObservation, EconomicSeries
+from app.models.ingestion_run import ALLOWED_INGESTION_STATUSES, IngestionRun
+
+__all__ = [
+    "ALLOWED_INGESTION_STATUSES",
+    "DataSource",
+    "Document",
+    "EconomicObservation",
+    "EconomicSeries",
+    "IngestionRun",
+]

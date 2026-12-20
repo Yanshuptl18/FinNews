@@ -57,4 +57,12 @@ Configure these securely in each provider's dashboard (never commit `.env`):
 
 ## 5. Local Development Infrastructure
 
-A local PostgreSQL 16 + `pgvector` container is provided in `infra/docker-compose.yml` for developers with Docker Desktop running. It is optional for Phase 1 unit tests and liveness checks.
+## 6. Scheduled Ingestion Workflow (Phase 2)
+
+- Workflow file: `.github/workflows/ingest.yml` (`workflow_dispatch` enabled; `schedule:` cron line commented out until secrets are configured).
+- Required GitHub Actions secrets for persisted runs:
+  - `DATABASE_URL` (Neon Postgres Free Tier connection string)
+  - `SEC_EDGAR_USER_AGENT` (descriptive app name + real contact email)
+  - `FRED_API_KEY` (optional free key from FRED)
+- Concurrency group `finnews-ingestion` prevents overlapping runs (`cancel-in-progress: false`).
+- Bounded execution: `timeout-minutes: 15` and configurable `--max-records`.

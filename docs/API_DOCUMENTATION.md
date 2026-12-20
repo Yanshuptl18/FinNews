@@ -1,6 +1,6 @@
 # FinNews API Documentation
 
-> **Status:** Base URL prefix `/api/v1`. In Phase 1, only the health and service metadata endpoints below are **implemented**. All other routes are **planned** and will return `404` until implemented in their respective phase.
+> **Status:** Base URL prefix `/api/v1`. Phase 1 health endpoints and Phase 2 ingestion/news/economics endpoints below are **implemented**. Phases 3–9 endpoints remain **planned**.
 
 All endpoints are **public** (no authentication, no login, no API key required by browser users). Abuse protection uses IP-based rate limiting returning HTTP `429 Too Many Requests` with a `Retry-After` header.
 
@@ -100,15 +100,28 @@ Combined status endpoint used by the frontend shell to display backend version, 
 
 ---
 
-## Planned Endpoints (Phases 2–9)
+## Implemented Endpoints (Phase 2 — Ingestion & Read APIs)
+
+All list endpoints support `page` (`>=1`) and `page_size` (`1..100`, up to `200` for economic series observations) and never expose API keys or secrets.
+
+- `GET /api/v1/sources` — Registered providers, license posture, polling interval, and `configured` state.
+- `GET /api/v1/sources/health` — Aggregate health summary, `database_available` flag, schedule info, and latest run status per provider.
+- `GET /api/v1/ingestion/runs` — Paginated audit history (`?source=&status=&page=&page_size=`).
+- `GET /api/v1/ingestion/runs/{run_id}` — Single execution audit record (`404` if missing).
+- `POST /api/v1/ingestion/trigger` — Manual bounded trigger (`source`, `queries`, `max_records <= 50`, `dry_run`). Enforces strict IP rate limiting (`INGESTION_TRIGGER_RATE_LIMIT_PER_MINUTE`, returns `429`) and overlap lock (returns `409 Conflict` when another run is active).
+- `GET /api/v1/news` — Paginated documents (`?source=&document_type=&publisher=&completeness=&q=&since=&until=&page=&page_size=`).
+- `GET /api/v1/news/{document_id}` — Full provenance, license metadata, and permitted content (`404` if missing).
+- `GET /api/v1/economics/series` — Paginated indicator series (`?source=&country_code=&q=&page=&page_size=`).
+- `GET /api/v1/economics/series/{series_id}` — Series metadata with paginated observations (missing values returned as `null`, never `0`).
+
+---
+
+## Planned Endpoints (Phases 3–9)
 
 | Route Group | Phase | Description |
 | --- | --- | --- |
-| `GET /api/v1/sources`, `GET /api/v1/ingestion/runs` | 2 | Connector health, coverage metadata, and ingestion run history |
-| `GET /api/v1/news`, `GET /api/v1/news/{id}` | 2 | Paginated, filterable financial news with provenance & access level |
 | `GET /api/v1/companies`, `GET /api/v1/companies/{ticker}` | 3 | Company directory, mentions, sentiment, and events |
 | `GET /api/v1/events`, `GET /api/v1/events/{id}` | 3 | Clustered financial events and supporting sources |
-| `GET /api/v1/economics/series`, `GET /api/v1/economics/series/{id}` | 2–3 | World Bank and FRED macroeconomic indicators |
 | `POST /api/v1/search` | 4–5 | Hybrid dense + sparse search with RRF scoring |
 | `POST /api/v1/research/ask` | 5–6 | Citation-grounded AI research query (returns `503` when free LLM quota is exhausted) |
 | `POST /api/v1/research/compare` | 7 | Side-by-side company and competitor analysis |

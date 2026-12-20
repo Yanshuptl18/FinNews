@@ -14,22 +14,36 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 - **Public access — no login**: no user accounts, JWT, signup, or passwords. User preferences and watchlists will use browser `localStorage`; backend endpoints apply IP-based rate limiting.
 - **Honest provenance and coverage**: stores metadata-only, snippet-only, or permitted full-text records without bypassing paywalls or inventing citations.
 
-## Current Status — Phase 1 (Foundation)
+## Current Status — Phase 2 (Global Financial Data Ingestion Engine)
 
 | Capability | Status |
 | --- | --- |
 | Project structure, docs, `.env.example`, `.gitignore` | Implemented |
 | FastAPI backend foundation, settings, structured logging, rate limiter | Implemented |
 | Health endpoints (`/api/v1/health/live`, `/api/v1/health/ready`, `/api/v1/health`) | Implemented |
-| SQLAlchemy 2.0 + Alembic PostgreSQL setup | Implemented (no business tables yet) |
-| React + Vite + TypeScript + Tailwind responsive shell & navigation | Implemented |
-| GitHub Actions CI foundation | Implemented |
-| Financial data ingestion (GDELT, RSS, SEC EDGAR, World Bank, FRED) | Planned (Phase 2) |
+| Ingestion schema & Alembic migration (`0001_create_ingestion_schema`) | Implemented (5 tables) |
+| Providers: GDELT, RSS/Atom, SEC EDGAR, World Bank, FRED | Implemented (fixture-tested; live DB pending) |
+| Normalization (UTC, URL, publisher, language, SHA-256) & 3-level dedup design | Implemented |
+| Idempotent ingestion service, CLI (`python -m app.jobs.ingest`), public APIs | Implemented |
+| GitHub Actions ingestion workflow (`.github/workflows/ingest.yml`) | Implemented (cron commented until secrets set) |
+| React + Vite + TypeScript + Tailwind responsive shell & navigation | Implemented (Phase 1 shell) |
 | Sentiment, entity extraction, event detection & clustering | Planned (Phase 3) |
 | Embeddings (`gemini-embedding-001`), pgvector, sparse retrieval | Planned (Phase 4) |
 | Hybrid RAG, RRF, reranking, citation verification | Planned (Phase 5) |
 | Cloud LLM integration (Gemini API free tier, quota handling, caching) | Planned (Phase 6) |
 | Research engine, full dashboards, evaluation, cloud deployment | Planned (Phases 7–10) |
+
+### CLI Ingestion Runner
+
+From `backend/` (with `.venv` activated):
+
+```powershell
+# Safe dry run (no database required)
+python -m app.jobs.ingest --source gdelt --query "central bank interest rates" --max-records 10 --dry-run
+
+# Persist all enabled providers (requires DATABASE_URL pointing to PostgreSQL)
+python -m app.jobs.ingest --source all --max-records 25
+```
 
 ## Repository Structure
 

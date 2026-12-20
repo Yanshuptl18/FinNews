@@ -2,6 +2,18 @@
 
 All notable changes to FinNews are documented in this file.
 
+## [0.2.0] - 2026-12-20 — Phase 2 Global Financial Data Ingestion Engine
+
+### Added
+- SQLAlchemy 2.0 ORM models (`data_sources`, `ingestion_runs`, `documents`, `economic_series`, `economic_observations`) and reversible Alembic migration `0001_create_ingestion_schema`.
+- Common ingestion core (`backend/app/ingestion/`): typed errors, normalized schemas, reusable HTTPX client with monotonic per-provider rate limiting and exponential backoff, UTC/URL/text/language normalization, SHA-256 hashing, and three-level deduplication architecture.
+- Five independent provider connectors: GDELT DOC API v2, RSS/Atom (`feedparser`), compliant SEC EDGAR (`<= 5 req/s` cap, descriptive `User-Agent`, 10-K/10-Q/8-K), World Bank Open Data v2 (pagination, preserves `None`), and optional FRED (requires `FRED_API_KEY`, handles `"."` as `None`).
+- Idempotent `IngestionService` with fault isolation, run audit logging, and `dry_run` mode.
+- Standalone CLI runner (`python -m app.jobs.ingest`).
+- Public API routes: `/api/v1/sources`, `/api/v1/sources/health`, `/api/v1/ingestion/runs`, `/api/v1/ingestion/runs/{run_id}`, `POST /api/v1/ingestion/trigger` (rate-limited + overlap-locked), `/api/v1/news`, `/api/v1/news/{document_id}`, `/api/v1/economics/series`, `/api/v1/economics/series/{series_id}`.
+- GitHub Actions workflow `.github/workflows/ingest.yml` (`workflow_dispatch` active, cron safely commented out until secrets are configured).
+- Deterministic unit and isolated SQLite integration tests for parsers, normalization, deduplication, persistence, idempotency, fault isolation, APIs, and CLI validation.
+
 ## [0.1.0] - 2026-12-20 — Phase 1 Foundation
 
 ### Added

@@ -6,8 +6,8 @@
 
 | Phase | Name | Status |
 | --- | --- | --- |
-| 1 | Foundation | **In Progress (Current Session)** |
-| 2 | Financial Data Ingestion | Planned |
+| 1 | Foundation | **Complete (live DB pending)** |
+| 2 | Financial Data Ingestion | **Implemented (live DB migration pending)** |
 | 3 | Financial Intelligence Processing | Planned |
 | 4 | Knowledge Base | Planned |
 | 5 | Advanced RAG | Planned |
@@ -33,16 +33,18 @@
 *Note: Local PostgreSQL rejected password auth for the default `finnews` user (no `.env` or `finnews` database/role exists yet, and Docker Desktop daemon is not running). Live database connectivity and first Alembic migration remain to be verified using Neon Free or local PostgreSQL.*
 
 ## Phase 2 — Financial Data Ingestion
-- Design and migrate `data_sources`, `ingestion_runs`, `documents`, `economic_series`, `economic_observations` tables.
-- Implement connectors respecting rate limits and terms of use:
-  1. GDELT (global news discovery)
-  2. Official RSS feeds (financial publications & press releases)
-  3. SEC EDGAR (company filings with compliant `User-Agent`)
-  4. World Bank Open Data
-  5. FRED (optional free API key)
-- Normalization, URL/content deduplication, access-level tagging (`metadata_only`, `snippet_only`, `permitted_full_text`).
-- Idempotent CLI runner + GitHub Actions scheduled cron workflow.
-- Source health and ingestion monitoring endpoints.
+- [x] SQLAlchemy 2.0 models and Alembic migration (`0001_create_ingestion_schema`) for `data_sources`, `ingestion_runs`, `documents`, `economic_series`, `economic_observations`.
+- [x] Connectors respecting rate limits and terms of use:
+  1. GDELT DOC API v2 (global news discovery)
+  2. Official RSS/Atom feeds (`feedparser`)
+  3. SEC EDGAR (10-K/10-Q/8-K metadata with compliant `User-Agent` and `<=5 req/s` cap)
+  4. World Bank Open Data v2 (pagination, preserves `None`)
+  5. FRED (optional free `FRED_API_KEY`, handles `"."` as `None`)
+- [x] Normalization (URL, publisher, language, UTC timestamps, SHA-256 hash), 3-level deduplication architecture, and access-level tagging (`metadata_only`, `snippet_only`, `permitted_full_text`).
+- [x] Idempotent `IngestionService`, standalone CLI runner (`python -m app.jobs.ingest`), and `.github/workflows/ingest.yml` (`workflow_dispatch` active; cron commented out until secrets are configured).
+- [x] Public source health, ingestion run monitoring, manual trigger (rate-limited + overlap-locked), news, and economics endpoints.
+- [x] Deterministic unit tests and isolated SQLite integration tests.
+- [ ] Apply Alembic migration and run first persisted ingestion against live PostgreSQL (Neon Free or local DB).
 
 ## Phase 3 — Financial Intelligence Processing
 - Company entity dictionary (seeded from SEC EDGAR company tickers JSON) and entity extraction/resolution.
