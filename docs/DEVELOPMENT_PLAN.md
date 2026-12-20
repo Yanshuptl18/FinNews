@@ -15,7 +15,7 @@
 | 7 | Financial Research Engine | **Implemented (mock/SQLite-tested; live DB & key pending)** |
 | 8 | Frontend Product Development | **Implemented (mock-tested; live E2E pending)** |
 | 9 | Testing and Optimization | **Implemented (CONDITIONALLY READY — live DB/LLM pending)** |
-| 10 | Deployment | Planned |
+| 10 | Deployment | **Blocked (awaiting user cloud accounts/secrets; IaC ready)** |
 
 ## Phase 1 — Foundation (Current)
 - [x] Workspace inspection and free-tier verification
@@ -113,8 +113,10 @@
 - [ ] Live Neon PostgreSQL, free-tier `GEMINI_API_KEY`, and Chromium E2E verification prior to public Phase 10 launch.
 
 ## Phase 10 — Deployment
-- Deploy PostgreSQL + `pgvector` on Neon Free Tier.
-- Deploy FastAPI backend on Render Free Web Service.
-- Deploy React SPA on Vercel Hobby (non-commercial).
-- Configure GitHub Actions cron ingestion workflows and secrets.
-- Full end-to-end verification and production runbook.
+- [x] Verified current free-tier terms (2026-12-20) for Vercel Hobby, Render Free, Neon Free, and Google Gemini Developer API free tier.
+- [x] Added safe, secret-free `render.yaml` Blueprint (`plan: free`, `healthCheckPath: /api/v1/health/live`) alongside existing `frontend/vercel.json` and `infra/Dockerfile.backend`.
+- [x] Documented exact operator launch checklist and honest status in `docs/PHASE_10_DEPLOYMENT_REPORT.md`.
+- [ ] User provisions Neon Postgres Free Tier and runs `alembic upgrade head` (`0001`–`0004`).
+- [ ] User deploys Render Free backend and sets private env vars (`DATABASE_URL`, `CORS_ORIGINS`, `GEMINI_API_KEY`, `SEC_EDGAR_USER_AGENT`, optional `FRED_API_KEY`).
+- [ ] User deploys Vercel Hobby frontend (`VITE_API_BASE_URL` pointing to Render HTTPS URL).
+- [ ] Execute live end-to-end smoke test, controlled initial ingestion, and Gemini free-tier check.

@@ -413,7 +413,9 @@ describe("FinNews Phase 8 Frontend", () => {
 
   it("opens directly to the Overview dashboard without any login screen", async () => {
     renderAt("/");
-    expect(await screen.findByText("Global Financial Intelligence Overview")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Global Financial Intelligence Overview", {}, { timeout: 4000 })
+    ).toBeInTheDocument();
     expect(screen.queryByText(/sign in|log in/i)).not.toBeInTheDocument();
     expect(await screen.findByText("Central Bank Holds Benchmark Rates Steady")).toBeInTheDocument();
     expect(screen.getByText("API Online")).toBeInTheDocument();

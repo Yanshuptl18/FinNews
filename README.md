@@ -26,7 +26,7 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 | Phase 2–7 backend engines & 51 OpenAPI paths (`0001`–`0004`, 18 tables) | Implemented (mock/SQLite-tested; live DB & key pending) |
 | Phase 8 React + TypeScript + Tailwind frontend (16 lazy-loaded routes, dark/light theme, Recharts) | Implemented (bundle split: `41.88 kB` entry JS, zero Vite chunk warnings) |
 | Phase 9 security audit, RAG/citation eval harness, resilience tests, dependency audit | Implemented (see [PHASE_9_REPORT.md](docs/PHASE_9_REPORT.md)) |
-| Cloud deployment (Neon, Render, Vercel, GitHub Actions secrets) | Planned (Phase 10 — not started) |
+| Phase 10 production deployment config (`render.yaml`, `frontend/vercel.json`, report) | **Prepared — live provisioning awaiting user accounts/secrets** (see [PHASE_10_DEPLOYMENT_REPORT.md](docs/PHASE_10_DEPLOYMENT_REPORT.md)) |
 
 ### CLI Runners
 
@@ -122,3 +122,4 @@ npm run build
 - [PHASE_7_REPORT.md](docs/PHASE_7_REPORT.md)
 - [PHASE_8_REPORT.md](docs/PHASE_8_REPORT.md)
 - [PHASE_9_REPORT.md](docs/PHASE_9_REPORT.md)
+- [PHASE_10_DEPLOYMENT_REPORT.md](docs/PHASE_10_DEPLOYMENT_REPORT.md)

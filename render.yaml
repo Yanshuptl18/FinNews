@@ -1,0 +1,50 @@
+# Render Blueprint for FinNews Backend (strictly ₹0 Free Tier — no paid services)
+# Deploy only after provisioning Neon Postgres Free Tier and obtaining your
+# Vercel frontend origin. Never commit real secret values to this file.
+services:
+  - type: web
+    name: finnews-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health/live
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_REQUESTS_PER_MINUTE
+        value: "60"
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      - key: SENTIMENT_BACKEND
+        value: lexicon
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_GENERATION_MODEL
+        value: gemini-3.5-flash-lite
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: EMBEDDING_DIMENSIONS
+        value: "768"
+      # Set privately in Render dashboard (never committed):
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SEC_EDGAR_USER_AGENT
+        sync: false
+      - key: FRED_API_KEY
+        sync: false

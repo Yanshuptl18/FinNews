@@ -2,6 +2,13 @@
 
 All notable changes to FinNews are documented in this file.
 
+## [1.0.0-rc1] - 2026-12-20 — Phase 10 Production Deployment Preparation
+
+### Added
+- Added secret-free `render.yaml` Blueprint targeting Render Free Web Service (`plan: free`, Python `3.11.9`, `/api/v1/health/live`, `sync: false` for private env vars).
+- Re-verified current free-tier terms (2026-12-20) for Vercel Hobby, Render Free, Neon Postgres Free Tier, and Google Gemini Developer API free tier.
+- Added `docs/PHASE_10_DEPLOYMENT_REPORT.md` documenting provider verification, deployment topology, operator runbook, environment variables, honest verification status, and exact external blockers awaiting user account credentials.
+
 ## [0.9.0] - 2026-12-20 — Phase 9 Security Hardening, RAG Evaluation & Bundle Optimization
 
 ### Security
