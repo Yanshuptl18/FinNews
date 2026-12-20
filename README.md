@@ -14,9 +14,9 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 - **Public access — no login**: no user accounts, JWT, signup, or passwords. User preferences and watchlists will use browser `localStorage`; backend endpoints apply IP-based rate limiting.
 - **Honest provenance and coverage**: stores metadata-only, snippet-only, or permitted full-text records without bypassing paywalls or inventing citations.
 
-## Current Status — Phase 5 (Advanced RAG, Evidence Selection & Citation Verification)
+## Current Status — Phase 6 (Cloud LLM Integration & Grounded Research Answers)
 
-> **Phase 5 note:** FinNews does **not** generate natural-language answers with an LLM yet. Cloud LLM answer synthesis is reserved for Phase 6. Phase 5 operates fully even without a `GEMINI_API_KEY` (falling back to genuine SQL Okapi BM25).
+> **Zero-cost cloud-only guarantee:** FinNews uses Google Gemini Developer API (`gemini-3.5-flash-lite`, verified 2026-12-20) on an eligible **free tier only**. There is **no Ollama**, **no local LLM**, **no paid fallback**, and **no provider-side paid context caching**. When free quota is exhausted or billing is required, FinNews gracefully returns evidence-only mode.
 
 | Capability | Status |
 | --- | --- |
@@ -26,11 +26,9 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 | Phase 2 ingestion schema, 5 providers, dedup, CLI, public APIs, workflow | Implemented (fixture-tested; live DB pending) |
 | Phase 3 intelligence schema, SEC tickers, entity resolution, sentiment, 21 events, clustering | Implemented (fixture-tested; live DB pending) |
 | Phase 4 knowledge base (`pgvector` `VECTOR(768)` + HNSW + BM25 + `embedding_cache` + RRF) | Implemented (mock-tested; live DB & key pending) |
-| Phase 5 query understanding (15 intents, temporal, decomposition), deterministic reranking | Implemented |
-| Phase 5 evidence selection, corroboration, contradiction detection, strict citation validation | Implemented |
-| Phase 5 sufficiency assessment (`sufficient` / `partially_sufficient` / `insufficient` / `unavailable`) | Implemented |
+| Phase 5 query understanding, reranking, evidence, corroboration, contradictions, citations | Implemented |
+| Phase 6 Gemini async REST provider, quota guard, LRU cache, claim verification & APIs | Implemented (mock-tested; live key pending) |
 | React + Vite + TypeScript + Tailwind responsive shell & navigation | Implemented (Phase 1 shell) |
-| Cloud LLM integration (Gemini API free tier, quota handling, caching, answer synthesis) | Planned (Phase 6) |
 | Research engine, full dashboards, evaluation, cloud deployment | Planned (Phases 7–10) |
 
 ### CLI Runners

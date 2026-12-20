@@ -77,4 +77,10 @@ Configure these securely in each provider's dashboard (never commit `.env`):
 
 - Phase 5 requires **zero new cloud services, zero neural rerankers, zero LLM API calls, and zero new PostgreSQL tables**.
 - Stage timings and counters live in lightweight in-process memory (`RagMetricsCollector`) and never log raw user queries.
-- All `/api/v1/rag/*` endpoints operate in `sparse_only_fallback` mode automatically when `GEMINI_API_KEY` is unset.
+## 10. Phase 6 Cloud LLM Verification & Cost Protection (Verified 2026-12-20)
+
+- **Default model:** `gemini-3.5-flash-lite` (free tier eligible on Google AI Studio without billing; `gemini-2.5-flash` began automatic rerouting on Dec 1, 2026). Optional free-tier alternative: `gemini-3.8-flash`.
+- **No paid Context Caching:** Provider-side Gemini Context Caching is **Paid-Tier ONLY** and is never called by FinNews. Application-level bounded LRU response caching is used instead.
+- **Strict ₹0 enforcement:** If Gemini ever responds with billing-required / payment-required errors, `QuotaManager` disables generation permanently (`paid_billing_required`) and serves evidence-only responses.
+- **No Ollama / no local LLM** in any environment.
+- **Live testing instructions:** Add a free-tier Google AI Studio `GEMINI_API_KEY` to `.env` (never commit it) and call `GET /api/v1/assistant/status` followed by a small synthetic `POST /api/v1/assistant/answer`.

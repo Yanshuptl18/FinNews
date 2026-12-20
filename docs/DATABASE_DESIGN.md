@@ -1,6 +1,6 @@
 # FinNews Database Design
 
-> **Status:** Phases 1–4 schemas (`0001_create_ingestion_schema` — 5 tables, `0002_create_intelligence_schema` — 7 tables, `0003_create_knowledge_base_schema` — 4 tables) are **implemented** (`17` total tables including `alembic_version`). **Phase 5 adds no new tables by design** — query analysis, reranking, corroboration, contradictions, citations, and sufficiency remain transient to avoid unbounded query-log growth within Neon Free's 1 GB cap and to avoid storing user queries on a public no-login platform. Tables for Phases 6–7 remain **planned**.
+> **Status:** Phases 1–4 schemas (`0001`–`0003`, `17` tables including `alembic_version`) remain current head. Phases 5 and 6 intentionally add **no new tables** — Phase 6 uses bounded in-process LRU response caching and in-process quota counters (avoiding Neon Free storage growth and avoiding storing user queries on a public no-login platform). Phase 7 tables remain **planned**.
 
 ## 1. Database Choice & Free-Tier Verification
 

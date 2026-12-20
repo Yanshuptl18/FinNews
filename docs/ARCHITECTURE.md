@@ -1,6 +1,6 @@
 # FinNews Architecture
 
-> **Status:** Living architecture document. Phases 1–5 are **implemented**. **Phase 5 does not generate LLM answers** — cloud LLM answer synthesis is reserved for Phase 6.
+> **Status:** Living architecture document. Phases 1–6 are **implemented** (cloud-only Gemini free tier, zero paid fallback, zero Ollama); Phases 7–10 remain **planned**.
 
 ## 1. Architectural Style
 
@@ -61,7 +61,9 @@ Solid lines represent the Phase 1 core path or planned primary runtime flow; dot
 | `rag/reranking/*`, `rag/retrieval_pipeline.py` | 5 | Explainable deterministic reranker & 10-stage evidence pipeline (no LLM answers) | Implemented |
 | `rag/evidence/*`, `rag/citations/*`, `rag/evaluation.py` | 5 | Corroboration, contradictions, selection, strict citation checks, sufficiency, `nDCG@K` | Implemented |
 | `api/routes/rag.py` | 5 | Public `/api/v1/rag/*` evidence, citation, contradiction & status endpoints | Implemented |
-| `providers/llm/*` | 6 | Provider abstraction, Gemini free tier, optional Groq, quota/retry/cache | Planned |
+| `llm/{base,gemini,factory,quota,cache}.py` | 6 | Cloud Gemini (`gemini-3.5-flash-lite`) REST client, billing block, RPM/RPD guard, LRU cache | Implemented |
+| `llm/{context,generation,verification,service}.py` | 6 | Injection-hardened context, structured output, claim-level DB citation verifier | Implemented |
+| `api/routes/assistant.py` | 6 | Public `/api/v1/assistant/{answer,status,quota}` endpoints (evidence-only fallback) | Implemented |
 | `services/research/*` | 7 | Company profiles, competitor comparison, risk/opportunity, report generation | Planned |
 
 ## 5. Planned Hybrid Retrieval & RAG Architecture (Phases 4–5)

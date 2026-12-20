@@ -11,7 +11,7 @@
 | 3 | Financial Intelligence Processing | **Implemented (live DB migration pending)** |
 | 4 | Knowledge Base | **Implemented (live DB & Gemini key pending)** |
 | 5 | Advanced RAG | **Implemented (live DB & Gemini key pending)** |
-| 6 | Cloud LLM Integration | Planned |
+| 6 | Cloud LLM Integration | **Implemented (mock-tested; live key pending)** |
 | 7 | Financial Research Engine | Planned |
 | 8 | Frontend Product Development | Planned |
 | 9 | Testing and Optimization | Planned |
@@ -74,11 +74,12 @@
 - [x] No LLM answer generation (reserved for Phase 6) and no unnecessary query-log tables.
 
 ## Phase 6 — Cloud LLM Integration
-- Abstract `LLMProvider` interface.
-- Primary provider: Google Gemini API free tier (`gemini-2.5-flash` / Flash-Lite).
-- Optional secondary free provider: Groq free tier.
-- Request/token tracking, rate-limit handling, timeouts, exponential backoff retries, DB response caching.
-- Graceful quota-exhaustion responses (never auto-switch to paid tiers).
+- [x] Verified Gemini Developer API free-tier model (`gemini-3.5-flash-lite`, verified 2026-12-20; `gemini-2.5-flash` auto-rerouted Dec 1, 2026; provider Context Caching is Paid-Tier only and not used).
+- [x] Async REST provider abstraction (`backend/app/llm/`) independent from Phase 4 embedding provider, with strict error classification (`paid_billing_required`, `free_tier_unavailable`, `daily_quota_exhausted`, `token_quota_exhausted`, `rate_limit_exhausted`, `model_unavailable`, `timeout`, `invalid_output`).
+- [x] `QuotaManager` (RPM, RPD, cooldown, measured tokens, permanent disable on billing required) and bounded in-process LRU `LLMResponseCache` with citation revalidation.
+- [x] Injection-hardened evidence context assembler (`<untrusted_evidence>` delimiter escaping), 7 answer styles, OpenAPI `responseSchema` + Pydantic validation, and bounded repair retry.
+- [x] Strict claim-level citation & numeric grounding verifier rejecting fabricated IDs/ungrounded numbers, Phase 5 sufficiency gating, and `/api/v1/assistant/{answer,status,quota}` endpoints.
+- [ ] Run live free-tier Gemini smoke test once an eligible `GEMINI_API_KEY` is configured in `.env`.
 
 ## Phase 7 — Financial Research Engine
 - Company Intelligence Profiles.

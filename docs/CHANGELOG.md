@@ -2,6 +2,18 @@
 
 All notable changes to FinNews are documented in this file.
 
+## [0.6.0] - 2026-12-20 — Phase 6 Cloud LLM Integration & Grounded Research Answers
+
+### Added
+- Verified Google Gemini Developer API free-tier model selection (2026-12-20): default `gemini-3.5-flash-lite` (avoiding `gemini-2.5-flash`, which began auto-rerouting on Dec 1, 2026); `x-goog-api-key` header auth; OpenAPI `responseSchema` structured output; free `:countTokens` support; no paid context caching.
+- Cloud-only LLM layer (`backend/app/llm/`): typed error taxonomy (`paid_billing_required`, `free_tier_unavailable`, `daily_quota_exhausted`, `token_quota_exhausted`, `rate_limit_exhausted`, `model_unavailable`, `timeout`, `invalid_output`), independent from Phase 4 embedding provider.
+- `QuotaManager`: thread-safe RPM/RPD/cooldown/measured-token guard that permanently disables generation on `paid_billing_required` with zero paid fallback.
+- Bounded in-process LRU `LLMResponseCache` keyed on normalized query, evidence IDs + hashes, model, prompt version, config, and style, with DB citation revalidation on hit.
+- Injection-hardened evidence context assembler (`<untrusted_evidence>` delimiter escaping, token budget truncation reporting, contradiction prioritization).
+- Grounded structured answer generator (7 styles, versioned `finnews-rag-v1` prompt, Pydantic validation, bounded schema retry).
+- Strict claim-level citation & numeric grounding verifier (`claim_verifier.py`) rejecting fabricated evidence IDs and flagging ungrounded numbers.
+- `AssistantService` with Phase 5 sufficiency gating (`insufficient`/`unavailable` never invoke LLM) and public APIs (`/api/v1/assistant/answer`, `/status`, `/quota`).
+
 ## [0.5.0] - 2026-12-20 — Phase 5 Advanced RAG, Evidence Selection & Citation Verification
 
 ### Added

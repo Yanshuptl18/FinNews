@@ -19,8 +19,8 @@ class Settings(BaseSettings):
 
     app_name: str = "FinNews"
     app_env: Literal["development", "staging", "production", "test"] = "development"
-    app_version: str = "0.5.0"
-    app_phase: str = "phase-5-advanced-rag"
+    app_version: str = "0.6.0"
+    app_phase: str = "phase-6-cloud-llm"
     debug: bool = False
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -41,8 +41,21 @@ class Settings(BaseSettings):
     database_connect_timeout_seconds: int = Field(default=5, ge=1, le=60)
 
     # Planned cloud LLM settings (Phase 6 — cloud APIs only, no Ollama).
+    llm_provider: Literal["gemini"] = "gemini"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_generation_model: str = "gemini-3.5-flash-lite"
+    llm_temperature: float = Field(default=0.1, ge=0.0, le=1.0)
+    llm_max_output_tokens: int = Field(default=1200, ge=128, le=8192)
+    llm_request_timeout_seconds: float = Field(default=30.0, ge=2.0, le=120.0)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
+    llm_max_context_tokens: int = Field(default=6000, ge=500, le=32000)
+    llm_max_requests_per_minute: int = Field(default=10, ge=1, le=200)
+    llm_max_requests_per_day: int = Field(default=200, ge=1, le=10000)
+    llm_cooldown_seconds: int = Field(default=60, ge=5, le=3600)
+    llm_cache_ttl_seconds: int = Field(default=1800, ge=0, le=86400)
+    llm_cache_max_entries: int = Field(default=256, ge=1, le=5000)
+    assistant_rate_limit_per_minute: int = Field(default=10, ge=1, le=120)
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-001"
     gemini_embedding_dimensions: int = Field(default=768, ge=128, le=3072)
     groq_api_key: str = ""

@@ -1,6 +1,6 @@
 # FinNews API Documentation
 
-> **Status:** Base URL prefix `/api/v1`. Phases 1–5 endpoints below are **implemented**. **Phase 5 does not generate LLM answers** — cloud LLM answer synthesis is reserved for Phase 6.
+> **Status:** Base URL prefix `/api/v1`. Phases 1–6 endpoints below are **implemented**. FinNews has **no automatic paid billing fallback** and **no local LLM inference**.
 
 All endpoints are **public** (no authentication, no login, no API key required by browser users). Abuse protection uses IP-based rate limiting returning HTTP `429 Too Many Requests` with a `Retry-After` header.
 
@@ -153,11 +153,18 @@ All list endpoints support `page` (`>=1`) and `page_size` (`1..100`, up to `200`
 
 ---
 
-## Planned Endpoints (Phases 6–9)
+## Implemented Endpoints (Phase 6 — Grounded AI Research Assistant)
+
+- `GET /api/v1/assistant/status` — Non-sensitive cloud LLM readiness, model ID/verification date (`2026-12-20`), `paid_fallback_enabled: false`, `local_llm_enabled: false`, `provider_context_caching_enabled: false`, cache stats, and observability metrics.
+- `GET /api/v1/assistant/quota` — Local conservative RPM/RPD counters, measured token totals, cooldown state, and billing-disable status (never exposes API keys).
+- `POST /api/v1/assistant/answer` — Full grounded flow: Phase 5 retrieval → sufficiency gate → injection-hardened context → LRU cache (with citation revalidation) → quota check → Gemini structured generation (`responseSchema` + Pydantic) → strict claim-level citation & numeric grounding verifier. Supports `answer_style` (`concise`, `detailed`, `technical`, `executive_brief`, `comparison`, `timeline`, `risk_analysis`). Gracefully returns `evidence_only_*` status when evidence is insufficient, key is missing, quota is exhausted, or billing is required.
+
+---
+
+## Planned Endpoints (Phases 7–9)
 
 | Route Group | Phase | Description |
 | --- | --- | --- |
-| `POST /api/v1/research/ask` | 6 | Citation-grounded cloud LLM research query (returns `503` when free quota is exhausted) |
 | `POST /api/v1/research/compare` | 7 | Side-by-side company and competitor analysis |
 | `GET /api/v1/reports`, `POST /api/v1/reports` | 7 | Evidence-grounded research reports |
 | `GET /api/v1/system/ai-usage`, `GET /api/v1/system/evaluations` | 6 & 9 | Free-tier quota transparency and RAG evaluation metrics |
