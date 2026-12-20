@@ -23,14 +23,14 @@
 - [x] Directory structure (`backend/`, `frontend/`, `docs/`, `infra/`, `tests/`, `.github/workflows/`)
 - [x] `.gitignore`, `.env.example`, `README.md`
 - [x] Engineering docs (`ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `API_DOCUMENTATION.md`, `DEVELOPMENT_PLAN.md`, `TESTING_STRATEGY.md`, `DEPLOYMENT_GUIDE.md`, `CHANGELOG.md`)
-- [ ] FastAPI backend with config, logging, rate limiter, health endpoints
-- [ ] SQLAlchemy 2.0 + Alembic initialization
-- [ ] React + Vite + TypeScript + Tailwind shell with full navigation and honest placeholder states
-- [ ] GitHub Actions CI workflow
-- [ ] Automated checks executed and verified
-- [ ] Initial Git commit (simple English message)
+- [x] FastAPI backend with config, logging, rate limiter, health endpoints
+- [x] SQLAlchemy 2.0 + Alembic initialization
+- [x] React + Vite + TypeScript + Tailwind shell with full navigation and honest placeholder states
+- [x] GitHub Actions CI workflow
+- [x] Automated checks executed and verified
+- [x] Initial Git commit (simple English message)
 
-*Note: Local PostgreSQL verification depends on whether Docker Desktop or a Neon free-tier URL is available in the environment; this will be reported transparently.*
+*Note: Local PostgreSQL rejected password auth for the default `finnews` user (no `.env` or `finnews` database/role exists yet, and Docker Desktop daemon is not running). Live database connectivity and first Alembic migration remain to be verified using Neon Free or local PostgreSQL.*
 
 ## Phase 2 — Financial Data Ingestion
 - Design and migrate `data_sources`, `ingestion_runs`, `documents`, `economic_series`, `economic_observations` tables.
