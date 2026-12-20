@@ -1,0 +1,34 @@
+# FinNews Testing Strategy
+
+> **Status:** Foundation test suites (Pytest + Vitest) and CI checks are **implemented** in Phase 1. Data ingestion, RAG evaluation, and LLM failure tests are **planned** for Phases 2–9.
+
+## 1. Test Pyramid
+
+| Layer | Tooling | Scope | Status |
+| --- | --- | --- | --- |
+| Backend unit tests | Pytest | Config parsing, rate limiter, helpers, validation | Implemented (Phase 1) |
+| Backend integration tests | Pytest + FastAPI `TestClient` | HTTP routes, CORS, error formatting, health/readiness probes | Implemented (Phase 1) |
+| Frontend component tests | Vitest + React Testing Library + jsdom | Shell rendering, navigation, honest planned-module states | Implemented (Phase 1) |
+| Static analysis & typing | Ruff, TypeScript (`tsc --noEmit`), ESLint | Style, lint rules, type safety | Implemented (Phase 1) |
+| Backend strict typing | MyPy | Critical core/service/RAG modules | Planned (Phase 2+) |
+| Connector & ingestion tests | Pytest + recorded fixtures (no live flakiness) | GDELT/RSS/SEC parsing, deduplication, idempotency, rate-limit backoff | Planned (Phase 2) |
+| RAG & citation tests | Pytest + curated golden dataset | Recall@k, RRF fusion, URL/title citation faithfulness, insufficient-evidence detection | Planned (Phases 5 & 9) |
+| Cloud LLM resilience tests | Pytest with mocked HTTP responses | `429` quota exhaustion, timeouts, retries, cache hits, no paid fallback | Planned (Phase 6) |
+
+## 2. Phase 1 Test Coverage
+
+- `tests/unit/test_config.py`: verifies default settings, CORS origin parsing, and environment flag handling.
+- `tests/unit/test_rate_limit.py`: verifies sliding-window allowance, `429` enforcement, and `Retry-After` header.
+- `tests/integration/test_health_api.py`: verifies `/`, `/api/v1/health/live`, `/api/v1/health/ready` (both mocked-healthy `200` and unavailable `503`), and `/api/v1/health` degraded reporting.
+- `frontend/src/App.test.tsx`: verifies dashboard opens directly without a login screen, displays FinNews branding, marks future modules clearly as planned, and renders no fabricated financial metrics.
+
+## 3. Continuous Integration (GitHub Actions)
+
+`.github/workflows/ci.yml` runs on pushes and pull requests to `main`:
+1. **Backend job (Python 3.11):** installs `backend/requirements.txt`, runs `ruff check backend tests`, runs `pytest`.
+2. **Frontend job (Node 22):** runs `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`.
+
+## 4. Reporting Integrity Rule
+
+- Never report a check as passing unless it was actually executed and exited with code `0`.
+- Clearly distinguish mocked DB readiness tests from live PostgreSQL connectivity checks.

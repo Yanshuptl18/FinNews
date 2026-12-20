@@ -1,0 +1,60 @@
+# FinNews Deployment Guide (Zero-Cost Architecture)
+
+> **Status:** Target deployment architecture is documented and **verified against free-tier terms (checked December 2026)**. Actual cloud provisioning happens in **Phase 10** (or earlier if desired for DB testing).
+
+## 1. Verified Free-Tier Stack (₹0, No Credit Card)
+
+| Component | Provider | Verified Free Limits & Caveats |
+| --- | --- | --- |
+| Frontend (React SPA) | **Vercel Hobby** *(alt: Cloudflare Pages)* | Non-commercial/personal use only; 100 GB bandwidth/mo; hard caps (no surprise bills); no credit card. |
+| Backend (FastAPI) | **Render Free Web Service** | 750 instance-hours/mo; **spins down after 15 min idle** (~50–60s cold start); stateless (no persistent disk). |
+| Database (PostgreSQL + `pgvector`) | **Neon Postgres Free Tier** | 1 GB/project; `pgvector` included; **no 30-day expiry**; 100 CU-hours/mo; scale-to-zero after 5 min (~1–2s wake-up); no credit card. |
+| Scheduled Jobs (Phase 2+) | **GitHub Actions Cron** | Unmetered free minutes on **public repositories**; auto-disables after 60 days of repo inactivity; cron timing may jitter. |
+| Primary Cloud LLM (Phase 6+) | **Google Gemini API (AI Studio)** | Free tier, no credit card; strict RPM/TPM/RPD per project; prompts outside EEA/UK/CH may be used to improve models. |
+| Embeddings (Phase 4+) | **Google `gemini-embedding-001`** | Free tier via Google AI Studio; use `768` dims (MRL) to conserve Neon's 1 GB cap. (`text-embedding-004` is deprecated.) |
+| Optional Secondary LLM (Phase 6+) | **Groq API Free Tier** | No credit card; org-wide RPM/TPM/RPD/TPD limits; shifts periodically. |
+
+### Why NOT Render Free Postgres?
+Render's free PostgreSQL databases **expire 30 days after creation** (with a 14-day grace period before deletion). Using Neon eliminates surprise data wipes while keeping costs at ₹0.
+
+## 2. Honest Limitations of Zero-Cost Deployment
+
+1. **Cold starts:** First API request after 15 minutes idle may take 50–60 seconds on Render Free. The frontend must communicate loading states clearly.
+2. **Database cap:** Neon Free provides 1 GB per project (5 GB egress/mo). Store permitted snippets/metadata over bloated full text and use 768-dim vectors.
+3. **LLM quota:** Free API tiers return `429` when exhausted. FinNews will gracefully report temporary AI unavailability and serve cached/non-AI data instead of upgrading to paid billing.
+4. **Non-commercial hosting:** Vercel Hobby prohibits commercial monetization or ads. If FinNews ever becomes commercial, move hosting off Hobby or evaluate Cloudflare Pages terms.
+5. **No laptop dependency:** Zero services run on the developer's machine in production.
+
+## 3. Environment Variables Reference
+
+Configure these securely in each provider's dashboard (never commit `.env`):
+
+### Render (Backend)
+- `APP_ENV=production`
+- `DEBUG=false`
+- `LOG_LEVEL=INFO`
+- `CORS_ORIGINS=https://<your-frontend-domain>`
+- `DATABASE_URL=postgresql+psycopg://...` (from Neon, with `?sslmode=require`)
+- `RATE_LIMIT_ENABLED=true`
+- `RATE_LIMIT_REQUESTS_PER_MINUTE=60`
+- `TRUSTED_PROXY_COUNT=1`
+- `GEMINI_API_KEY=` *(Phase 6)*
+- `GROQ_API_KEY=` *(optional, Phase 6)*
+- `SEC_EDGAR_USER_AGENT=FinNewsResearch/0.1 (your-contact-email)` *(Phase 2)*
+
+### Vercel (Frontend)
+- `VITE_API_BASE_URL=https://<your-render-backend>.onrender.com`
+- `VITE_APP_NAME=FinNews`
+
+## 4. Planned Render Service Configuration
+
+- **Root directory:** `backend`
+- **Build command:** `pip install -r requirements.txt`
+- **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- **Health check path:** `/api/v1/health/live`
+
+*(Alternatively, deploy via `infra/Dockerfile.backend`.)*
+
+## 5. Local Development Infrastructure
+
+A local PostgreSQL 16 + `pgvector` container is provided in `infra/docker-compose.yml` for developers with Docker Desktop running. It is optional for Phase 1 unit tests and liveness checks.
