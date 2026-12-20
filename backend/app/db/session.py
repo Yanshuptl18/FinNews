@@ -5,8 +5,9 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Generator
+from typing import Any
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -33,6 +34,17 @@ def get_engine() -> Engine:
             max_overflow=settings.database_max_overflow,
             connect_args=connect_args,
         )
+        if settings.database_url.startswith("postgresql"):
+
+            @event.listens_for(_engine, "connect")
+            def _register_pgvector(dbapi_conn: Any, _connection_record: Any) -> None:
+                try:
+                    from pgvector.psycopg import register_vector
+
+                    register_vector(dbapi_conn)
+                except Exception:
+                    # Non-fatal when the `vector` extension has not been enabled yet.
+                    pass
     return _engine
 
 

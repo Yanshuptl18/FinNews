@@ -2,6 +2,18 @@
 
 All notable changes to FinNews are documented in this file.
 
+## [0.4.0] - 2026-12-20 — Phase 4 Knowledge Base, Embeddings & Hybrid Retrieval
+
+### Added
+- SQLAlchemy 2.0 models and reversible Alembic migration `0003_create_knowledge_base_schema` (`document_chunks` with `VECTOR(768)` + HNSW `vector_cosine_ops` on PostgreSQL, `embedding_cache`, `bm25_terms`, `bm25_postings`).
+- Provenance-preserving, copyright-aware sentence chunking engine (`chunk-v1`, ~400 target tokens, ~50 overlap, offsets, hashes, strict `metadata_only` / `snippet_only` / `permitted_full_text` gating).
+- Cloud embedding provider abstraction (`BaseEmbeddingProvider`) and verified `GeminiEmbeddingProvider` (`gemini-embedding-001`, `outputDimensionality=768` via MRL, `x-goog-api-key` header, L2 normalization, dimension/finiteness validation, bounded exponential backoff, quota handling).
+- Genuine SQL-backed Okapi BM25 sparse retrieval using `bm25_terms` + `bm25_postings` inverted-index tables (NOT `ts_rank`; works on Neon Free Tier where `pg_search` is unavailable).
+- Dense `pgvector` cosine retrieval (with transparent SQLite test fallback) and Hybrid Reciprocal Rank Fusion (`RRF(d) = sum 1 / (k + rank_i(d))`) with degraded dense-only / sparse-only fallbacks.
+- Deterministic query understanding reusing Phase 3 `CompanyEntityIndex` and event rules (no LLM rewriting).
+- Idempotent `KnowledgeBasePipeline` with cache-first batching, partial-batch failure recovery, overlap guard, standalone CLI (`python -m app.jobs.build_knowledge_base`), and public REST endpoints (`/knowledge/status`, `/knowledge/index`, `/knowledge/documents/{id}/chunks`, `/retrieval/dense`, `/retrieval/sparse`, `/retrieval/hybrid`).
+- Synthetic retrieval evaluation helpers (`Recall@K`, `Precision@K`, `MRR`, latency) and comprehensive unit, integration, and Alembic upgrade/downgrade tests.
+
 ## [0.3.0] - 2026-12-20 — Phase 3 Financial Intelligence Processing Engine
 
 ### Added

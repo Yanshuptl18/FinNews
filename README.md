@@ -14,7 +14,7 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 - **Public access — no login**: no user accounts, JWT, signup, or passwords. User preferences and watchlists will use browser `localStorage`; backend endpoints apply IP-based rate limiting.
 - **Honest provenance and coverage**: stores metadata-only, snippet-only, or permitted full-text records without bypassing paywalls or inventing citations.
 
-## Current Status — Phase 3 (Financial Intelligence Processing Engine)
+## Current Status — Phase 4 (Knowledge Base, Embeddings & Hybrid Retrieval)
 
 | Capability | Status |
 | --- | --- |
@@ -22,14 +22,13 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 | FastAPI backend foundation, settings, structured logging, rate limiter | Implemented |
 | Health endpoints (`/api/v1/health/live`, `/api/v1/health/ready`, `/api/v1/health`) | Implemented |
 | Phase 2 ingestion schema, 5 providers, dedup, CLI, public APIs, workflow | Implemented (fixture-tested; live DB pending) |
-| Phase 3 intelligence schema & migration (`0002_create_intelligence_schema`) | Implemented (7 tables) |
-| SEC company ticker loader, normalization, alias & ambiguity-aware resolution | Implemented (fixture-tested) |
-| Financial sentiment (`finnews-lexicon-v1` default + opt-in FinBERT adapter) | Implemented (no LLM required) |
-| 21-category contextual event detection, clustering, extractive summarization | Implemented |
-| Idempotent intelligence pipeline, CLI (`process_intelligence`), public APIs | Implemented |
+| Phase 3 intelligence schema, SEC tickers, entity resolution, sentiment, 21 events, clustering | Implemented (fixture-tested; live DB pending) |
+| Phase 4 knowledge base schema & migration (`0003_create_knowledge_base_schema`) | Implemented (`pgvector` `VECTOR(768)` + HNSW + BM25 tables) |
+| Sentence-aware, copyright-gated chunking engine (`chunk-v1`) | Implemented |
+| Cloud embedding provider (`gemini-embedding-001`, 768 dims, cache, retries) | Implemented (mock-tested; live key pending) |
+| Dense (`pgvector`), genuine SQL Okapi BM25, and Hybrid RRF retrieval APIs | Implemented (no LLM answers yet) |
 | React + Vite + TypeScript + Tailwind responsive shell & navigation | Implemented (Phase 1 shell) |
-| Embeddings (`gemini-embedding-001`), pgvector, sparse retrieval | Planned (Phase 4) |
-| Hybrid RAG, RRF, reranking, citation verification | Planned (Phase 5) |
+| Advanced RAG synthesis, reranking & citation verification | Planned (Phase 5) |
 | Cloud LLM integration (Gemini API free tier, quota handling, caching) | Planned (Phase 6) |
 | Research engine, full dashboards, evaluation, cloud deployment | Planned (Phases 7–10) |
 
@@ -46,6 +45,10 @@ python -m app.jobs.ingest --source all --max-records 25
 
 # Phase 3 seed SEC companies & process unprocessed documents
 python -m app.jobs.process_intelligence --load-sec-tickers --max-tickers 500 --batch-size 25
+
+# Phase 4 chunk, BM25-index, and cache-embed documents
+python -m app.jobs.build_knowledge_base --batch-size 25 --dry-run
+python -m app.jobs.build_knowledge_base --batch-size 25 --retry-failed --json
 ```
 
 ## Repository Structure

@@ -1,6 +1,6 @@
 # FinNews Architecture
 
-> **Status:** Living architecture document. Phases 1, 2, and 3 are **implemented**; Phases 4–10 components remain **planned**.
+> **Status:** Living architecture document. Phases 1, 2, 3, and 4 are **implemented** (no LLM-generated answers yet); Phases 5–10 components remain **planned**.
 
 ## 1. Architectural Style
 
@@ -53,7 +53,10 @@ Solid lines represent the Phase 1 core path or planned primary runtime flow; dot
 | `intelligence/{sentiment,events,clustering,summarizer}.py` | 3 | Financial lexicon (+ opt-in FinBERT), 21-type events, clustering, extractive summary | Implemented |
 | `intelligence/pipeline.py`, `jobs/process_intelligence.py` | 3 | Idempotent Phase 3 pipeline, overlap guard, standalone CLI | Implemented |
 | `api/routes/{companies,events,intelligence}.py` | 3 | Public company, event, sentiment, and bounded processing APIs | Implemented |
-| `services/knowledge/*` | 4 | Chunking, embedding generation, pgvector storage, sparse index | Planned |
+| `knowledge/chunking.py`, `knowledge/embeddings/*` | 4 | Provenance chunker (`chunk-v1`), cloud `gemini-embedding-001` (768d) abstraction & cache | Implemented |
+| `knowledge/bm25_index.py`, `knowledge/retrieval/*` | 4 | `pgvector` dense search, genuine SQL Okapi BM25, Hybrid RRF with fallbacks | Implemented |
+| `knowledge/{query,pipeline,evaluation}.py`, `jobs/build_knowledge_base.py` | 4 | Deterministic query prep, idempotent indexing pipeline, CLI, eval metrics | Implemented |
+| `api/routes/knowledge.py` | 4 | Public knowledge-base & dense/sparse/hybrid retrieval endpoints | Implemented |
 | `services/rag/*` | 5 | Query understanding, dense + sparse retrieval, RRF, reranking, citation verification | Planned |
 | `providers/llm/*` | 6 | Provider abstraction, Gemini free tier, optional Groq, quota/retry/cache | Planned |
 | `services/research/*` | 7 | Company profiles, competitor comparison, risk/opportunity, report generation | Planned |

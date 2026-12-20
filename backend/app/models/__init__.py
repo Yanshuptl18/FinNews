@@ -12,18 +12,32 @@ from app.models.intelligence import (
     EventDocument,
     SentimentResult,
 )
+from app.models.knowledge import (
+    ALLOWED_EMBEDDING_STATUSES,
+    DEFAULT_EMBEDDING_DIMENSIONS,
+    Bm25Posting,
+    Bm25Term,
+    DocumentChunk,
+    EmbeddingCache,
+)
 
 __all__ = [
+    "ALLOWED_EMBEDDING_STATUSES",
     "ALLOWED_IDENTIFIER_TYPES",
     "ALLOWED_INGESTION_STATUSES",
+    "Bm25Posting",
+    "Bm25Term",
     "Company",
     "CompanyIdentifier",
+    "DEFAULT_EMBEDDING_DIMENSIONS",
     "DataSource",
     "Document",
+    "DocumentChunk",
     "DocumentEntity",
     "DocumentProcessingState",
     "EconomicObservation",
     "EconomicSeries",
+    "EmbeddingCache",
     "Event",
     "EventDocument",
     "IngestionRun",

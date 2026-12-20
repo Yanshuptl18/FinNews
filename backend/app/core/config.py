@@ -19,8 +19,8 @@ class Settings(BaseSettings):
 
     app_name: str = "FinNews"
     app_env: Literal["development", "staging", "production", "test"] = "development"
-    app_version: str = "0.3.0"
-    app_phase: str = "phase-3-intelligence"
+    app_version: str = "0.4.0"
+    app_phase: str = "phase-4-knowledge-base"
     debug: bool = False
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -89,6 +89,27 @@ class Settings(BaseSettings):
     event_cluster_similarity_threshold: float = Field(default=0.35, ge=0.1, le=1.0)
     sec_tickers_cache_path: str = ".cache/sec_company_tickers.json"
     sec_tickers_cache_ttl_hours: int = Field(default=168, ge=1, le=720)
+
+    # Knowledge base, embeddings, and hybrid retrieval settings (Phase 4 — no LLM generation).
+    embedding_provider: Literal["gemini"] = "gemini"
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = Field(default=768, ge=128, le=3072)
+    embedding_batch_size: int = Field(default=16, ge=1, le=100)
+    embedding_max_retries: int = Field(default=3, ge=0, le=6)
+    embedding_timeout_seconds: float = Field(default=30.0, ge=2.0, le=120.0)
+    embedding_requests_per_second: float = Field(default=1.0, gt=0.0, le=20.0)
+
+    chunking_version: str = "chunk-v1"
+    chunk_target_tokens: int = Field(default=400, ge=50, le=1500)
+    chunk_overlap_tokens: int = Field(default=50, ge=0, le=400)
+    chunk_max_tokens: int = Field(default=500, ge=60, le=2000)
+
+    bm25_k1: float = Field(default=1.5, gt=0.0, le=5.0)
+    bm25_b: float = Field(default=0.75, ge=0.0, le=1.0)
+    rrf_k: int = Field(default=60, ge=1, le=500)
+
+    knowledge_index_rate_limit_per_minute: int = Field(default=3, ge=1, le=60)
+    retrieval_rate_limit_per_minute: int = Field(default=30, ge=1, le=300)
 
     @staticmethod
     def _split_csv(value: str) -> list[str]:

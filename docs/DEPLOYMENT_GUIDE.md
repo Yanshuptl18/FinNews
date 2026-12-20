@@ -69,4 +69,8 @@ Configure these securely in each provider's dashboard (never commit `.env`):
 
 - Default `SENTIMENT_BACKEND=lexicon` uses **<1 MB RAM** with zero model downloads — safe on Render Free (512 MB RAM) and GitHub Actions runners.
 - Optional `SENTIMENT_BACKEND=finbert` (`ProsusAI/finbert`, Apache-2.0) requires manual installation of `transformers` and `torch` (~700–900 MB installed, >1 GB RAM at inference). **Do not enable on 512 MB free instances.**
-- Cache SEC `company_tickers.json` via `SEC_TICKERS_CACHE_PATH` (default 168-hour TTL) to stay well within SEC fair-access limits.
+## 8. Phase 4 Embedding & Search Compatibility (Verified)
+
+- **`gemini-embedding-001` (Google AI Studio):** Supports `outputDimensionality: 768` via MRL (2,048 max input tokens/text; sent via `x-goog-api-key` header). Free tier has strict account/region RPM/TPM bounds (approx. ~100 RPM / ~30,000 TPM) and is **not** guaranteed permanent. Prompts outside EEA/UK/CH may be used by Google on the free tier.
+- **`pgvector` on Neon Free Tier:** Supported (`CREATE EXTENSION IF NOT EXISTS vector;` + HNSW `vector_cosine_ops`). Note: HNSW primarily improves **query latency**, not recall accuracy; building HNSW after initial bulk load improves graph quality.
+- **BM25 without `pg_search`:** Neon Free lists `pg_search` as unavailable for new installs. FinNews therefore uses genuine SQL-backed Okapi BM25 inverted-index tables (`bm25_terms` + `bm25_postings`) with zero external extensions required.

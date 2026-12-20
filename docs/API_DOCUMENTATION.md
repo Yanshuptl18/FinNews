@@ -1,6 +1,6 @@
 # FinNews API Documentation
 
-> **Status:** Base URL prefix `/api/v1`. Phase 1 health, Phase 2 ingestion/news/economics, and Phase 3 company/event/sentiment/intelligence endpoints below are **implemented**. Phases 4–9 endpoints remain **planned**.
+> **Status:** Base URL prefix `/api/v1`. Phase 1 health, Phase 2 ingestion/news/economics, Phase 3 intelligence, and Phase 4 knowledge-base/retrieval endpoints below are **implemented**. No LLM-generated answers exist yet (Phases 5–6).
 
 All endpoints are **public** (no authentication, no login, no API key required by browser users). Abuse protection uses IP-based rate limiting returning HTTP `429 Too Many Requests` with a `Retry-After` header.
 
@@ -131,11 +131,21 @@ All list endpoints support `page` (`>=1`) and `page_size` (`1..100`, up to `200`
 
 ---
 
-## Planned Endpoints (Phases 4–9)
+## Implemented Endpoints (Phase 4 — Knowledge Base & Hybrid Retrieval)
+
+- `GET /api/v1/knowledge/status` — Chunk counts, embedding cache size, BM25 vocabulary/postings stats, and embedding provider readiness (no API key exposed).
+- `GET /api/v1/knowledge/documents/{document_id}/chunks` — Paginated chunks with offsets, hashes, completeness type, and embedding status (excludes raw float vectors).
+- `POST /api/v1/knowledge/index` — Bounded (`batch_size <= 50`), rate-limited (`429`), overlap-locked (`409`) chunking, BM25 indexing, and cache-first cloud embedding trigger.
+- `POST /api/v1/retrieval/dense` — `pgvector` cosine-similarity retrieval (`503` if `GEMINI_API_KEY` is missing or quota exhausted; `502` on upstream failure).
+- `POST /api/v1/retrieval/sparse` — Genuine SQL-backed Okapi BM25 retrieval (`k1`, `b` configurable; works with zero API keys).
+- `POST /api/v1/retrieval/hybrid` — Reciprocal Rank Fusion (`RRF(d) = sum 1 / (k + rank_i(d))`) with transparent `dense_only_fallback` / `sparse_only_fallback` degraded-mode flags and exact component ranks/scores.
+
+---
+
+## Planned Endpoints (Phases 5–9)
 
 | Route Group | Phase | Description |
 | --- | --- | --- |
-| `POST /api/v1/search` | 4–5 | Hybrid dense + sparse search with RRF scoring |
 | `POST /api/v1/research/ask` | 5–6 | Citation-grounded AI research query (returns `503` when free LLM quota is exhausted) |
 | `POST /api/v1/research/compare` | 7 | Side-by-side company and competitor analysis |
 | `GET /api/v1/reports`, `POST /api/v1/reports` | 7 | Evidence-grounded research reports |

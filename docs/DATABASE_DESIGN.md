@@ -1,6 +1,6 @@
 # FinNews Database Design
 
-> **Status:** Phase 1 DB setup, Phase 2 ingestion schema (`0001_create_ingestion_schema` — 5 tables), and Phase 3 intelligence schema (`0002_create_intelligence_schema` — `companies`, `company_identifiers`, `document_entities`, `events`, `event_documents`, `sentiment_results`, `document_processing_states`) are **implemented** via SQLAlchemy 2.0 + Alembic. Live PostgreSQL migration application is pending database provisioning. Tables for Phases 4–7 remain **planned**.
+> **Status:** Phases 1–4 schemas (`0001_create_ingestion_schema` — 5 tables, `0002_create_intelligence_schema` — 7 tables, `0003_create_knowledge_base_schema` — `document_chunks` with `VECTOR(768)` + HNSW `vector_cosine_ops` on PostgreSQL, `embedding_cache`, `bm25_terms`, `bm25_postings`) are **implemented** via SQLAlchemy 2.0 + Alembic. Live PostgreSQL migration application is pending database provisioning. Tables for Phases 6–7 remain **planned**.
 
 ## 1. Database Choice & Free-Tier Verification
 

@@ -9,7 +9,7 @@
 | 1 | Foundation | **Complete (live DB pending)** |
 | 2 | Financial Data Ingestion | **Implemented (live DB migration pending)** |
 | 3 | Financial Intelligence Processing | **Implemented (live DB migration pending)** |
-| 4 | Knowledge Base | Planned |
+| 4 | Knowledge Base | **Implemented (live DB & Gemini key pending)** |
 | 5 | Advanced RAG | Planned |
 | 6 | Cloud LLM Integration | Planned |
 | 7 | Financial Research Engine | Planned |
@@ -57,11 +57,12 @@
 - [ ] Apply Alembic migrations `0001` & `0002` and run live SEC ticker + document processing against PostgreSQL (Neon Free or local DB).
 
 ## Phase 4 — Knowledge Base
-- Text chunking with strict source provenance.
-- Embedding generation via Google AI Studio free tier (`gemini-embedding-001`, 768 dims via MRL).
-- `pgvector` storage + HNSW indexing inside Neon's 1 GB budget.
-- True BM25 sparse retrieval index (not `ts_rank` mislabeled as BM25).
-- Metadata indexing (source, company, date, access level).
+- [x] SQLAlchemy 2.0 models and reversible Alembic migration `0003_create_knowledge_base_schema` (`document_chunks` with `VECTOR(768)` + HNSW on PostgreSQL, `embedding_cache`, `bm25_terms`, `bm25_postings`).
+- [x] Provenance-preserving, copyright-aware sentence chunking (`chunk-v1`, ~400 target tokens, ~50 overlap, offsets, hashes, strict `metadata_only` / `snippet_only` / `permitted_full_text`).
+- [x] Verified cloud embedding provider `gemini-embedding-001` (`outputDimensionality=768`, `x-goog-api-key` header, L2 normalization, validation, retries, cache-first batching).
+- [x] Genuine SQL-backed Okapi BM25 sparse retrieval (NOT `ts_rank`), `pgvector` cosine dense retrieval, and Hybrid RRF with degraded-mode fallbacks.
+- [x] Deterministic query preparation (reusing Phase 3 `CompanyEntityIndex`), CLI (`build_knowledge_base`), 6 public APIs, synthetic eval metrics (`Recall@K`, `Precision@K`, `MRR`), and Alembic round-trip tests.
+- [ ] Apply migrations `0001`–`0003` against live Neon Postgres and verify live `gemini-embedding-001` API key end to end.
 
 ## Phase 5 — Advanced RAG
 - Query understanding (company/ticker extraction, time-range parsing).
