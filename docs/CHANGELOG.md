@@ -2,6 +2,19 @@
 
 All notable changes to FinNews are documented in this file.
 
+## [0.5.0] - 2026-12-20 — Phase 5 Advanced RAG, Evidence Selection & Citation Verification
+
+### Added
+- Deterministic query understanding (`backend/app/rag/query_understanding/`): 15 financial intents (+ `unknown`), temporal parser (explicit dates, ranges, relative windows, `Q1–Q4 YYYY` / `FY YYYY`), Phase 3 `CompanyEntityIndex` reuse, and bounded query decomposition.
+- Explainable deterministic multi-signal reranker (`backend/app/rag/reranking/`) with configurable weights, missing-signal omission (never invented), recency decay, and syndication penalty.
+- Source diversity & corroboration assessor (`single_source`, `multiple_reports_same_publisher`, `multiple_publishers_possible_syndication`, `multiple_apparently_independent_sources`).
+- Deterministic contradiction detector distinguishing `potential_contradiction`, `different_reporting_period`, `possible_unit_or_currency_difference`, and `insufficient_information_to_compare`.
+- Diverse, coverage-aware evidence selector explicitly preserving contradictory claims.
+- Strict DB-verified citation validator (`document_id`, `chunk_id`, relationship, URL, publisher, completeness) — never fabricates or replaces citations.
+- Evidence sufficiency assessment (`sufficient`, `partially_sufficient`, `insufficient`, `unavailable`) with missing-info and limitation reporting.
+- Full 10-stage `run_rag_pipeline` orchestrator (works without `GEMINI_API_KEY` via sparse-only fallback), stage-latency observability (no sensitive query logging), evaluation helpers (`nDCG@K`, before/after rerank ablation, company coverage), and 6 public API endpoints under `/api/v1/rag`.
+- Intentionally transient (zero new DB tables) to protect Neon Free's 1 GB cap and avoid storing user queries.
+
 ## [0.4.0] - 2026-12-20 — Phase 4 Knowledge Base, Embeddings & Hybrid Retrieval
 
 ### Added

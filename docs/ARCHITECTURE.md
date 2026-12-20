@@ -1,6 +1,6 @@
 # FinNews Architecture
 
-> **Status:** Living architecture document. Phases 1, 2, 3, and 4 are **implemented** (no LLM-generated answers yet); Phases 5–10 components remain **planned**.
+> **Status:** Living architecture document. Phases 1–5 are **implemented**. **Phase 5 does not generate LLM answers** — cloud LLM answer synthesis is reserved for Phase 6.
 
 ## 1. Architectural Style
 
@@ -57,7 +57,10 @@ Solid lines represent the Phase 1 core path or planned primary runtime flow; dot
 | `knowledge/bm25_index.py`, `knowledge/retrieval/*` | 4 | `pgvector` dense search, genuine SQL Okapi BM25, Hybrid RRF with fallbacks | Implemented |
 | `knowledge/{query,pipeline,evaluation}.py`, `jobs/build_knowledge_base.py` | 4 | Deterministic query prep, idempotent indexing pipeline, CLI, eval metrics | Implemented |
 | `api/routes/knowledge.py` | 4 | Public knowledge-base & dense/sparse/hybrid retrieval endpoints | Implemented |
-| `services/rag/*` | 5 | Query understanding, dense + sparse retrieval, RRF, reranking, citation verification | Planned |
+| `rag/query_understanding/*` | 5 | 15 intents (+ `unknown`), temporal parser, Phase 3 entity reuse, bounded decomposition | Implemented |
+| `rag/reranking/*`, `rag/retrieval_pipeline.py` | 5 | Explainable deterministic reranker & 10-stage evidence pipeline (no LLM answers) | Implemented |
+| `rag/evidence/*`, `rag/citations/*`, `rag/evaluation.py` | 5 | Corroboration, contradictions, selection, strict citation checks, sufficiency, `nDCG@K` | Implemented |
+| `api/routes/rag.py` | 5 | Public `/api/v1/rag/*` evidence, citation, contradiction & status endpoints | Implemented |
 | `providers/llm/*` | 6 | Provider abstraction, Gemini free tier, optional Groq, quota/retry/cache | Planned |
 | `services/research/*` | 7 | Company profiles, competitor comparison, risk/opportunity, report generation | Planned |
 

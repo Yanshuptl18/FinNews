@@ -19,8 +19,8 @@ class Settings(BaseSettings):
 
     app_name: str = "FinNews"
     app_env: Literal["development", "staging", "production", "test"] = "development"
-    app_version: str = "0.4.0"
-    app_phase: str = "phase-4-knowledge-base"
+    app_version: str = "0.5.0"
+    app_phase: str = "phase-5-advanced-rag"
     debug: bool = False
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -110,6 +110,12 @@ class Settings(BaseSettings):
 
     knowledge_index_rate_limit_per_minute: int = Field(default=3, ge=1, le=60)
     retrieval_rate_limit_per_minute: int = Field(default=30, ge=1, le=300)
+
+    # Advanced RAG, evidence selection, and citation verification (Phase 5 — no LLM answers).
+    rag_rate_limit_per_minute: int = Field(default=20, ge=1, le=200)
+    rag_max_subqueries: int = Field(default=4, ge=1, le=8)
+    rag_default_evidence_limit: int = Field(default=8, ge=1, le=25)
+    rag_recent_days: int = Field(default=14, ge=1, le=90)
 
     @staticmethod
     def _split_csv(value: str) -> list[str]:

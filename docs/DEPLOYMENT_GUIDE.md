@@ -73,4 +73,8 @@ Configure these securely in each provider's dashboard (never commit `.env`):
 
 - **`gemini-embedding-001` (Google AI Studio):** Supports `outputDimensionality: 768` via MRL (2,048 max input tokens/text; sent via `x-goog-api-key` header). Free tier has strict account/region RPM/TPM bounds (approx. ~100 RPM / ~30,000 TPM) and is **not** guaranteed permanent. Prompts outside EEA/UK/CH may be used by Google on the free tier.
 - **`pgvector` on Neon Free Tier:** Supported (`CREATE EXTENSION IF NOT EXISTS vector;` + HNSW `vector_cosine_ops`). Note: HNSW primarily improves **query latency**, not recall accuracy; building HNSW after initial bulk load improves graph quality.
-- **BM25 without `pg_search`:** Neon Free lists `pg_search` as unavailable for new installs. FinNews therefore uses genuine SQL-backed Okapi BM25 inverted-index tables (`bm25_terms` + `bm25_postings`) with zero external extensions required.
+## 9. Phase 5 Zero-Cost RAG & Observability Notes
+
+- Phase 5 requires **zero new cloud services, zero neural rerankers, zero LLM API calls, and zero new PostgreSQL tables**.
+- Stage timings and counters live in lightweight in-process memory (`RagMetricsCollector`) and never log raw user queries.
+- All `/api/v1/rag/*` endpoints operate in `sparse_only_fallback` mode automatically when `GEMINI_API_KEY` is unset.

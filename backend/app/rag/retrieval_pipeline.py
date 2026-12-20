@@ -1,0 +1,379 @@
+"""Multi-stage Advanced RAG retrieval, evidence, contradiction, and citation pipeline.
+
+Does NOT generate natural-language LLM answers. Cloud LLM synthesis belongs to Phase 6.
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.knowledge.embeddings.base import BaseEmbeddingProvider
+from app.knowledge.retrieval.hybrid import fuse_rrf, search_hybrid
+from app.knowledge.retrieval.schemas import RankedChunkHit, RetrievalFilters
+from app.models.data_source import DataSource
+from app.models.document import Document
+from app.models.intelligence import DocumentEntity, Event, EventDocument
+from app.rag.citations.validator import (
+    CitationInput,
+    CitationValidationReport,
+    validate_citations,
+)
+from app.rag.evidence.contradictions import (
+    ClaimDocument,
+    ContradictionCandidate,
+    detect_contradictions,
+)
+from app.rag.evidence.corroboration import CorroborationAssessment, assess_corroboration
+from app.rag.evidence.selector import SelectedEvidenceItem, select_evidence
+from app.rag.evidence.sufficiency import SufficiencyAssessment, assess_evidence_sufficiency
+from app.rag.observability import StageTimings, global_rag_metrics
+from app.rag.query_understanding.service import PreparedAdvancedQuery, understand_query
+from app.rag.reranking.reranker import CandidateContext, RerankedCandidate, rerank_candidates
+from app.rag.reranking.weights import RerankWeights
+
+
+@dataclass
+class RagPipelineResult:
+    """Complete structured output from the Phase 5 RAG evidence pipeline."""
+
+    query_understanding: PreparedAdvancedQuery
+    retrieval_mode: str
+    degraded: bool
+    degraded_reason: str | None
+    candidate_count: int
+    reranked_candidates: list[RerankedCandidate] = field(default_factory=list)
+    selected_evidence: list[SelectedEvidenceItem] = field(default_factory=list)
+    corroboration: CorroborationAssessment | None = None
+    contradictions: list[ContradictionCandidate] = field(default_factory=list)
+    citation_validation: CitationValidationReport | None = None
+    sufficiency: SufficiencyAssessment | None = None
+    timings: StageTimings = field(default_factory=StageTimings)
+
+
+def _enrich_candidate_contexts(
+    session: Session,
+    hits: list[RankedChunkHit],
+    subquery_map: dict[int, list[str]],
+) -> dict[int, CandidateContext]:
+    if not hits:
+        return {}
+
+    doc_ids = list({h.provenance.document_id for h in hits})
+
+    # Company links per document.
+    doc_companies: dict[int, list[int]] = {}
+    doc_primary_company: dict[int, int] = {}
+    for did, cid, is_primary in session.execute(
+        select(
+            DocumentEntity.document_id,
+            DocumentEntity.company_id,
+            DocumentEntity.is_primary_company,
+        ).where(
+            DocumentEntity.document_id.in_(doc_ids),
+            DocumentEntity.resolution_status == "resolved",
+            DocumentEntity.company_id.is_not(None),
+        )
+    ).all():
+        if cid is None:
+            continue
+        doc_id_i = int(did)
+        comp_id_i = int(cid)
+        doc_companies.setdefault(doc_id_i, []).append(comp_id_i)
+        if is_primary:
+            doc_primary_company[doc_id_i] = comp_id_i
+
+    # Event & syndication links per document.
+    doc_event_ids: dict[int, list[int]] = {}
+    doc_event_types: dict[int, list[str]] = {}
+    doc_syndicated: dict[int, bool] = {}
+    doc_rel: dict[int, str] = {}
+    for did, eid, etype, rel_type in session.execute(
+        select(
+            EventDocument.document_id,
+            Event.id,
+            Event.event_type,
+            EventDocument.relationship_type,
+        )
+        .join(Event, EventDocument.event_id == Event.id)
+        .where(EventDocument.document_id.in_(doc_ids))
+    ).all():
+        doc_id_i = int(did)
+        doc_event_ids.setdefault(doc_id_i, []).append(int(eid))
+        doc_event_types.setdefault(doc_id_i, []).append(str(etype))
+        if rel_type == "syndicated_duplicate":
+            doc_syndicated[doc_id_i] = True
+        doc_rel.setdefault(doc_id_i, str(rel_type))
+
+    # Source provider type per document.
+    doc_source_type: dict[int, str] = {
+        int(did): str(ptype)
+        for did, ptype in session.execute(
+            select(Document.id, DataSource.provider_type)
+            .join(DataSource, Document.source_id == DataSource.id)
+            .where(Document.id.in_(doc_ids))
+        ).all()
+    }
+
+    contexts: dict[int, CandidateContext] = {}
+    for hit in hits:
+        cid = hit.provenance.chunk_id
+        did = hit.provenance.document_id
+        contexts[cid] = CandidateContext(
+            company_ids=tuple(sorted(set(doc_companies.get(did, [])))),
+            primary_company_id=doc_primary_company.get(did),
+            event_ids=tuple(sorted(set(doc_event_ids.get(did, [])))),
+            event_types=tuple(sorted(set(doc_event_types.get(did, [])))),
+            is_likely_syndicated=doc_syndicated.get(did, False),
+            event_relationship=doc_rel.get(did),
+            source_type=doc_source_type.get(did, "rss"),
+            matched_subqueries=tuple(subquery_map.get(cid, [])),
+        )
+    return contexts
+
+
+def run_rag_pipeline(
+    session: Session,
+    *,
+    query: str,
+    embedding_provider: BaseEmbeddingProvider | None = None,
+    explicit_filters: RetrievalFilters | None = None,
+    candidate_k: int = 25,
+    evidence_limit: int = 8,
+    max_chunks_per_document: int = 2,
+    rrf_k: int = 60,
+    bm25_k1: float = 1.5,
+    bm25_b: float = 0.75,
+    max_subqueries: int = 4,
+    recent_days: int = 14,
+    weights: RerankWeights | None = None,
+    reference_time: datetime | None = None,
+    apply_inferred_company_filter: bool = False,
+) -> RagPipelineResult:
+    """Execute the full deterministic Phase 5 RAG evidence & citation pipeline."""
+    total_start = time.perf_counter()
+    timings = StageTimings()
+
+    # Stage 1: Query understanding, entity/temporal parsing, decomposition.
+    t0 = time.perf_counter()
+    prepared = understand_query(
+        session,
+        query,
+        explicit_filters=explicit_filters,
+        reference_time=reference_time,
+        recent_days=recent_days,
+        max_subqueries=max_subqueries,
+        apply_inferred_company_filter=apply_inferred_company_filter,
+    )
+    timings.query_preparation_ms = round((time.perf_counter() - t0) * 1000, 2)
+
+    # Stages 2–5: Multi-subquery hybrid retrieval + cross-subquery RRF fusion.
+    t_ret = time.perf_counter()
+    subquery_map: dict[int, list[str]] = {}
+    all_dense_hits: list[RankedChunkHit] = []
+    all_sparse_hits: list[RankedChunkHit] = []
+    degraded = False
+    degraded_reasons: list[str] = []
+    modes: list[str] = []
+
+    subqueries = prepared.subqueries or ()
+    dense_ms_acc = 0.0
+    sparse_ms_acc = 0.0
+
+    for sq in subqueries:
+        sq_filters = prepared.merged_filters
+        if sq.company_id is not None and not sq_filters.company_ids:
+            sq_filters = RetrievalFilters(
+                company_ids=(sq.company_id,),
+                event_types=sq_filters.event_types,
+                source_names=sq_filters.source_names,
+                publishers=sq_filters.publishers,
+                since=sq_filters.since,
+                until=sq_filters.until,
+                content_types=sq_filters.content_types,
+            )
+
+        res = search_hybrid(
+            session,
+            query=sq.query_text,
+            embedding_provider=embedding_provider,
+            top_k=candidate_k,
+            dense_candidates=candidate_k,
+            sparse_candidates=candidate_k,
+            rrf_k=rrf_k,
+            bm25_k1=bm25_k1,
+            bm25_b=bm25_b,
+            filters=sq_filters,
+        )
+        modes.append(res.mode)
+        if res.degraded:
+            degraded = True
+            if res.degraded_reason and res.degraded_reason not in degraded_reasons:
+                degraded_reasons.append(res.degraded_reason)
+
+        # Preserve component timing estimates from hybrid backend info when available.
+        dense_ms_acc += float(res.latency_ms) if res.mode == "dense_only_fallback" else 0.0
+        sparse_ms_acc += float(res.latency_ms) if res.mode == "sparse_only_fallback" else 0.0
+
+        for hit in res.hits:
+            cid = hit.provenance.chunk_id
+            subquery_map.setdefault(cid, []).append(sq.subquery_id)
+            if hit.dense_score is not None:
+                all_dense_hits.append(hit)
+            if hit.sparse_score is not None:
+                all_sparse_hits.append(hit)
+
+    t_fuse = time.perf_counter()
+    # Deduplicate hits keeping highest component score per chunk.
+    best_dense: dict[int, RankedChunkHit] = {}
+    for h in all_dense_hits:
+        prev = best_dense.get(h.provenance.chunk_id)
+        if prev is None or (h.dense_score or 0.0) > (prev.dense_score or 0.0):
+            best_dense[h.provenance.chunk_id] = h
+    best_sparse: dict[int, RankedChunkHit] = {}
+    for h in all_sparse_hits:
+        prev = best_sparse.get(h.provenance.chunk_id)
+        if prev is None or (h.sparse_score or 0.0) > (prev.sparse_score or 0.0):
+            best_sparse[h.provenance.chunk_id] = h
+
+    dense_ranked = sorted(
+        best_dense.values(), key=lambda x: (-(x.dense_score or 0.0), x.provenance.chunk_id)
+    )
+    sparse_ranked = sorted(
+        best_sparse.values(), key=lambda x: (-(x.sparse_score or 0.0), x.provenance.chunk_id)
+    )
+    if dense_ranked and sparse_ranked:
+        fused_hits = fuse_rrf(
+            dense_hits=dense_ranked,
+            sparse_hits=sparse_ranked,
+            rrf_k=rrf_k,
+            top_k=candidate_k,
+        )
+        retrieval_mode = "hybrid_rrf"
+    elif dense_ranked:
+        fused_hits = dense_ranked[:candidate_k]
+        retrieval_mode = "dense_only_fallback" if degraded else "dense"
+    elif sparse_ranked:
+        fused_hits = sparse_ranked[:candidate_k]
+        retrieval_mode = "sparse_only_fallback" if degraded else "sparse_bm25"
+    else:
+        fused_hits = []
+        retrieval_mode = (
+            "unavailable"
+            if all(m == "unavailable" for m in modes) and modes
+            else (modes[0] if modes else "sparse_only_fallback")
+        )
+
+    timings.dense_retrieval_ms = round(dense_ms_acc, 2)
+    timings.sparse_retrieval_ms = round(
+        sparse_ms_acc if sparse_ms_acc > 0 else (t_fuse - t_ret) * 1000, 2
+    )
+    timings.fusion_ms = round((time.perf_counter() - t_fuse) * 1000, 2)
+
+    # Stage 6–7: Context enrichment + explainable deterministic reranking.
+    t_rank = time.perf_counter()
+    contexts = _enrich_candidate_contexts(session, fused_hits, subquery_map)
+    reranked = rerank_candidates(
+        hits=fused_hits,
+        contexts=contexts,
+        query_company_ids=prepared.resolved_company_ids,
+        query_tickers=prepared.resolved_tickers,
+        query_event_types=prepared.detected_event_types,
+        weights=weights,
+        reference_time=reference_time,
+    )
+    timings.reranking_ms = round((time.perf_counter() - t_rank) * 1000, 2)
+
+    # Stage 8: Cross-document contradiction detection (before selection so dissent is kept).
+    t_con = time.perf_counter()
+    claim_docs = [
+        ClaimDocument(
+            document_id=c.hit.provenance.document_id,
+            chunk_id=c.hit.provenance.chunk_id,
+            publisher=c.hit.provenance.publisher,
+            published_at=c.hit.provenance.published_at,
+            text=c.hit.provenance.chunk_text,
+            company_ids=c.context.company_ids,
+        )
+        for c in reranked[: max(evidence_limit * 2, 12)]
+    ]
+    contradictions = detect_contradictions(claim_docs)
+    timings.contradiction_detection_ms = round((time.perf_counter() - t_con) * 1000, 2)
+
+    # Stage 9: Diverse, coverage-aware evidence selection + corroboration.
+    t_ev = time.perf_counter()
+    selected = select_evidence(
+        candidates=reranked,
+        evidence_limit=evidence_limit,
+        max_chunks_per_document=max_chunks_per_document,
+        required_company_ids=prepared.resolved_company_ids,
+        contradictions=contradictions,
+    )
+    selected_chunk_ids = {item.chunk_id for item in selected}
+    corroboration = assess_corroboration(
+        [c for c in reranked if c.hit.provenance.chunk_id in selected_chunk_ids]
+    )
+    timings.evidence_selection_ms = round((time.perf_counter() - t_ev) * 1000, 2)
+
+    # Stage 10: Strict citation validation + sufficiency assessment.
+    t_cit = time.perf_counter()
+    citation_inputs = [
+        CitationInput(
+            citation_id=f"cit-{idx}",
+            document_id=item.document_id,
+            chunk_id=item.chunk_id,
+            source_url=item.original_url,
+            content_type=item.content_type,
+        )
+        for idx, item in enumerate(selected, start=1)
+    ]
+    citation_report = validate_citations(session, citation_inputs)
+    timings.citation_validation_ms = round((time.perf_counter() - t_cit) * 1000, 2)
+
+    covered_company_ids = tuple(sorted({cid for item in selected for cid in item.company_ids}))
+    metadata_only_fraction = (
+        sum(1 for item in selected if item.source_completeness == "metadata_only") / len(selected)
+        if selected
+        else 0.0
+    )
+    has_pot_contra = any(c.label == "potential_contradiction" for c in contradictions)
+    sufficiency = assess_evidence_sufficiency(
+        retrieval_unavailable=(retrieval_mode == "unavailable"),
+        selected_count=len(selected),
+        valid_citation_count=citation_report.valid_count,
+        distinct_publishers=corroboration.distinct_publishers,
+        top_rerank_score=selected[0].rerank_score if selected else 0.0,
+        required_company_ids=prepared.resolved_company_ids,
+        covered_company_ids=covered_company_ids,
+        has_potential_contradictions=has_pot_contra,
+        metadata_only_fraction=metadata_only_fraction,
+        degraded=degraded,
+    )
+
+    timings.total_ms = round((time.perf_counter() - total_start) * 1000, 2)
+    global_rag_metrics.record(
+        total_ms=timings.total_ms,
+        candidate_count=len(fused_hits),
+        selected_count=len(selected),
+        degraded=degraded,
+        errored=(retrieval_mode == "unavailable"),
+    )
+
+    return RagPipelineResult(
+        query_understanding=prepared,
+        retrieval_mode=retrieval_mode,
+        degraded=degraded,
+        degraded_reason="; ".join(degraded_reasons) if degraded_reasons else None,
+        candidate_count=len(fused_hits),
+        reranked_candidates=reranked,
+        selected_evidence=selected,
+        corroboration=corroboration,
+        contradictions=contradictions,
+        citation_validation=citation_report,
+        sufficiency=sufficiency,
+        timings=timings,
+    )

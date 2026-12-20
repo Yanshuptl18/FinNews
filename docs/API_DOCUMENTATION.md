@@ -1,6 +1,6 @@
 # FinNews API Documentation
 
-> **Status:** Base URL prefix `/api/v1`. Phase 1 health, Phase 2 ingestion/news/economics, Phase 3 intelligence, and Phase 4 knowledge-base/retrieval endpoints below are **implemented**. No LLM-generated answers exist yet (Phases 5–6).
+> **Status:** Base URL prefix `/api/v1`. Phases 1–5 endpoints below are **implemented**. **Phase 5 does not generate LLM answers** — cloud LLM answer synthesis is reserved for Phase 6.
 
 All endpoints are **public** (no authentication, no login, no API key required by browser users). Abuse protection uses IP-based rate limiting returning HTTP `429 Too Many Requests` with a `Retry-After` header.
 
@@ -142,11 +142,22 @@ All list endpoints support `page` (`>=1`) and `page_size` (`1..100`, up to `200`
 
 ---
 
-## Planned Endpoints (Phases 5–9)
+## Implemented Endpoints (Phase 5 — Advanced RAG, Evidence & Citations)
+
+- `GET /api/v1/rag/status` — Readiness, `llm_answer_generation_enabled: false`, rerank weights, and in-process latency/request counters.
+- `POST /api/v1/rag/query/prepare` — Deterministic intent classification, Phase 3 entity/ticker resolution, temporal bounds, and bounded subqueries.
+- `POST /api/v1/rag/retrieve` — Full 10-stage evidence pipeline returning reranked & selected evidence, corroboration, contradictions, citation validation, sufficiency status, and stage timings (works without `GEMINI_API_KEY` via `sparse_only_fallback`).
+- `POST /api/v1/rag/evidence/select` — Same curated evidence contract emphasizing diversity, company coverage, and dissent preservation.
+- `POST /api/v1/rag/citations/validate` — Strict DB verification of `document_id`, `chunk_id`, relationship, HTTP(S) URL, publisher, and `content_type`.
+- `POST /api/v1/rag/contradictions/detect` — Pairwise numeric/currency/period/unit/directional conflict checks without deciding which publisher is correct.
+
+---
+
+## Planned Endpoints (Phases 6–9)
 
 | Route Group | Phase | Description |
 | --- | --- | --- |
-| `POST /api/v1/research/ask` | 5–6 | Citation-grounded AI research query (returns `503` when free LLM quota is exhausted) |
+| `POST /api/v1/research/ask` | 6 | Citation-grounded cloud LLM research query (returns `503` when free quota is exhausted) |
 | `POST /api/v1/research/compare` | 7 | Side-by-side company and competitor analysis |
 | `GET /api/v1/reports`, `POST /api/v1/reports` | 7 | Evidence-grounded research reports |
 | `GET /api/v1/system/ai-usage`, `GET /api/v1/system/evaluations` | 6 & 9 | Free-tier quota transparency and RAG evaluation metrics |

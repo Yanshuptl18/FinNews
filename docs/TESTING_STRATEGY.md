@@ -14,6 +14,7 @@
 | Connector & ingestion tests | Pytest + recorded fixtures (no live flakiness) | GDELT/RSS/SEC/World Bank/FRED parsing, deduplication, idempotency, fault isolation, rate-limit backoff, missing API keys | Implemented (Phase 2) |
 | Intelligence & NLP tests | Pytest + deterministic fixtures (no downloads) | Company normalization, SEC tickers parsing, ambiguous ticker handling, lexicon sentiment, 21-type events & exclusions, clustering, summarization, idempotent pipeline & retries, Phase 3 APIs | Implemented (Phase 3) |
 | Knowledge base & retrieval tests | Pytest + mocked embeddings + Alembic SQLite round-trip | Chunking boundaries/overlap/permissions, Gemini REST provider validation/429/timeout/cache, exact Okapi BM25 math, RRF formula & fallbacks, Alembic upgrade/downgrade, synthetic eval metrics, Phase 4 APIs | Implemented (Phase 4) |
+| Advanced RAG & citation tests | Pytest + deterministic fixtures | Intent/temporal/decomposition, reranker weights & missing signals, corroboration, contradiction categories, evidence diversity/dissent preservation, strict citation validation, sufficiency, `nDCG@K` & rerank ablation, Phase 5 APIs | Implemented (Phase 5) |
 | RAG & citation tests | Pytest + curated golden dataset | Recall@k, RRF fusion, URL/title citation faithfulness, insufficient-evidence detection | Planned (Phases 5 & 9) |
 | Cloud LLM resilience tests | Pytest with mocked HTTP responses | `429` quota exhaustion, timeouts, retries, cache hits, no paid fallback | Planned (Phase 6) |
 

@@ -10,7 +10,7 @@
 | 2 | Financial Data Ingestion | **Implemented (live DB migration pending)** |
 | 3 | Financial Intelligence Processing | **Implemented (live DB migration pending)** |
 | 4 | Knowledge Base | **Implemented (live DB & Gemini key pending)** |
-| 5 | Advanced RAG | Planned |
+| 5 | Advanced RAG | **Implemented (live DB & Gemini key pending)** |
 | 6 | Cloud LLM Integration | Planned |
 | 7 | Financial Research Engine | Planned |
 | 8 | Frontend Product Development | Planned |
@@ -65,10 +65,13 @@
 - [ ] Apply migrations `0001`–`0003` against live Neon Postgres and verify live `gemini-embedding-001` API key end to end.
 
 ## Phase 5 — Advanced RAG
-- Query understanding (company/ticker extraction, time-range parsing).
-- Hybrid dense + sparse retrieval with Reciprocal Rank Fusion (RRF).
-- Metadata filtering, time-aware scoring, company relevance boosting, reranking.
-- Evidence selection, citation verification, contradiction detection, insufficient-evidence detection.
+- [x] Deterministic query understanding (`15` intents + `unknown`, temporal parsing, Phase 3 `CompanyEntityIndex` reuse, bounded decomposition).
+- [x] Multi-stage retrieval pipeline combining Phase 4 hybrid RRF with graceful sparse-only fallback (works without `GEMINI_API_KEY`).
+- [x] Explainable deterministic reranker (configurable weights, missing signals never invented, recency decay, syndication penalty).
+- [x] Source diversity & corroboration labels, pairwise contradiction detector (6 labels), and evidence selector preserving dissenting evidence.
+- [x] Strict DB-verified citation validator and evidence sufficiency assessment (`sufficient`, `partially_sufficient`, `insufficient`, `unavailable`).
+- [x] Stage-latency observability (no sensitive query logging), `nDCG@K` / rerank ablation evaluation helpers, and 6 public `/api/v1/rag/*` APIs.
+- [x] No LLM answer generation (reserved for Phase 6) and no unnecessary query-log tables.
 
 ## Phase 6 — Cloud LLM Integration
 - Abstract `LLMProvider` interface.

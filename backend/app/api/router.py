@@ -10,6 +10,7 @@ from app.api.routes.ingestion import router as ingestion_router
 from app.api.routes.intelligence import router as intelligence_router
 from app.api.routes.knowledge import router as knowledge_router
 from app.api.routes.news import router as news_router
+from app.api.routes.rag import router as rag_router
 from app.api.routes.sources import router as sources_router
 
 api_router = APIRouter()
@@ -22,3 +23,4 @@ api_router.include_router(companies_router)
 api_router.include_router(events_router)
 api_router.include_router(intelligence_router)
 api_router.include_router(knowledge_router)
+api_router.include_router(rag_router)
