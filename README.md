@@ -14,7 +14,7 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 - **Public access — no login**: no user accounts, JWT, signup, or passwords. User preferences and watchlists will use browser `localStorage`; backend endpoints apply IP-based rate limiting.
 - **Honest provenance and coverage**: stores metadata-only, snippet-only, or permitted full-text records without bypassing paywalls or inventing citations.
 
-## Current Status — Phase 7 (Advanced Financial Research Engine)
+## Current Status — Phase 8 (Complete Frontend Product Development)
 
 > **Zero-cost cloud-only guarantee:** FinNews uses Google Gemini Developer API (`gemini-3.5-flash-lite`, verified 2026-12-20) on an eligible **free tier only**. There is **no Ollama**, **no local LLM**, **no paid fallback**, and **no provider-side paid context caching**. When free quota is exhausted or billing is required, FinNews gracefully returns evidence-only mode.
 
@@ -29,8 +29,8 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 | Phase 5 query understanding, reranking, evidence, corroboration, contradictions, citations | Implemented |
 | Phase 6 Gemini async REST provider, quota guard, LRU cache, claim verification & APIs | Implemented (mock-tested; live key pending) |
 | Phase 7 research engine (7 modules, 13 `/api/v1/research/*` APIs, `research_reports` table) | Implemented (mock/SQLite-tested; live DB & key pending) |
-| React + Vite + TypeScript + Tailwind responsive shell & navigation | Implemented (Phase 1 shell) |
-| Full frontend product dashboards, evaluation, cloud deployment | Planned (Phases 8–10) |
+| Phase 8 React + TypeScript + Tailwind frontend (16 routes, dark/light theme, Recharts, Watchlist, Global Search) | Implemented (mock-tested; live browser/DB E2E pending) |
+| Testing optimization & cloud deployment | Planned (Phases 9–10) |
 
 ### CLI Runners
 
@@ -124,3 +124,4 @@ npm run build
 - [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)
 - [CHANGELOG.md](docs/CHANGELOG.md)
 - [PHASE_7_REPORT.md](docs/PHASE_7_REPORT.md)
+- [PHASE_8_REPORT.md](docs/PHASE_8_REPORT.md)

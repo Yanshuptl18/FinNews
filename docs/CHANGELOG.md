@@ -2,6 +2,18 @@
 
 All notable changes to FinNews are documented in this file.
 
+## [0.8.0] - 2026-12-20 — Phase 8 Complete Frontend Product Development
+
+### Added
+- Complete responsive FinNews web application using existing dependencies (React 18, Vite 6, TypeScript, Tailwind CSS v3, React Router v6, Axios, TanStack Query v5, Recharts, Lucide React) with zero new paid or external libraries.
+- Dark and light theme system persisted in `localStorage` (`finnews_theme_v1`) plus semantic CSS custom properties, collapsible desktop sidebar, mobile drawer, skip-to-content accessibility link, and print stylesheet for report viewing.
+- Typed API service layer (`frontend/src/services/*`) and Pydantic-aligned TypeScript models (`frontend/src/types/*`) with zero `any`, Axios error parsing (`parseApiError`), and AbortSignal cancellation.
+- 16 functional routes: Overview (`/`), Financial News (`/news`, `/news/:id`), Companies (`/companies`, `/companies/:companyId`), Competitor Analysis (`/competitors`), Events (`/events`, `/events/:eventId`), Risk Intelligence (`/risks`), Opportunities (`/opportunities`), Macroeconomic Intelligence (`/macro`), AI Research Assistant (`/assistant`), Unified Research (`/research`), Research Reports (`/reports`, `/reports/:reportId`), Watchlist (`/watchlist`, versioned `finnews_watchlist_v1` `localStorage` with corruption guard), and 404.
+- Keyboard-accessible `Ctrl+K` Global Search modal querying `/companies`, `/news`, `/research/events`, and `/research/reports`.
+- Reusable Recharts visualizations (`SentimentBarChart`, `MacroTrendChart` with `connectNulls={false}` so missing observations render visibly as gaps), safe `http(s)` external citation checker (`safeExternalUrl`), and `frontend/vercel.json` SPA rewrite for nested routes.
+- Removed superseded Phase 1 files (`PlannedModulePage.tsx`, `api/health.ts`, `api/client.ts`, `types/api.ts`).
+- Expanded Vitest suite covering core user journeys, disclaimers, missing-data integrity, corrupted localStorage recovery, and URL sanitization; added jsdom `ResizeObserver` polyfill in `frontend/src/test/setup.ts`.
+
 ## [0.7.0] - 2026-12-20 — Phase 7 Advanced Financial Research Engine
 
 ### Added

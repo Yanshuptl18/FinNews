@@ -1,6 +1,6 @@
 # FinNews Architecture
 
-> **Status:** Living architecture document. Phases 1–7 are **implemented** (cloud-only Gemini free tier, zero paid fallback, zero Ollama); Phases 8–10 remain **planned**.
+> **Status:** Living architecture document. Phases 1–8 are **implemented** (cloud-only Gemini free tier, zero paid fallback, zero Ollama, public no-login React SPA); Phases 9–10 remain **planned**.
 
 ## 1. Architectural Style
 

@@ -3,29 +3,73 @@
 @tailwind utilities;
 
 @layer base {
-  html {
+  :root {
+    color-scheme: light;
+    --fn-canvas: #f4f6f9;
+    --fn-surface: #ffffff;
+    --fn-surface-elevated: #eef2f7;
+    --fn-surface-hover: #e5ebf3;
+    --fn-border-subtle: #d8e0eb;
+    --fn-border-strong: #b8c5d6;
+    --fn-ink-primary: #0f172a;
+    --fn-ink-secondary: #334155;
+    --fn-ink-muted: #64748b;
+    --fn-accent: #059669;
+    --fn-accent-strong: #047857;
+    --fn-accent-muted: rgba(5, 150, 105, 0.12);
+  }
+
+  .dark {
     color-scheme: dark;
+    --fn-canvas: #080c12;
+    --fn-surface: #0f1520;
+    --fn-surface-elevated: #151d2b;
+    --fn-surface-hover: #1c2638;
+    --fn-border-subtle: #202b3d;
+    --fn-border-strong: #324159;
+    --fn-ink-primary: #f1f5f9;
+    --fn-ink-secondary: #cbd5e1;
+    --fn-ink-muted: #8b9bb0;
+    --fn-accent: #10b981;
+    --fn-accent-strong: #34d399;
+    --fn-accent-muted: rgba(16, 185, 129, 0.14);
   }
 
   body {
-    background-color: #0a0d12;
-    color: #f1f5f9;
+    background-color: var(--fn-canvas);
+    color: var(--fn-ink-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  /* Subtle dark scrollbars */
+  :focus-visible {
+    outline: 2px solid var(--fn-accent);
+    outline-offset: 2px;
+  }
+
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #0a0d12;
+    background: var(--fn-canvas);
   }
   ::-webkit-scrollbar-thumb {
-    background: #222c3a;
+    background: var(--fn-border-subtle);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #313f52;
+    background: var(--fn-border-strong);
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 }

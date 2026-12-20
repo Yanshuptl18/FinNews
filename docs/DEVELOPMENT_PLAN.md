@@ -13,7 +13,7 @@
 | 5 | Advanced RAG | **Implemented (live DB & Gemini key pending)** |
 | 6 | Cloud LLM Integration | **Implemented (mock-tested; live key pending)** |
 | 7 | Financial Research Engine | **Implemented (mock/SQLite-tested; live DB & key pending)** |
-| 8 | Frontend Product Development | Planned |
+| 8 | Frontend Product Development | **Implemented (mock-tested; live E2E pending)** |
 | 9 | Testing and Optimization | Planned |
 | 10 | Deployment | Planned |
 
@@ -93,12 +93,14 @@
 - [ ] Run live end-to-end verification against provisioned Neon PostgreSQL and free-tier `GEMINI_API_KEY`.
 
 ## Phase 8 — Frontend Product Development
-- Complete dashboard powered by real ingested data (no mock/fake data).
-- Live Financial News Explorer with filters and source provenance badges.
-- AI Research Assistant UI with inline verified citations and quota notices.
-- Company Intelligence, Comparison, Event Intelligence, Economic Intelligence, Analytics.
-- Browser `localStorage` Watchlists, Saved Research, Preferences, and Alerts.
-- System Status, Ingestion Monitoring, AI Transparency, and RAG Evaluation views.
+- [x] Dark/light theme persisted in `localStorage` (`finnews_theme_v1`) with semantic CSS variables and zero new dependencies.
+- [x] Collapsible desktop sidebar, mobile drawer, skip-to-content link, `Ctrl+K` Global Search modal, live `/api/v1/health` indicator, and Watchlist header badge.
+- [x] Strict TypeScript service layer (`frontend/src/services/*`) and Pydantic-aligned types (`frontend/src/types/*`) with zero `any`.
+- [x] Complete pages: Overview (`/`), News (`/news`, `/news/:id`), Companies (`/companies`, `/companies/:companyId`), Competitors (`/competitors`), Events (`/events`, `/events/:eventId`), Risks (`/risks`), Opportunities (`/opportunities`), Macro (`/macro`), AI Assistant (`/assistant`), Unified Research (`/research`), Reports (`/reports`, `/reports/:reportId`), Watchlist (`/watchlist`), and 404.
+- [x] Recharts wrappers (`SentimentBarChart`, `MacroTrendChart`) with `connectNulls={false}` so missing observations render visibly as gaps.
+- [x] `frontend/vercel.json` SPA fallback rewrite for nested routes.
+- [x] Automated Vitest suite covering dashboard, theme, watchlist corruption recovery, metadata-only enforcement, company metrics/disclaimer, macro nulls, billing-disabled assistant, event analysis, and safe URL checks.
+- [ ] Run live browser E2E verification against deployed/running Neon PostgreSQL + free-tier Gemini API.
 
 ## Phase 9 — Testing and Optimization
 - Automated RAG evaluation suite (recall@k, faithfulness, citation validity, insufficient-evidence rate).

@@ -186,3 +186,9 @@ All Phase 7 endpoints are public (no login/auth), protected by `RESEARCH_RATE_LI
 | Route Group | Phase | Description |
 | --- | --- | --- |
 | `GET /api/v1/system/evaluations` | 9 | Persisted RAG evaluation benchmark runs |
+
+### Frontend Integration Gaps Identified (Phase 8 Audit)
+- `GET /api/v1/news` does **not** filter by `company_id`, `event_type`, or `sentiment`, and `DocumentSummary` does not include those fields inline; use `/api/v1/companies/{company_id}/news` and `/api/v1/events` instead.
+- `GET /api/v1/research/companies/{company_id}/findings` requires a company ID; there is no global cross-company risk/opportunity feed endpoint yet.
+- `GET /api/v1/research/events` and `GET /api/v1/research/reports` do not expose a server-side `q` keyword parameter, so Global Search filters client-side across the latest 20 items returned.
+- Server-side PDF export is not implemented; structured JSON reports support browser printing via `@media print`.

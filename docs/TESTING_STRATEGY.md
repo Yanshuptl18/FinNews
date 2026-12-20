@@ -18,6 +18,7 @@
 | Cloud LLM & grounding tests | Pytest + mocked HTTP (`httpx.MockTransport`) | Gemini error taxonomy (`paid_billing_required`, 429 RPM/RPD/TPM, free tier unavailable, timeout, truncation, invalid JSON), QuotaManager, prompt-injection escaping, LRU cache invalidation/eviction, sufficiency gating, fabricated IDs/ungrounded numbers, `/assistant/*` APIs | Implemented (Phase 6) |
 | RAG & citation tests | Pytest + curated golden dataset | Recall@k, RRF fusion, URL/title citation faithfulness, insufficient-evidence detection | Planned (Phases 5 & 9) |
 | Financial research engine tests | Pytest + isolated SQLite + Alembic round-trip + mocked LLM | Company resolution/ambiguity, metric currency/period/unit compatibility, event impact & market-price disclaimer, risk/opportunity event dedup & syndication exclusion, macro null/unit checks, all 7 report types & persistence, orchestrator cache/quota/billing-block fallback, Alembic `0004` upgrade/downgrade | Implemented (Phase 7) |
+| Frontend full product tests | Vitest + React Testing Library + jsdom + `ResizeObserver` polyfill | Overview no-login + API online, theme persistence, corrupted watchlist recovery, metadata-only news enforcement, company profile metrics/disclaimer, macro `Missing (null)`, assistant `paid_billing_required` notice, event qualitative analysis, 404 & unsafe URL blocking | Implemented (Phase 8) |
 
 ## 2. Phase 1 Test Coverage
 
