@@ -12,6 +12,7 @@
 | Static analysis & typing | Ruff, TypeScript (`tsc --noEmit`), ESLint | Style, lint rules, type safety | Implemented (Phase 1) |
 | Backend strict typing | MyPy | Critical core/service/RAG modules | Planned (Phase 2+) |
 | Connector & ingestion tests | Pytest + recorded fixtures (no live flakiness) | GDELT/RSS/SEC/World Bank/FRED parsing, deduplication, idempotency, fault isolation, rate-limit backoff, missing API keys | Implemented (Phase 2) |
+| Intelligence & NLP tests | Pytest + deterministic fixtures (no downloads) | Company normalization, SEC tickers parsing, ambiguous ticker handling, lexicon sentiment, 21-type events & exclusions, clustering, summarization, idempotent pipeline & retries, Phase 3 APIs | Implemented (Phase 3) |
 | RAG & citation tests | Pytest + curated golden dataset | Recall@k, RRF fusion, URL/title citation faithfulness, insufficient-evidence detection | Planned (Phases 5 & 9) |
 | Cloud LLM resilience tests | Pytest with mocked HTTP responses | `429` quota exhaustion, timeouts, retries, cache hits, no paid fallback | Planned (Phase 6) |
 

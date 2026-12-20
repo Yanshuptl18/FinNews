@@ -1,6 +1,6 @@
 # FinNews API Documentation
 
-> **Status:** Base URL prefix `/api/v1`. Phase 1 health endpoints and Phase 2 ingestion/news/economics endpoints below are **implemented**. Phases 3–9 endpoints remain **planned**.
+> **Status:** Base URL prefix `/api/v1`. Phase 1 health, Phase 2 ingestion/news/economics, and Phase 3 company/event/sentiment/intelligence endpoints below are **implemented**. Phases 4–9 endpoints remain **planned**.
 
 All endpoints are **public** (no authentication, no login, no API key required by browser users). Abuse protection uses IP-based rate limiting returning HTTP `429 Too Many Requests` with a `Retry-After` header.
 
@@ -116,12 +116,25 @@ All list endpoints support `page` (`>=1`) and `page_size` (`1..100`, up to `200`
 
 ---
 
-## Planned Endpoints (Phases 3–9)
+## Implemented Endpoints (Phase 3 — Financial Intelligence APIs)
+
+- `GET /api/v1/companies` — Search, filter (`q`, `sector`, `country_code`, `exchange`), sort (`name`, `ticker`, `updated`), paginate.
+- `GET /api/v1/companies/{company_id}` — Canonical profile + all provenance-tagged identifiers/aliases (`404` if missing).
+- `GET /api/v1/companies/{company_id}/news` — Paginated resolved documents with entity confidence, relevance, and extractive summary.
+- `GET /api/v1/companies/{company_id}/events` — Paginated canonical events (`?event_type=&since=&until=`).
+- `GET /api/v1/companies/{company_id}/sentiment` — Company-specific sentiment totals, averages, daily timeline, and disclaimer.
+- `GET /api/v1/events` — Paginated clustered events (`?event_type=&company_id=&status=&q=&since=&until=&sort=recent|importance`).
+- `GET /api/v1/events/{event_id}` — Event detail with all corroborating/syndicated documents and provenance links.
+- `GET /api/v1/sentiment/overview` — Document-level sentiment distribution, daily timeline, model metadata, and disclaimer.
+- `GET /api/v1/intelligence/status` — Aggregate counts (documents completed/failed/pending, companies, events, sentiments), active backend, and overlap flag.
+- `POST /api/v1/intelligence/process` — Bounded batch trigger (`batch_size <= 50`, `document_ids`, `retry_failed`, `force`), strict IP rate limit (`429`), and overlap lock (`409`).
+
+---
+
+## Planned Endpoints (Phases 4–9)
 
 | Route Group | Phase | Description |
 | --- | --- | --- |
-| `GET /api/v1/companies`, `GET /api/v1/companies/{ticker}` | 3 | Company directory, mentions, sentiment, and events |
-| `GET /api/v1/events`, `GET /api/v1/events/{id}` | 3 | Clustered financial events and supporting sources |
 | `POST /api/v1/search` | 4–5 | Hybrid dense + sparse search with RRF scoring |
 | `POST /api/v1/research/ask` | 5–6 | Citation-grounded AI research query (returns `503` when free LLM quota is exhausted) |
 | `POST /api/v1/research/compare` | 7 | Side-by-side company and competitor analysis |

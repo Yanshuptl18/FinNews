@@ -2,6 +2,19 @@
 
 All notable changes to FinNews are documented in this file.
 
+## [0.3.0] - 2026-12-20 — Phase 3 Financial Intelligence Processing Engine
+
+### Added
+- SQLAlchemy 2.0 models and Alembic migration `0002_create_intelligence_schema` (`companies`, `company_identifiers`, `document_entities`, `events`, `event_documents`, `sentiment_results`, `document_processing_states`).
+- Extensible `CompanyDatasetLoader` protocol and cached SEC EDGAR `company_tickers.json` loader with idempotent upsert.
+- Ambiguity-aware company entity extraction and resolution (CIK, explicit/exchange-qualified tickers, legal-suffix names, normalized aliases, common-word collision guards, `resolved` / `ambiguous` / `unresolved` statuses).
+- Lightweight deterministic financial sentiment analyzer (`finnews-lexicon-v1`, `<1 MB` RAM, negation/intensifier/hedge handling) plus opt-in `ProsusAI/finbert` (Apache-2.0) adapter without bundling PyTorch.
+- 21-category contextual financial event detector with exclusion patterns and confidence/importance scoring.
+- Time-windowed deterministic event clusterer using keyword Jaccard + Phase 2 shingle fingerprints (`primary_report`, `corroborating_report`, `syndicated_duplicate`).
+- Evidence-preserving extractive summarizer respecting `content_completeness` (`headline_only`, `snippet_extractive`, `full_text_extractive`).
+- Idempotent `IntelligencePipeline`, overlap lock, standalone CLI (`python -m app.jobs.process_intelligence`), and public API endpoints for `/companies`, `/events`, `/sentiment/overview`, and `/intelligence/{status,process}`.
+- Deterministic unit tests and isolated SQLite integration tests for all Phase 3 modules.
+
 ## [0.2.0] - 2026-12-20 — Phase 2 Global Financial Data Ingestion Engine
 
 ### Added

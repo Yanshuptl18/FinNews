@@ -65,4 +65,8 @@ Configure these securely in each provider's dashboard (never commit `.env`):
   - `SEC_EDGAR_USER_AGENT` (descriptive app name + real contact email)
   - `FRED_API_KEY` (optional free key from FRED)
 - Concurrency group `finnews-ingestion` prevents overlapping runs (`cancel-in-progress: false`).
-- Bounded execution: `timeout-minutes: 15` and configurable `--max-records`.
+## 7. Phase 3 NLP Memory Budget (Free Tier)
+
+- Default `SENTIMENT_BACKEND=lexicon` uses **<1 MB RAM** with zero model downloads — safe on Render Free (512 MB RAM) and GitHub Actions runners.
+- Optional `SENTIMENT_BACKEND=finbert` (`ProsusAI/finbert`, Apache-2.0) requires manual installation of `transformers` and `torch` (~700–900 MB installed, >1 GB RAM at inference). **Do not enable on 512 MB free instances.**
+- Cache SEC `company_tickers.json` via `SEC_TICKERS_CACHE_PATH` (default 168-hour TTL) to stay well within SEC fair-access limits.

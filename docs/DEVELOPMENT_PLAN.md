@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1 | Foundation | **Complete (live DB pending)** |
 | 2 | Financial Data Ingestion | **Implemented (live DB migration pending)** |
-| 3 | Financial Intelligence Processing | Planned |
+| 3 | Financial Intelligence Processing | **Implemented (live DB migration pending)** |
 | 4 | Knowledge Base | Planned |
 | 5 | Advanced RAG | Planned |
 | 6 | Cloud LLM Integration | Planned |
@@ -47,10 +47,14 @@
 - [ ] Apply Alembic migration and run first persisted ingestion against live PostgreSQL (Neon Free or local DB).
 
 ## Phase 3 — Financial Intelligence Processing
-- Company entity dictionary (seeded from SEC EDGAR company tickers JSON) and entity extraction/resolution.
-- Financial sentiment analysis (free/open-source approach evaluated against Render/GHA memory constraints).
-- Financial event detection, clustering, and extractive/concise summarization.
-- Store sentiment/event tables and expose read APIs.
+- [x] SQLAlchemy 2.0 models and Alembic migration (`0002_create_intelligence_schema`): `companies`, `company_identifiers`, `document_entities`, `events`, `event_documents`, `sentiment_results`, `document_processing_states`.
+- [x] SEC EDGAR public `company_tickers.json` cached loader and extensible `CompanyDatasetLoader` interface.
+- [x] Deterministic entity extraction and ambiguity-aware resolution (CIK, ticker, legal name, alias, collision guards).
+- [x] Financial sentiment analyzer (`finnews-lexicon-v1` lightweight default + opt-in `ProsusAI/finbert` Apache-2.0 adapter) with disclaimers.
+- [x] 21-category contextual financial event detector and time-windowed event clustering (`primary_report`, `corroborating_report`, `syndicated_duplicate`).
+- [x] Evidence-preserving extractive summarization (`headline_only`, `snippet_extractive`, `full_text_extractive`).
+- [x] Idempotent processing pipeline, standalone CLI (`process_intelligence`), bounded/rate-limited public APIs, and deterministic tests.
+- [ ] Apply Alembic migrations `0001` & `0002` and run live SEC ticker + document processing against PostgreSQL (Neon Free or local DB).
 
 ## Phase 4 — Knowledge Base
 - Text chunking with strict source provenance.

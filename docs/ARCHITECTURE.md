@@ -1,6 +1,6 @@
 # FinNews Architecture
 
-> **Status:** Living architecture document. Phase 1 foundation and Phase 2 ingestion engine are **implemented**; Phases 3–10 components remain **planned**.
+> **Status:** Living architecture document. Phases 1, 2, and 3 are **implemented**; Phases 4–10 components remain **planned**.
 
 ## 1. Architectural Style
 
@@ -49,7 +49,10 @@ Solid lines represent the Phase 1 core path or planned primary runtime flow; dot
 | `ingestion/service.py` | 2 | Normalization, 3-level dedup design, run audit, idempotent upserts | Implemented |
 | `jobs/ingest.py` | 2 | Standalone CLI runner (`python -m app.jobs.ingest`) | Implemented |
 | `api/routes/{sources,ingestion,news,economics}.py` | 2 | Public ingestion monitoring, trigger, news & macro endpoints | Implemented |
-| `services/intelligence/*` | 3 | Entity extraction/resolution, sentiment, event detection/clustering | Planned |
+| `intelligence/{companies,entities}.py` | 3 | SEC company loader, normalization, ambiguity-aware entity resolution | Implemented |
+| `intelligence/{sentiment,events,clustering,summarizer}.py` | 3 | Financial lexicon (+ opt-in FinBERT), 21-type events, clustering, extractive summary | Implemented |
+| `intelligence/pipeline.py`, `jobs/process_intelligence.py` | 3 | Idempotent Phase 3 pipeline, overlap guard, standalone CLI | Implemented |
+| `api/routes/{companies,events,intelligence}.py` | 3 | Public company, event, sentiment, and bounded processing APIs | Implemented |
 | `services/knowledge/*` | 4 | Chunking, embedding generation, pgvector storage, sparse index | Planned |
 | `services/rag/*` | 5 | Query understanding, dense + sparse retrieval, RRF, reranking, citation verification | Planned |
 | `providers/llm/*` | 6 | Provider abstraction, Gemini free tier, optional Groq, quota/retry/cache | Planned |

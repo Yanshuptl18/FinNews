@@ -14,35 +14,38 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 - **Public access — no login**: no user accounts, JWT, signup, or passwords. User preferences and watchlists will use browser `localStorage`; backend endpoints apply IP-based rate limiting.
 - **Honest provenance and coverage**: stores metadata-only, snippet-only, or permitted full-text records without bypassing paywalls or inventing citations.
 
-## Current Status — Phase 2 (Global Financial Data Ingestion Engine)
+## Current Status — Phase 3 (Financial Intelligence Processing Engine)
 
 | Capability | Status |
 | --- | --- |
 | Project structure, docs, `.env.example`, `.gitignore` | Implemented |
 | FastAPI backend foundation, settings, structured logging, rate limiter | Implemented |
 | Health endpoints (`/api/v1/health/live`, `/api/v1/health/ready`, `/api/v1/health`) | Implemented |
-| Ingestion schema & Alembic migration (`0001_create_ingestion_schema`) | Implemented (5 tables) |
-| Providers: GDELT, RSS/Atom, SEC EDGAR, World Bank, FRED | Implemented (fixture-tested; live DB pending) |
-| Normalization (UTC, URL, publisher, language, SHA-256) & 3-level dedup design | Implemented |
-| Idempotent ingestion service, CLI (`python -m app.jobs.ingest`), public APIs | Implemented |
-| GitHub Actions ingestion workflow (`.github/workflows/ingest.yml`) | Implemented (cron commented until secrets set) |
+| Phase 2 ingestion schema, 5 providers, dedup, CLI, public APIs, workflow | Implemented (fixture-tested; live DB pending) |
+| Phase 3 intelligence schema & migration (`0002_create_intelligence_schema`) | Implemented (7 tables) |
+| SEC company ticker loader, normalization, alias & ambiguity-aware resolution | Implemented (fixture-tested) |
+| Financial sentiment (`finnews-lexicon-v1` default + opt-in FinBERT adapter) | Implemented (no LLM required) |
+| 21-category contextual event detection, clustering, extractive summarization | Implemented |
+| Idempotent intelligence pipeline, CLI (`process_intelligence`), public APIs | Implemented |
 | React + Vite + TypeScript + Tailwind responsive shell & navigation | Implemented (Phase 1 shell) |
-| Sentiment, entity extraction, event detection & clustering | Planned (Phase 3) |
 | Embeddings (`gemini-embedding-001`), pgvector, sparse retrieval | Planned (Phase 4) |
 | Hybrid RAG, RRF, reranking, citation verification | Planned (Phase 5) |
 | Cloud LLM integration (Gemini API free tier, quota handling, caching) | Planned (Phase 6) |
 | Research engine, full dashboards, evaluation, cloud deployment | Planned (Phases 7–10) |
 
-### CLI Ingestion Runner
+### CLI Runners
 
 From `backend/` (with `.venv` activated):
 
 ```powershell
-# Safe dry run (no database required)
+# Phase 2 ingestion dry run (no database required)
 python -m app.jobs.ingest --source gdelt --query "central bank interest rates" --max-records 10 --dry-run
 
-# Persist all enabled providers (requires DATABASE_URL pointing to PostgreSQL)
+# Phase 2 persist all enabled providers (requires PostgreSQL DATABASE_URL)
 python -m app.jobs.ingest --source all --max-records 25
+
+# Phase 3 seed SEC companies & process unprocessed documents
+python -m app.jobs.process_intelligence --load-sec-tickers --max-tickers 500 --batch-size 25
 ```
 
 ## Repository Structure

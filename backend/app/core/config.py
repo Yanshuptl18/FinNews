@@ -19,8 +19,8 @@ class Settings(BaseSettings):
 
     app_name: str = "FinNews"
     app_env: Literal["development", "staging", "production", "test"] = "development"
-    app_version: str = "0.2.0"
-    app_phase: str = "phase-2-ingestion"
+    app_version: str = "0.3.0"
+    app_phase: str = "phase-3-intelligence"
     debug: bool = False
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -79,6 +79,16 @@ class Settings(BaseSettings):
     # FRED API (optional free key — https://fred.stlouisfed.org/docs/api/api_key.html).
     fred_api_key: str = ""
     fred_series_ids: str = "CPIAUCSL,UNRATE,FEDFUNDS,GDP"
+
+    # Financial intelligence processing settings (Phase 3 — no LLM API required).
+    intelligence_processing_version: str = "phase3-v1"
+    intelligence_default_batch_size: int = Field(default=25, ge=1, le=200)
+    intelligence_process_rate_limit_per_minute: int = Field(default=5, ge=1, le=60)
+    sentiment_backend: Literal["lexicon", "finbert"] = "lexicon"
+    event_cluster_window_hours: int = Field(default=72, ge=1, le=720)
+    event_cluster_similarity_threshold: float = Field(default=0.35, ge=0.1, le=1.0)
+    sec_tickers_cache_path: str = ".cache/sec_company_tickers.json"
+    sec_tickers_cache_ttl_hours: int = Field(default=168, ge=1, le=720)
 
     @staticmethod
     def _split_csv(value: str) -> list[str]:

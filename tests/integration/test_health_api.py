@@ -67,7 +67,7 @@ def test_health_summary_reports_phase_and_degraded_state(
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "degraded"
-    assert body["phase"] == "phase-2-ingestion"
+    assert body["phase"] == "phase-3-intelligence"
     assert body["checks"]["database"]["status"] == "unavailable"
 
 
