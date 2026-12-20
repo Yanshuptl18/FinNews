@@ -1,6 +1,6 @@
 # FinNews Database Design
 
-> **Status:** Phases 1–4 schemas (`0001`–`0003`, `17` tables including `alembic_version`) remain current head. Phases 5 and 6 intentionally add **no new tables** — Phase 6 uses bounded in-process LRU response caching and in-process quota counters (avoiding Neon Free storage growth and avoiding storing user queries on a public no-login platform). Phase 7 tables remain **planned**.
+> **Status:** Phases 1–4 and Phase 7 schemas (`0001`–`0004`, `18` tables including `alembic_version`) are current head. Phases 5 and 6 intentionally add **no new tables**. Phase 7 adds only `research_reports` (compact structured JSON payloads, no duplicated article bodies, no personal data, retention & byte caps enforced for Neon Free's 1 GB limit).
 
 ## 1. Database Choice & Free-Tier Verification
 
@@ -48,8 +48,11 @@
 - `llm_usage_logs` — Request/token accounting per provider/model (`id`, `provider`, `model`, `operation`, `prompt_tokens`, `completion_tokens`, `status`, `latency_ms`, `created_at`).
 - `llm_response_cache` — Deterministic cache (`cache_key` PK, `provider`, `model`, `response_json`, `expires_at`, `created_at`) to conserve free-tier quota.
 
-### Phase 7 — Research & Evaluation
-- `research_reports` — Generated reports with full citation JSON and evidence classification (`verified_fact`, `reported_claim`, `ai_interpretation`, `hypothetical`).
-- `rag_evaluations` — Offline benchmark runs tracking retrieval recall, citation faithfulness, contradiction flags, and insufficient-evidence precision.
+### Phase 7 — Research Reports (`0004_create_research_reports`, Implemented)
+- `research_reports` — Persists compact structured JSON reports (`id`, `report_uid` unique, `report_type` check constraint over 7 types, `title`, `subject_label`, `primary_company_id`, `event_id`, `sector`, `period_label`, `period_start`, `period_end`, `status` check constraint, `evidence_count`, `citation_count`, `source_count`, `llm_used` 0/1, `model_name`, `executive_summary`, `payload` JSON/JSONB, `size_bytes` non-negative check, `generated_at`, `created_at`).
+  - *Indexes:* `report_type`, `primary_company_id`, `event_id`, `generated_at`.
+  - *Storage decision & retention:* Raw article bodies, raw LLM prompts, and personal data are never stored. Writes enforce `RESEARCH_MAX_REPORT_BYTES` (`256,000` bytes default) and prune oldest reports past `RESEARCH_MAX_REPORTS_STORED` (`500` default) to protect Neon Free's 1 GB storage cap.
+  - *Live status:* Reversible SQLite round-trip (`upgrade head` + `downgrade 0003`) and PostgreSQL offline `--sql` verified; live PostgreSQL execution pending database provisioning.
+- `rag_evaluations` — Offline benchmark runs tracking retrieval recall, citation faithfulness, contradiction flags, and insufficient-evidence precision *(planned Phase 9)*.
 
 > **No user/auth tables:** By design, FinNews has no `users`, `sessions`, `roles`, or `watchlists` tables in PostgreSQL. Watchlists and saved research live in browser `localStorage`.

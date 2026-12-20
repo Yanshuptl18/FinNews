@@ -84,3 +84,9 @@ Configure these securely in each provider's dashboard (never commit `.env`):
 - **Strict ₹0 enforcement:** If Gemini ever responds with billing-required / payment-required errors, `QuotaManager` disables generation permanently (`paid_billing_required`) and serves evidence-only responses.
 - **No Ollama / no local LLM** in any environment.
 - **Live testing instructions:** Add a free-tier Google AI Studio `GEMINI_API_KEY` to `.env` (never commit it) and call `GET /api/v1/assistant/status` followed by a small synthetic `POST /api/v1/assistant/answer`.
+
+## 11. Phase 7 Research Report Storage Safeguards (Neon Free 1 GB Cap)
+
+- `research_reports` stores compact structured JSON payloads with validated citations and evidence IDs only — never raw article bodies, prompts, or personal data.
+- Default limits: `RESEARCH_MAX_REPORT_BYTES=256000`, `RESEARCH_MAX_REPORTS_STORED=500`, `RESEARCH_MAX_COMPARE_COMPANIES=4`, `RESEARCH_RATE_LIMIT_PER_MINUTE=15`.
+- When free-tier storage approaches capacity, oldest persisted reports are pruned automatically on insert.

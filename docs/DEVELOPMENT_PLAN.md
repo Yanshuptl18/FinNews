@@ -12,7 +12,7 @@
 | 4 | Knowledge Base | **Implemented (live DB & Gemini key pending)** |
 | 5 | Advanced RAG | **Implemented (live DB & Gemini key pending)** |
 | 6 | Cloud LLM Integration | **Implemented (mock-tested; live key pending)** |
-| 7 | Financial Research Engine | Planned |
+| 7 | Financial Research Engine | **Implemented (mock/SQLite-tested; live DB & key pending)** |
 | 8 | Frontend Product Development | Planned |
 | 9 | Testing and Optimization | Planned |
 | 10 | Deployment | Planned |
@@ -82,11 +82,15 @@
 - [ ] Run live free-tier Gemini smoke test once an eligible `GEMINI_API_KEY` is configured in `.env`.
 
 ## Phase 7 — Financial Research Engine
-- Company Intelligence Profiles.
-- Competitor / Peer Comparison.
-- Event Impact & Timeline Intelligence.
-- Risk and Opportunity Analysis (strictly fact vs claim vs interpretation vs hypothetical).
-- Automated Research Reports with traceable citations.
+- [x] Module A: Company Intelligence Profiles (`company_intelligence/`) with strict ambiguity-aware resolution, configurable windows, developments, extracted metrics, sentiment, events, and risk/opportunity overview.
+- [x] Module B: Competitor Intelligence & Comparison (`competitor_intelligence/`) across 13 dimensions with strict metric compatibility checks and optional same-sector candidate listing.
+- [x] Module C: Qualitative Event Impact Analysis (`event_analysis/`) reusing Phase 3 taxonomy, corroboration, contradictions, 8-question breakdown, and market-price unavailability disclaimer.
+- [x] Module D: Risk & Opportunity Intelligence (`risk_opportunity/`) with event-cluster deduplication, confidence categories, contradictions, and monitoring indicators.
+- [x] Module E: Macroeconomic Intelligence (`macro_intelligence/`) preserving `null` observations, unit checks, period-over-period change validity, and freshness.
+- [x] Module F: Automated Research Report Engine (`reports/`) generating structured JSON reports across 7 report types with reversible `research_reports` persistence (`0004_create_research_reports`).
+- [x] Module G: Unified Research Orchestrator (`orchestrator/`) coordinating all intents and reusing Phase 5 RAG + Phase 6 Gemini/quota/cache safeguards.
+- [x] 13 public `/api/v1/research/*` endpoints, rate limiting, and deterministic unit/integration/migration tests.
+- [ ] Run live end-to-end verification against provisioned Neon PostgreSQL and free-tier `GEMINI_API_KEY`.
 
 ## Phase 8 — Frontend Product Development
 - Complete dashboard powered by real ingested data (no mock/fake data).

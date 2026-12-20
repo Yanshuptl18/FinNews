@@ -2,6 +2,16 @@
 
 All notable changes to FinNews are documented in this file.
 
+## [0.7.0] - 2026-12-20 — Phase 7 Advanced Financial Research Engine
+
+### Added
+- Shared research utilities (`backend/app/research/common.py`): named/custom UTC period resolution, ambiguity-aware company resolution (`CompanyEntityIndex` reuse), financial metric extraction preserving currency/unit/period/actual-vs-guidance, DB-backed citation verification, sentiment trend summarization, and disclaimers.
+- Seven modular research engines under `backend/app/research/`: `company_intelligence`, `competitor_intelligence` (13 dimensions, strict compatibility checks), `event_analysis` (qualitative impact, 8-question breakdown, market-price disclaimer), `risk_opportunity` (event-cluster deduplication, confidence categories), `macro_intelligence` (World Bank/FRED null preservation & unit consistency), `reports` (7 structured JSON report types), and `orchestrator` (unified bounded workflow reusing Phase 5 RAG + Phase 6 Gemini/quota/cache).
+- Reversible Alembic migration `0004_create_research_reports` adding `research_reports` with check constraints, indexes, size cap (`256 KB`), and retention limit (`500` rows) to respect Neon Free's 1 GB storage limit.
+- 13 public FastAPI routes under `/api/v1/research/*`, protected by `RESEARCH_RATE_LIMIT_PER_MINUTE`, Pydantic v2 schemas, and zero paid/local LLM fallback.
+- Bug fix in Phase 5 contradiction detector (`backend/app/rag/evidence/contradictions.py`): widened metric lookback window from 25 to 40 chars and preserved specific period labels (e.g., `Q32026`) when local window captured only the bare year (`2026`).
+- Unit, integration, and Alembic `0004` SQLite upgrade/downgrade tests (`tests/unit/test_research_modules.py`, `tests/integration/test_research_engine_and_api.py`).
+
 ## [0.6.0] - 2026-12-20 — Phase 6 Cloud LLM Integration & Grounded Research Answers
 
 ### Added

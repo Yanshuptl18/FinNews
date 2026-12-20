@@ -148,7 +148,7 @@ def _extract_numeric_claims(text: str) -> list[NumericClaim]:
         for m_hit in re.finditer(pat, text, re.IGNORECASE):
             after_window = text[m_hit.end() : min(len(text), m_hit.end() + 65)]
             before_window = text[max(0, m_hit.start() - 30) : m_hit.start()]
-            window_start = max(0, m_hit.start() - 25)
+            window_start = max(0, m_hit.start() - 40)
             window_end = min(len(text), m_hit.end() + 65)
             window = text[window_start:window_end]
             # Prefer figures immediately following the metric (e.g. "revenue of $10 billion"),
@@ -175,11 +175,21 @@ def _extract_numeric_claims(text: str) -> list[NumericClaim]:
                 else ("bps" if "b" in raw_unit and "ps" in raw_unit else None)
             )
             local_period_match = _PERIOD_RE.search(window)
-            period = (
+            local_period = (
                 local_period_match.group(1).upper().replace(" ", "")
                 if local_period_match
-                else default_period
+                else None
             )
+            if (
+                local_period
+                and len(local_period) == 4
+                and default_period
+                and len(default_period) > 4
+                and default_period.endswith(local_period)
+            ):
+                period = default_period
+            else:
+                period = local_period or default_period
             claims.append(
                 NumericClaim(
                     metric=metric,

@@ -1,6 +1,6 @@
 # FinNews Architecture
 
-> **Status:** Living architecture document. Phases 1–6 are **implemented** (cloud-only Gemini free tier, zero paid fallback, zero Ollama); Phases 7–10 remain **planned**.
+> **Status:** Living architecture document. Phases 1–7 are **implemented** (cloud-only Gemini free tier, zero paid fallback, zero Ollama); Phases 8–10 remain **planned**.
 
 ## 1. Architectural Style
 
@@ -64,7 +64,9 @@ Solid lines represent the Phase 1 core path or planned primary runtime flow; dot
 | `llm/{base,gemini,factory,quota,cache}.py` | 6 | Cloud Gemini (`gemini-3.5-flash-lite`) REST client, billing block, RPM/RPD guard, LRU cache | Implemented |
 | `llm/{context,generation,verification,service}.py` | 6 | Injection-hardened context, structured output, claim-level DB citation verifier | Implemented |
 | `api/routes/assistant.py` | 6 | Public `/api/v1/assistant/{answer,status,quota}` endpoints (evidence-only fallback) | Implemented |
-| `services/research/*` | 7 | Company profiles, competitor comparison, risk/opportunity, report generation | Planned |
+| `research/{common,company_intelligence,competitor_intelligence}/` | 7 | Shared period/resolver/metric helpers, company profiles, 13-dimension compatibility-checked comparison | Implemented |
+| `research/{event_analysis,risk_opportunity,macro_intelligence}/` | 7 | Qualitative event impact, deduplicated risks/opportunities, World Bank/FRED macro analysis | Implemented |
+| `research/{reports,orchestrator}/`, `api/routes/research.py` | 7 | 7 structured JSON report types (`research_reports` persistence), unified `/api/v1/research/*` orchestrator (13 endpoints) | Implemented |
 
 ## 5. Planned Hybrid Retrieval & RAG Architecture (Phases 4–5)
 

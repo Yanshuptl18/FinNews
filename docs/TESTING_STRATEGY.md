@@ -17,7 +17,7 @@
 | Advanced RAG & citation tests | Pytest + deterministic fixtures | Intent/temporal/decomposition, reranker weights & missing signals, corroboration, contradiction categories, evidence diversity/dissent preservation, strict citation validation, sufficiency, `nDCG@K` & rerank ablation, Phase 5 APIs | Implemented (Phase 5) |
 | Cloud LLM & grounding tests | Pytest + mocked HTTP (`httpx.MockTransport`) | Gemini error taxonomy (`paid_billing_required`, 429 RPM/RPD/TPM, free tier unavailable, timeout, truncation, invalid JSON), QuotaManager, prompt-injection escaping, LRU cache invalidation/eviction, sufficiency gating, fabricated IDs/ungrounded numbers, `/assistant/*` APIs | Implemented (Phase 6) |
 | RAG & citation tests | Pytest + curated golden dataset | Recall@k, RRF fusion, URL/title citation faithfulness, insufficient-evidence detection | Planned (Phases 5 & 9) |
-| Cloud LLM resilience tests | Pytest with mocked HTTP responses | `429` quota exhaustion, timeouts, retries, cache hits, no paid fallback | Planned (Phase 6) |
+| Financial research engine tests | Pytest + isolated SQLite + Alembic round-trip + mocked LLM | Company resolution/ambiguity, metric currency/period/unit compatibility, event impact & market-price disclaimer, risk/opportunity event dedup & syndication exclusion, macro null/unit checks, all 7 report types & persistence, orchestrator cache/quota/billing-block fallback, Alembic `0004` upgrade/downgrade | Implemented (Phase 7) |
 
 ## 2. Phase 1 Test Coverage
 

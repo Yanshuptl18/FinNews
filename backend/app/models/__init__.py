@@ -20,11 +20,18 @@ from app.models.knowledge import (
     DocumentChunk,
     EmbeddingCache,
 )
+from app.models.research import (
+    ALLOWED_REPORT_STATUSES,
+    ALLOWED_REPORT_TYPES,
+    ResearchReport,
+)
 
 __all__ = [
     "ALLOWED_EMBEDDING_STATUSES",
     "ALLOWED_IDENTIFIER_TYPES",
     "ALLOWED_INGESTION_STATUSES",
+    "ALLOWED_REPORT_STATUSES",
+    "ALLOWED_REPORT_TYPES",
     "Bm25Posting",
     "Bm25Term",
     "Company",
@@ -41,5 +48,6 @@ __all__ = [
     "Event",
     "EventDocument",
     "IngestionRun",
+    "ResearchReport",
     "SentimentResult",
 ]

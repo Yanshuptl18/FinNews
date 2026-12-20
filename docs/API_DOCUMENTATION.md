@@ -1,6 +1,6 @@
 # FinNews API Documentation
 
-> **Status:** Base URL prefix `/api/v1`. Phases 1–6 endpoints below are **implemented**. FinNews has **no automatic paid billing fallback** and **no local LLM inference**.
+> **Status:** Base URL prefix `/api/v1`. Phases 1–7 endpoints below are **implemented** (`51` total OpenAPI paths). FinNews has **no automatic paid billing fallback** and **no local LLM inference**.
 
 All endpoints are **public** (no authentication, no login, no API key required by browser users). Abuse protection uses IP-based rate limiting returning HTTP `429 Too Many Requests` with a `Retry-After` header.
 
@@ -161,10 +161,28 @@ All list endpoints support `page` (`>=1`) and `page_size` (`1..100`, up to `200`
 
 ---
 
-## Planned Endpoints (Phases 7–9)
+## Implemented Endpoints (Phase 7 — Advanced Financial Research Engine)
+
+All Phase 7 endpoints are public (no login/auth), protected by `RESEARCH_RATE_LIMIT_PER_MINUTE` (`429` + `Retry-After`), enforce bounded input sizes, and reuse Phase 5 retrieval + Phase 6 `AssistantService`/`QuotaManager`/`LLMResponseCache`.
+
+- `GET /api/v1/research/companies/{company_id}/profile` — Evidence-grounded company intelligence profile (`?period=last_24_hours|last_7_days|last_30_days|last_90_days|custom&since=&until=`). Returns overview, identifiers, developments, extracted metrics (currency/unit/period/actual-vs-guidance), sentiment, events, risks, opportunities, contradictions, data coverage, citations, and explicit market-price disclaimer.
+- `POST /api/v1/research/companies/compare` — Multi-company comparison (`2..RESEARCH_MAX_COMPARE_COMPANIES`, default max 4) across up to 13 dimensions with strict metric compatibility checks (never merges incompatible currencies/periods/units; never emits unsupported winner rankings). Returns ambiguity candidates rather than silently merging ticker collisions.
+- `GET /api/v1/research/events` — Paginated events reusing Phase 3 `Event` records (`?event_type=&company_id=&since=&until=&page=&page_size=`).
+- `GET /api/v1/research/events/{event_id}` — Canonical event metadata and linked publisher documents.
+- `POST /api/v1/research/events/{event_id}/analyze` — Qualitative event impact analysis (`potentially_positive`, `potentially_negative`, `mixed`, `unclear`, `insufficient_evidence`), corroboration, contradictions, 8-question analytical breakdown, and exact market-price unavailability disclaimer.
+- `POST /api/v1/research/companies/{company_id}/risks` — Deduplicated, event-linked risk findings with confidence categories (`strong_evidence`, `moderate_evidence`, `limited_evidence`, `unverified`) and monitoring indicators.
+- `POST /api/v1/research/companies/{company_id}/opportunities` — Deduplicated, event-linked opportunity findings (announcing an initiative is never treated as guaranteed upside).
+- `GET /api/v1/research/companies/{company_id}/findings` — Paginated combined risk/opportunity findings (`?finding_type=risk|opportunity&period=&page=&page_size=`).
+- `POST /api/v1/research/macro/analyze` — World Bank & FRED macroeconomic series analysis preserving `null` observations, unit consistency checks, period-over-period changes, trends, freshness days, and optional Phase 6 synthesis.
+- `POST /api/v1/research/reports/generate` — Generates structured JSON reports across 7 types (`company_intelligence`, `company_financial_news`, `competitor_comparison`, `financial_event_analysis`, `risk_and_opportunity`, `macroeconomic_intelligence`, `sector_intelligence`) with cover, executive summary, key findings, detailed analysis, historical context, contradictions, coverage, conclusion, and validated DB references. Optionally persists (`persist=true`, size-capped).
+- `GET /api/v1/research/reports` — Paginated metadata listing of persisted research reports (`?report_type=&company_id=&page=&page_size=`).
+- `GET /api/v1/research/reports/{report_id}` — Full structured JSON report lookup by numeric ID or `report_uid`.
+- `POST /api/v1/research/execute` — Unified research orchestrator routing all research intents through validation → resolution → transparent `plan` → evidence retrieval → intelligence processing → sufficiency gate → optional Phase 6 Gemini synthesis → claim verification.
+
+---
+
+## Planned Endpoints (Phases 8–9)
 
 | Route Group | Phase | Description |
 | --- | --- | --- |
-| `POST /api/v1/research/compare` | 7 | Side-by-side company and competitor analysis |
-| `GET /api/v1/reports`, `POST /api/v1/reports` | 7 | Evidence-grounded research reports |
-| `GET /api/v1/system/ai-usage`, `GET /api/v1/system/evaluations` | 6 & 9 | Free-tier quota transparency and RAG evaluation metrics |
+| `GET /api/v1/system/evaluations` | 9 | Persisted RAG evaluation benchmark runs |

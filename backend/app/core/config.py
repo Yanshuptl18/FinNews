@@ -19,8 +19,8 @@ class Settings(BaseSettings):
 
     app_name: str = "FinNews"
     app_env: Literal["development", "staging", "production", "test"] = "development"
-    app_version: str = "0.6.0"
-    app_phase: str = "phase-6-cloud-llm"
+    app_version: str = "0.7.0"
+    app_phase: str = "phase-7-research-engine"
     debug: bool = False
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -129,6 +129,13 @@ class Settings(BaseSettings):
     rag_max_subqueries: int = Field(default=4, ge=1, le=8)
     rag_default_evidence_limit: int = Field(default=8, ge=1, le=25)
     rag_recent_days: int = Field(default=14, ge=1, le=90)
+
+    # Advanced financial research engine settings (Phase 7 — reuses Phase 5 & Phase 6).
+    research_rate_limit_per_minute: int = Field(default=15, ge=1, le=120)
+    research_max_compare_companies: int = Field(default=4, ge=2, le=5)
+    research_max_report_bytes: int = Field(default=256_000, ge=16_384, le=1_000_000)
+    research_max_documents_per_analysis: int = Field(default=50, ge=5, le=200)
+    research_max_reports_stored: int = Field(default=500, ge=10, le=5000)
 
     @staticmethod
     def _split_csv(value: str) -> list[str]:
