@@ -2,6 +2,20 @@
 
 All notable changes to FinNews are documented in this file.
 
+## [0.9.0] - 2026-12-20 — Phase 9 Security Hardening, RAG Evaluation & Bundle Optimization
+
+### Security
+- Added `backend/app/core/url_safety.py` blocking localhost, loopback, private, link-local (`169.254.169.254`), reserved, multicast, and non-80/443 targets plus DNS-resolved private IPs.
+- Hardened `RssProvider` against SSRF and unsafe redirects (`follow_redirects=False`, per-hop validation, max 3 redirects).
+- Added `SecurityHeadersAndSizeMiddleware` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, 1 MiB request body limit returning HTTP `413`).
+- Moved GitHub Actions `workflow_dispatch` inputs in `.github/workflows/ingest.yml` from inline bash interpolation into `env:` variables.
+- Bounded `useWatchlist.ts` storage (`100` items max, `64 KB` raw cap).
+
+### Performance & Quality
+- Added route-level `React.lazy` + `<Suspense>` code splitting in `frontend/src/App.tsx` and manual Vite vendor chunks (`vendor-react`, `vendor-query`, `vendor-charts`). Entry chunk dropped from `821.30 kB` (`230.14 kB` gzip) to `41.88 kB` (`11.59 kB` gzip) with zero Vite chunk-size warnings.
+- Added `tests/unit/test_security_and_ssrf.py` and `tests/integration/test_phase9_rag_eval_and_resilience.py` (reproducible RAG/citation eval harness, Gemini failure matrix, SQLi safety tests).
+- Completed dependency audit (`npm audit --omit=dev` flagged `react-router-dom` v6 → v7 major upgrade as follow-up; see `docs/PHASE_9_REPORT.md`).
+
 ## [0.8.0] - 2026-12-20 — Phase 8 Complete Frontend Product Development
 
 ### Added

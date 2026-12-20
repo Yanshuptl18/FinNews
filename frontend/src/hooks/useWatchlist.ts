@@ -14,6 +14,8 @@ interface WatchlistStorageEnvelope {
 }
 
 const WATCHLIST_KEY = "finnews_watchlist_v1";
+const MAX_WATCHLIST_ITEMS = 100;
+const MAX_RAW_STORAGE_BYTES = 65_536;
 
 function isValidWatchlistItem(value: unknown): value is WatchlistItem {
   if (!value || typeof value !== "object") return false;
@@ -33,7 +35,10 @@ function isValidWatchlistItem(value: unknown): value is WatchlistItem {
 function loadWatchlist(): WatchlistItem[] {
   try {
     const raw = window.localStorage.getItem(WATCHLIST_KEY);
-    if (!raw) return [];
+    if (!raw || raw.length > MAX_RAW_STORAGE_BYTES) {
+      if (raw) window.localStorage.removeItem(WATCHLIST_KEY);
+      return [];
+    }
     const parsed: unknown = JSON.parse(raw);
     if (
       !parsed ||
@@ -45,7 +50,9 @@ function loadWatchlist(): WatchlistItem[] {
       window.localStorage.removeItem(WATCHLIST_KEY);
       return [];
     }
-    return ((parsed as WatchlistStorageEnvelope).items ?? []).filter(isValidWatchlistItem);
+    return ((parsed as WatchlistStorageEnvelope).items ?? [])
+      .filter(isValidWatchlistItem)
+      .slice(0, MAX_WATCHLIST_ITEMS);
   } catch {
     try {
       window.localStorage.removeItem(WATCHLIST_KEY);
@@ -75,7 +82,7 @@ export function useWatchlist() {
         const next: WatchlistItem[] = [
           { ...entry, addedAt: new Date().toISOString() },
           ...prev,
-        ];
+        ].slice(0, MAX_WATCHLIST_ITEMS);
         persistWatchlist(next);
         return next;
       });

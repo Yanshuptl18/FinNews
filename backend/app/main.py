@@ -3,21 +3,71 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp
 
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
-from app.core.exceptions import register_exception_handlers
+from app.core.exceptions import error_payload, register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import RateLimitMiddleware
 from app.db.session import dispose_engine
 from app.schemas.health import RootResponse
 
 logger = logging.getLogger(__name__)
+
+MAX_REQUEST_BODY_BYTES = 1_048_576  # 1 MiB protects 512 MB free-tier instances.
+
+
+class SecurityHeadersAndSizeMiddleware(BaseHTTPMiddleware):
+    """Adds standard defensive HTTP headers and enforces a bounded request body size."""
+
+    def __init__(self, app: ASGIApp, *, max_body_bytes: int = MAX_REQUEST_BODY_BYTES) -> None:
+        super().__init__(app)
+        self._max_body_bytes = max_body_bytes
+
+    async def dispatch(
+        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                if int(content_length) > self._max_body_bytes:
+                    return JSONResponse(
+                        status_code=413,
+                        content=error_payload(
+                            code="payload_too_large",
+                            message=(
+                                f"Request body exceeds maximum allowed size "
+                                f"({self._max_body_bytes} bytes)."
+                            ),
+                            status_code=413,
+                        ),
+                    )
+            except ValueError:
+                return JSONResponse(
+                    status_code=400,
+                    content=error_payload(
+                        code="invalid_content_length",
+                        message="Invalid Content-Length header.",
+                        status_code=400,
+                    ),
+                )
+
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
+        return response
 
 
 @asynccontextmanager
@@ -64,6 +114,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         trusted_proxy_count=cfg.trusted_proxy_count,
         exempt_paths={f"{cfg.api_v1_prefix}/health/live"},
     )
+
+    application.add_middleware(SecurityHeadersAndSizeMiddleware)
 
     application.include_router(api_router, prefix=cfg.api_v1_prefix)
 

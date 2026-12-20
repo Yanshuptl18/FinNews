@@ -6,10 +6,12 @@ import logging
 from datetime import UTC, datetime
 from time import struct_time
 from typing import Any
+from urllib.parse import urljoin
 
 import feedparser
 import httpx
 
+from app.core.url_safety import UnsafeUrlError, validate_public_http_url
 from app.ingestion.base import BaseProvider
 from app.ingestion.deduplication import compute_similarity_fingerprint
 from app.ingestion.errors import ProviderResponseError
@@ -157,14 +159,32 @@ class RssProvider(BaseProvider):
         http_client: httpx.Client | None = None,
     ) -> None:
         self._feed_urls = feed_urls
+        self._resolve_dns = http_client is None
         self._http = ResilientHttpClient(
             provider_name="RSS",
             timeout_seconds=timeout_seconds,
             max_retries=max_retries,
             requests_per_second=2.0,
             headers={"User-Agent": user_agent},
+            follow_redirects=False,
             client=http_client,
         )
+
+    def _safe_get_rss(self, feed_url: str, *, max_redirects: int = 3) -> httpx.Response:
+        current_url = validate_public_http_url(feed_url, resolve_dns=self._resolve_dns)
+        for _ in range(max_redirects + 1):
+            response = self._http.get(current_url)
+            if response.status_code in (301, 302, 303, 307, 308):
+                location = response.headers.get("location")
+                if not location:
+                    raise ProviderResponseError(
+                        f"RSS redirect from '{current_url}' missing Location header."
+                    )
+                next_url = urljoin(current_url, location)
+                current_url = validate_public_http_url(next_url, resolve_dns=self._resolve_dns)
+                continue
+            return response
+        raise ProviderResponseError(f"RSS feed '{feed_url}' exceeded max redirects.")
 
     @property
     def source_definition(self) -> SourceDefinition:
@@ -196,7 +216,7 @@ class RssProvider(BaseProvider):
 
         for feed_url in feeds:
             try:
-                response = self._http.get(feed_url)
+                response = self._safe_get_rss(feed_url)
                 docs, failed, feed_warnings = parse_rss_feed(
                     response.content,
                     feed_url=feed_url,
@@ -207,6 +227,10 @@ class RssProvider(BaseProvider):
                 result.records_failed += failed
                 result.warnings.extend(feed_warnings)
                 feeds_succeeded += 1
+            except UnsafeUrlError as exc:
+                logger.warning("Blocked unsafe RSS URL '%s': %s", feed_url, exc)
+                result.warnings.append(f"Blocked unsafe RSS URL '{feed_url}': {exc}")
+                result.records_failed += 1
             except Exception as exc:
                 logger.warning("RSS feed '%s' failed: %s", feed_url, exc)
                 result.warnings.append(f"RSS feed '{feed_url}' failed: {exc}")

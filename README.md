@@ -14,23 +14,19 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 - **Public access — no login**: no user accounts, JWT, signup, or passwords. User preferences and watchlists will use browser `localStorage`; backend endpoints apply IP-based rate limiting.
 - **Honest provenance and coverage**: stores metadata-only, snippet-only, or permitted full-text records without bypassing paywalls or inventing citations.
 
-## Current Status — Phase 8 (Complete Frontend Product Development)
+## Current Status — Phase 9 (Security, Testing, Performance & Readiness Audit)
 
 > **Zero-cost cloud-only guarantee:** FinNews uses Google Gemini Developer API (`gemini-3.5-flash-lite`, verified 2026-12-20) on an eligible **free tier only**. There is **no Ollama**, **no local LLM**, **no paid fallback**, and **no provider-side paid context caching**. When free quota is exhausted or billing is required, FinNews gracefully returns evidence-only mode.
 
 | Capability | Status |
 | --- | --- |
 | Project structure, docs, `.env.example`, `.gitignore` | Implemented |
-| FastAPI backend foundation, settings, structured logging, rate limiter | Implemented |
-| Health endpoints (`/api/v1/health/live`, `/api/v1/health/ready`, `/api/v1/health`) | Implemented |
-| Phase 2 ingestion schema, 5 providers, dedup, CLI, public APIs, workflow | Implemented (fixture-tested; live DB pending) |
-| Phase 3 intelligence schema, SEC tickers, entity resolution, sentiment, 21 events, clustering | Implemented (fixture-tested; live DB pending) |
-| Phase 4 knowledge base (`pgvector` `VECTOR(768)` + HNSW + BM25 + `embedding_cache` + RRF) | Implemented (mock-tested; live DB & key pending) |
-| Phase 5 query understanding, reranking, evidence, corroboration, contradictions, citations | Implemented |
-| Phase 6 Gemini async REST provider, quota guard, LRU cache, claim verification & APIs | Implemented (mock-tested; live key pending) |
-| Phase 7 research engine (7 modules, 13 `/api/v1/research/*` APIs, `research_reports` table) | Implemented (mock/SQLite-tested; live DB & key pending) |
-| Phase 8 React + TypeScript + Tailwind frontend (16 routes, dark/light theme, Recharts, Watchlist, Global Search) | Implemented (mock-tested; live browser/DB E2E pending) |
-| Testing optimization & cloud deployment | Planned (Phases 9–10) |
+| FastAPI backend foundation, settings, logging, rate limiter, security headers, 1 MiB body limit | Implemented |
+| SSRF-hardened RSS/Atom URL + redirect validation (`backend/app/core/url_safety.py`) | Implemented |
+| Phase 2–7 backend engines & 51 OpenAPI paths (`0001`–`0004`, 18 tables) | Implemented (mock/SQLite-tested; live DB & key pending) |
+| Phase 8 React + TypeScript + Tailwind frontend (16 lazy-loaded routes, dark/light theme, Recharts) | Implemented (bundle split: `41.88 kB` entry JS, zero Vite chunk warnings) |
+| Phase 9 security audit, RAG/citation eval harness, resilience tests, dependency audit | Implemented (see [PHASE_9_REPORT.md](docs/PHASE_9_REPORT.md)) |
+| Cloud deployment (Neon, Render, Vercel, GitHub Actions secrets) | Planned (Phase 10 — not started) |
 
 ### CLI Runners
 
@@ -125,3 +121,4 @@ npm run build
 - [CHANGELOG.md](docs/CHANGELOG.md)
 - [PHASE_7_REPORT.md](docs/PHASE_7_REPORT.md)
 - [PHASE_8_REPORT.md](docs/PHASE_8_REPORT.md)
+- [PHASE_9_REPORT.md](docs/PHASE_9_REPORT.md)

@@ -19,6 +19,7 @@
 | RAG & citation tests | Pytest + curated golden dataset | Recall@k, RRF fusion, URL/title citation faithfulness, insufficient-evidence detection | Planned (Phases 5 & 9) |
 | Financial research engine tests | Pytest + isolated SQLite + Alembic round-trip + mocked LLM | Company resolution/ambiguity, metric currency/period/unit compatibility, event impact & market-price disclaimer, risk/opportunity event dedup & syndication exclusion, macro null/unit checks, all 7 report types & persistence, orchestrator cache/quota/billing-block fallback, Alembic `0004` upgrade/downgrade | Implemented (Phase 7) |
 | Frontend full product tests | Vitest + React Testing Library + jsdom + `ResizeObserver` polyfill | Overview no-login + API online, theme persistence, corrupted watchlist recovery, metadata-only news enforcement, company profile metrics/disclaimer, macro `Missing (null)`, assistant `paid_billing_required` notice, event qualitative analysis, 404 & unsafe URL blocking | Implemented (Phase 8) |
+| Security, SSRF, resilience & RAG eval | Pytest + `httpx.MockTransport` + isolated SQLite | SSRF URL/DNS/redirect blocking, HTTP security headers, 1 MiB body limit, SQLi parameterization, prompt-injection escaping, reproducible Okapi BM25 RAG eval (`Recall@5`, `MRR`, `nDCG@10`, citation validity, fabricated claim rejection), Gemini 429/400/403/503/timeout/malformed-JSON matrix | Implemented (Phase 9) |
 
 ## 2. Phase 1 Test Coverage
 

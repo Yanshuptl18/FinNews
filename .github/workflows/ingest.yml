@@ -63,9 +63,9 @@ jobs:
 
       - name: Execute bounded ingestion runner
         working-directory: backend
+        env:
+          INPUT_SOURCE: ${{ inputs.source }}
+          INPUT_MAX_RECORDS: ${{ inputs.max_records }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          ARGS="--source ${{ inputs.source }} --max-records ${{ inputs.max_records }} --json"
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            ARGS="$ARGS --dry-run"
-          fi
-          python -m app.jobs.ingest $ARGS
+          python -m app.jobs.ingest --source "$INPUT_SOURCE" --max-records "$INPUT_MAX_RECORDS" --json $(if [ "$INPUT_DRY_RUN" = "true" ]; then echo "--dry-run"; fi)

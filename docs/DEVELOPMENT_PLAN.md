@@ -14,7 +14,7 @@
 | 6 | Cloud LLM Integration | **Implemented (mock-tested; live key pending)** |
 | 7 | Financial Research Engine | **Implemented (mock/SQLite-tested; live DB & key pending)** |
 | 8 | Frontend Product Development | **Implemented (mock-tested; live E2E pending)** |
-| 9 | Testing and Optimization | Planned |
+| 9 | Testing and Optimization | **Implemented (CONDITIONALLY READY — live DB/LLM pending)** |
 | 10 | Deployment | Planned |
 
 ## Phase 1 — Foundation (Current)
@@ -103,10 +103,14 @@
 - [ ] Run live browser E2E verification against deployed/running Neon PostgreSQL + free-tier Gemini API.
 
 ## Phase 9 — Testing and Optimization
-- Automated RAG evaluation suite (recall@k, faithfulness, citation validity, insufficient-evidence rate).
-- Query latency and Neon storage optimization.
-- Security hardening, rate-limit tuning, abuse testing.
-- End-to-end data quality audits.
+- [x] SSRF protection (`backend/app/core/url_safety.py`) applied to RSS fetches + redirect-hop validation (`follow_redirects=False`, max 3 hops).
+- [x] HTTP security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`) and 1 MiB request body limit middleware.
+- [x] GitHub Actions `ingest.yml` script-injection hardening via `env:` bindings.
+- [x] Bounded `localStorage` watchlist (`MAX_WATCHLIST_ITEMS=100`, `MAX_RAW_STORAGE_BYTES=65536`).
+- [x] Reproducible RAG/citation evaluation harness (`tests/integration/test_phase9_rag_eval_and_resilience.py`) + Gemini resilience matrix + SQLi-safety tests.
+- [x] Frontend route-level `React.lazy` code splitting + Vite vendor chunks (`index-*.js`: `821.30 kB` → `41.88 kB`; zero Vite chunk-size warnings).
+- [x] Dependency audit recorded (`npm audit --omit=dev` flagged `react-router-dom` v6 → v7 breaking upgrade follow-up).
+- [ ] Live Neon PostgreSQL, free-tier `GEMINI_API_KEY`, and Chromium E2E verification prior to public Phase 10 launch.
 
 ## Phase 10 — Deployment
 - Deploy PostgreSQL + `pgvector` on Neon Free Tier.

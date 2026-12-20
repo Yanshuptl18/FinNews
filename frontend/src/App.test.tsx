@@ -413,7 +413,7 @@ describe("FinNews Phase 8 Frontend", () => {
 
   it("opens directly to the Overview dashboard without any login screen", async () => {
     renderAt("/");
-    expect(screen.getByText("Global Financial Intelligence Overview")).toBeInTheDocument();
+    expect(await screen.findByText("Global Financial Intelligence Overview")).toBeInTheDocument();
     expect(screen.queryByText(/sign in|log in/i)).not.toBeInTheDocument();
     expect(await screen.findByText("Central Bank Holds Benchmark Rates Steady")).toBeInTheDocument();
     expect(screen.getByText("API Online")).toBeInTheDocument();
@@ -482,9 +482,9 @@ describe("FinNews Phase 8 Frontend", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders NotFoundPage on unknown routes and blocks unsafe external URLs", () => {
+  it("renders NotFoundPage on unknown routes and blocks unsafe external URLs", async () => {
     renderAt("/this-route-does-not-exist");
-    expect(screen.getByText("Page not found")).toBeInTheDocument();
+    expect(await screen.findByText("Page not found")).toBeInTheDocument();
 
     expect(safeExternalUrl("https://www.sec.gov/filing")).toBe("https://www.sec.gov/filing");
     expect(safeExternalUrl("javascript:alert(1)")).toBeNull();

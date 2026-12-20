@@ -49,6 +49,7 @@ class ResilientHttpClient:
         requests_per_second: float = 2.0,
         backoff_base_seconds: float = 0.75,
         headers: dict[str, str] | None = None,
+        follow_redirects: bool = True,
         client: httpx.Client | None = None,
     ) -> None:
         self.provider_name = provider_name
@@ -59,7 +60,7 @@ class ResilientHttpClient:
         self._client = client or httpx.Client(
             timeout=httpx.Timeout(timeout_seconds, connect=min(timeout_seconds, 10.0)),
             headers=headers or {},
-            follow_redirects=True,
+            follow_redirects=follow_redirects,
         )
 
     def get(
