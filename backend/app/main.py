@@ -104,7 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=cfg.cors_origin_list,
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", "Accept"],
+        allow_headers=["Content-Type", "Accept", "X-Benchmark-Secret"],
     )
 
     application.add_middleware(

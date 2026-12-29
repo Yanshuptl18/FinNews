@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.routes.assistant import router as assistant_router
+from app.api.routes.benchmark import router as benchmark_router
 from app.api.routes.companies import router as companies_router
 from app.api.routes.economics import router as economics_router
 from app.api.routes.events import router as events_router
@@ -28,3 +29,4 @@ api_router.include_router(knowledge_router)
 api_router.include_router(rag_router)
 api_router.include_router(assistant_router)
 api_router.include_router(research_router)
+api_router.include_router(benchmark_router)

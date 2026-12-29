@@ -157,6 +157,13 @@ class Settings(BaseSettings):
     retention_batch_size: int = Field(default=100, ge=1, le=500)
     storage_limit_bytes: int = Field(default=1_073_741_824, ge=1_048_576)
 
+    # Phase 18 — Cloud sentiment benchmark coordinator (Render dispatches GH Actions).
+    benchmark_trigger_secret: str = ""
+    github_benchmark_workflow: str = "sentiment-benchmark.yml"
+    benchmark_rate_limit_per_minute: int = Field(default=4, ge=1, le=30)
+    benchmark_lock_timeout_minutes: int = Field(default=45, ge=5, le=180)
+    benchmark_gemini_models: str = "gemini-3.5-flash-lite,gemini-3.8-flash,gemini-4-hydrogen"
+
     @staticmethod
     def _split_csv(value: str) -> list[str]:
         return [item.strip() for item in value.split(",") if item.strip()]

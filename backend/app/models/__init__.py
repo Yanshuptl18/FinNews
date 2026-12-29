@@ -1,5 +1,14 @@
 """SQLAlchemy ORM models package for FinNews."""
 
+from app.models.benchmark import (
+    ALLOWED_BENCHMARK_RUN_STATUSES,
+    ALLOWED_BENCHMARK_STAGES,
+    BenchmarkError,
+    BenchmarkMetric,
+    BenchmarkModel,
+    BenchmarkPrediction,
+    BenchmarkRun,
+)
 from app.models.company import ALLOWED_IDENTIFIER_TYPES, Company, CompanyIdentifier
 from app.models.data_source import DataSource
 from app.models.document import Document
@@ -33,6 +42,8 @@ from app.models.research import (
 )
 
 __all__ = [
+    "ALLOWED_BENCHMARK_RUN_STATUSES",
+    "ALLOWED_BENCHMARK_STAGES",
     "ALLOWED_CLEANUP_STATUSES",
     "ALLOWED_EMBEDDING_STATUSES",
     "ALLOWED_IDENTIFIER_TYPES",
@@ -40,6 +51,11 @@ __all__ = [
     "ALLOWED_REFRESH_STATUSES",
     "ALLOWED_REPORT_STATUSES",
     "ALLOWED_REPORT_TYPES",
+    "BenchmarkError",
+    "BenchmarkMetric",
+    "BenchmarkModel",
+    "BenchmarkPrediction",
+    "BenchmarkRun",
     "Bm25Posting",
     "Bm25Term",
     "CleanupRun",
