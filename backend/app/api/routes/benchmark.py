@@ -361,7 +361,15 @@ def benchmark_overview(
     pending_cnt = sum(
         1
         for m in models_rows
-        if m.status in ("pending", "running", "blocked_no_api_key", "quota_exhausted")
+        if m.status
+        in (
+            "pending",
+            "running",
+            "blocked_no_api_key",
+            "quota_exhausted",
+            "daily_quota_exhausted",
+            "partial",
+        )
     )
 
     return {

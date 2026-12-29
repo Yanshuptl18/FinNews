@@ -306,7 +306,12 @@ export function BenchmarkPage() {
         (m) => m.model_key === gk && m.split_name !== "test_69"
       );
       const m = inFull ?? inActive ?? inPilot ?? null;
-      const mt = inFullMetric ?? inActiveMetric ?? inPilotMetric ?? null;
+      // Never pair sample count from one stage (e.g. full450 392/450) with metrics from another (e.g. pilot30).
+      const mt = inFull
+        ? (inFullMetric ?? null)
+        : inActive
+          ? (inActiveMetric ?? null)
+          : (inPilotMetric ?? null);
       return {
         model_key: gk,
         tier_note: GEMINI_TIER_NOTES[gk] ?? "Verify in AI Studio",
