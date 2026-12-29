@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
+import { ManualRefreshCard } from "../components/dashboard/ManualRefreshCard";
+import { SourceCoveragePanel } from "../components/dashboard/SourceCoveragePanel";
 import {
   CompletenessBadge,
   DisclaimerBanner,
@@ -129,6 +131,8 @@ export function DashboardPage() {
           Refresh
         </button>
       </div>
+
+      <ManualRefreshCard onCompleted={refetchAll} />
 
       <section
         aria-label="Platform coverage statistics"
@@ -413,6 +417,8 @@ export function DashboardPage() {
           )}
         </Card>
       </div>
+
+      <SourceCoveragePanel />
 
       <DisclaimerBanner text="FinNews presents observed news, filings, and economic series stored in PostgreSQL. Macroeconomic indicators are not live market prices, and news sentiment does not predict stock returns." />
     </div>

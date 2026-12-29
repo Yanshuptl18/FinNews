@@ -20,6 +20,12 @@ from app.models.knowledge import (
     DocumentChunk,
     EmbeddingCache,
 )
+from app.models.lifecycle import (
+    ALLOWED_CLEANUP_STATUSES,
+    ALLOWED_REFRESH_STATUSES,
+    CleanupRun,
+    ManualRefreshRequest,
+)
 from app.models.research import (
     ALLOWED_REPORT_STATUSES,
     ALLOWED_REPORT_TYPES,
@@ -27,13 +33,16 @@ from app.models.research import (
 )
 
 __all__ = [
+    "ALLOWED_CLEANUP_STATUSES",
     "ALLOWED_EMBEDDING_STATUSES",
     "ALLOWED_IDENTIFIER_TYPES",
     "ALLOWED_INGESTION_STATUSES",
+    "ALLOWED_REFRESH_STATUSES",
     "ALLOWED_REPORT_STATUSES",
     "ALLOWED_REPORT_TYPES",
     "Bm25Posting",
     "Bm25Term",
+    "CleanupRun",
     "Company",
     "CompanyIdentifier",
     "DEFAULT_EMBEDDING_DIMENSIONS",
@@ -48,6 +57,7 @@ __all__ = [
     "Event",
     "EventDocument",
     "IngestionRun",
+    "ManualRefreshRequest",
     "ResearchReport",
     "SentimentResult",
 ]

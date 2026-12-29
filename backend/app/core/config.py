@@ -72,12 +72,18 @@ class Settings(BaseSettings):
     )
     gdelt_timespan: str = "24h"
 
-    # Public RSS/Atom feeds (comma-separated URLs).
+    # Public RSS/Atom feeds (comma-separated URLs — verified-permitted official sources only).
     rss_default_feeds: str = (
+        "https://www.sebi.gov.in/sebirss.xml,"
+        "https://rbi.org.in/pressreleases_rss.xml,"
+        "https://rbi.org.in/notifications_rss.xml,"
+        "https://rbi.org.in/speeches_rss.xml,"
         "https://www.federalreserve.gov/feeds/press_all.xml,"
         "https://www.sec.gov/news/pressreleases.rss,"
         "https://www.ecb.europa.eu/rss/press.html,"
-        "https://www.bankofengland.co.uk/rss/news"
+        "https://www.bankofengland.co.uk/rss/news,"
+        "https://www.bis.org/doclist/all_pressrels.rss,"
+        "https://www.bis.org/doclist/cbspeeches.rss"
     )
 
     # SEC EDGAR fair-access settings (descriptive User-Agent required, <=10 req/s).
@@ -136,6 +142,20 @@ class Settings(BaseSettings):
     research_max_report_bytes: int = Field(default=256_000, ge=16_384, le=1_000_000)
     research_max_documents_per_analysis: int = Field(default=50, ge=5, le=200)
     research_max_reports_stored: int = Field(default=500, ge=10, le=5000)
+
+    # Phase 15 — Public manual refresh (global atomic DB limit) & retention lifecycle.
+    manual_refresh_global_limit_per_hour: int = Field(default=5, ge=1, le=20)
+    manual_refresh_per_ip_limit_per_hour: int = Field(default=5, ge=1, le=20)
+    manual_refresh_lock_timeout_minutes: int = Field(default=15, ge=1, le=120)
+    github_dispatch_token: str = ""
+    github_repo_slug: str = "Yanshuptl18/FinNews"
+    github_ingest_workflow: str = "ingest.yml"
+    retention_news_days: int = Field(default=90, ge=1, le=3650)
+    retention_sec_days: int = Field(default=730, ge=30, le=3650)
+    retention_events_days: int = Field(default=180, ge=1, le=3650)
+    retention_ingestion_runs_days: int = Field(default=30, ge=1, le=365)
+    retention_batch_size: int = Field(default=100, ge=1, le=500)
+    storage_limit_bytes: int = Field(default=1_073_741_824, ge=1_048_576)
 
     @staticmethod
     def _split_csv(value: str) -> list[str]:

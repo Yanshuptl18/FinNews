@@ -1,16 +1,11 @@
 name: FinNews Scheduled Ingestion
 
 on:
-  # Keep cron disabled until DATABASE_URL and SEC_EDGAR_USER_AGENT secrets are configured
-  # in GitHub Repository Settings -> Secrets and variables -> Actions AND a manual
-  # workflow_dispatch verification run succeeds.
-  #
-  # Recommended conservative UTC schedule (uncomment only after manual verification):
-  # schedule:
-  #   # Daily 06:00 UTC: incremental RSS, SEC EDGAR, and GDELT discovery
-  #   - cron: "0 6 * * *"
-  #   # Weekly Monday 06:30 UTC: World Bank macro indicator refresh
-  #   - cron: "30 6 * * 1"
+  schedule:
+    # Daily at 02:30 UTC (08:00 IST): incremental Indian/global RSS, SEC EDGAR, GDELT + cleanup
+    - cron: "30 2 * * *"
+    # Weekly Monday at 03:00 UTC (08:30 IST): World Bank & FRED macroeconomic refresh
+    - cron: "0 3 * * 1"
   workflow_dispatch:
     inputs:
       source:
@@ -38,6 +33,11 @@ on:
         default: true
       embed:
         description: "Generate Gemini embeddings when GEMINI_API_KEY secret is set"
+        type: boolean
+        required: false
+        default: true
+      run_cleanup:
+        description: "Run retention cleanup after ingestion"
         type: boolean
         required: false
         default: false
@@ -81,14 +81,14 @@ jobs:
         run: pip install -r backend/requirements.txt
 
       - name: Verify required secrets for persisted execution
-        if: ${{ inputs.dry_run != true }}
+        if: ${{ github.event_name == 'schedule' || inputs.dry_run != true }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
-            echo "ERROR: DATABASE_URL secret is missing. Configure it in Repository Settings -> Secrets and variables -> Actions."
+            echo "ERROR: DATABASE_URL secret is missing."
             exit 1
           fi
           if [ -z "$SEC_EDGAR_USER_AGENT" ]; then
-            echo "WARNING: SEC_EDGAR_USER_AGENT secret is missing; SEC EDGAR will report unconfigured."
+            echo "WARNING: SEC_EDGAR_USER_AGENT secret is missing."
           fi
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "WARNING: GEMINI_API_KEY secret is missing; embeddings will be skipped safely."
@@ -97,18 +97,44 @@ jobs:
       - name: Execute bounded incremental pipeline
         working-directory: backend
         env:
-          INPUT_SOURCE: ${{ inputs.source || (github.event.schedule == '30 6 * * 1' && 'world_bank' || 'rss,sec_edgar,gdelt') }}
-          INPUT_MAX_RECORDS: ${{ inputs.max_records || '10' }}
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE_EXPR: ${{ github.event.schedule }}
+          INPUT_SOURCE: ${{ inputs.source }}
+          INPUT_MAX_RECORDS: ${{ inputs.max_records }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_RUN_PROCESSING: ${{ inputs.run_processing }}
           INPUT_RUN_INDEXING: ${{ inputs.run_indexing }}
           INPUT_EMBED: ${{ inputs.embed }}
           INPUT_SEED_SEC_CIKS: ${{ inputs.seed_sec_ciks }}
         run: |
-          ARGS=(--source "$INPUT_SOURCE" --max-records "$INPUT_MAX_RECORDS" --json)
-          if [ "$INPUT_DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
-          if [ "$INPUT_RUN_PROCESSING" = "false" ]; then ARGS+=(--skip-processing); fi
-          if [ "$INPUT_RUN_INDEXING" = "false" ]; then ARGS+=(--skip-indexing); fi
-          if [ "$INPUT_EMBED" = "true" ]; then ARGS+=(--embed); fi
-          if [ "$INPUT_SEED_SEC_CIKS" = "true" ]; then ARGS+=(--seed-sec-ciks); fi
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            if [ "$SCHEDULE_EXPR" = "0 3 * * 1" ]; then
+              ARGS=(--source "world_bank" --max-records "10" --skip-processing --skip-indexing --json)
+            else
+              ARGS=(--source "rss,sec_edgar,gdelt" --max-records "10" --embed --json)
+            fi
+          else
+            ARGS=(--source "${INPUT_SOURCE:-rss,sec_edgar,gdelt}" --max-records "${INPUT_MAX_RECORDS:-10}" --json)
+            if [ "$INPUT_DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
+            if [ "$INPUT_RUN_PROCESSING" = "false" ]; then ARGS+=(--skip-processing); fi
+            if [ "$INPUT_RUN_INDEXING" = "false" ]; then ARGS+=(--skip-indexing); fi
+            if [ "$INPUT_EMBED" = "true" ]; then ARGS+=(--embed); fi
+            if [ "$INPUT_SEED_SEC_CIKS" = "true" ]; then ARGS+=(--seed-sec-ciks); fi
+          fi
           python -m app.jobs.run_pipeline "${ARGS[@]}"
+
+      - name: Run daily retention cleanup
+        if: ${{ always() && ((github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') || (github.event_name == 'workflow_dispatch' && inputs.run_cleanup == true)) }}
+        working-directory: backend
+        env:
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "SKIP: DATABASE_URL is not configured; skipping retention cleanup."
+            exit 0
+          fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            python -m app.jobs.cleanup_expired_data --dry-run --json
+          else
+            python -m app.jobs.cleanup_expired_data --execute --json
+          fi

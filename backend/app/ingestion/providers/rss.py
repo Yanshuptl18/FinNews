@@ -46,9 +46,18 @@ def _infer_document_type(feed_url: str, feed_title: str) -> DocumentType:
     combined = f"{feed_url} {feed_title}".lower()
     if any(
         token in combined
-        for token in ("federalreserve", "ecb.europa", "bankofengland", "bis.org", "central bank")
+        for token in (
+            "federalreserve",
+            "ecb.europa",
+            "bankofengland",
+            "bis.org",
+            "rbi.org.in",
+            "central bank",
+        )
     ):
         return "central_bank_release"
+    if "sebi.gov.in" in combined:
+        return "regulatory_filing"
     if "pressrelease" in combined or "press release" in combined or "sec.gov" in combined:
         return "press_release"
     return "news_article"
@@ -156,10 +165,15 @@ class RssProvider(BaseProvider):
         user_agent: str = "FinNewsResearch/0.2 (contact@example.com)",
         timeout_seconds: float = 20.0,
         max_retries: int = 2,
+        max_response_bytes: int = 5_000_000,
         http_client: httpx.Client | None = None,
     ) -> None:
         self._feed_urls = feed_urls
         self._resolve_dns = http_client is None
+        self._max_response_bytes = max_response_bytes
+        # Conditional HTTP cache (ETag / Last-Modified) for unchanged feed skipping (HTTP 304).
+        self._etag_cache: dict[str, str] = {}
+        self._last_modified_cache: dict[str, str] = {}
         self._http = ResilientHttpClient(
             provider_name="RSS",
             timeout_seconds=timeout_seconds,
@@ -172,8 +186,14 @@ class RssProvider(BaseProvider):
 
     def _safe_get_rss(self, feed_url: str, *, max_redirects: int = 3) -> httpx.Response:
         current_url = validate_public_http_url(feed_url, resolve_dns=self._resolve_dns)
+        cond_headers: dict[str, str] = {}
+        if etag := self._etag_cache.get(feed_url):
+            cond_headers["If-None-Match"] = etag
+        if last_mod := self._last_modified_cache.get(feed_url):
+            cond_headers["If-Modified-Since"] = last_mod
+
         for _ in range(max_redirects + 1):
-            response = self._http.get(current_url)
+            response = self._http.get(current_url, headers=cond_headers or None)
             if response.status_code in (301, 302, 303, 307, 308):
                 location = response.headers.get("location")
                 if not location:
@@ -183,6 +203,16 @@ class RssProvider(BaseProvider):
                 next_url = urljoin(current_url, location)
                 current_url = validate_public_http_url(next_url, resolve_dns=self._resolve_dns)
                 continue
+            if response.status_code == 304:
+                return response
+            if len(response.content) > self._max_response_bytes:
+                raise ProviderResponseError(
+                    f"RSS feed '{feed_url}' exceeded max size ({self._max_response_bytes} bytes)."
+                )
+            if resp_etag := response.headers.get("etag"):
+                self._etag_cache[feed_url] = resp_etag
+            if resp_lm := response.headers.get("last-modified"):
+                self._last_modified_cache[feed_url] = resp_lm
             return response
         raise ProviderResponseError(f"RSS feed '{feed_url}' exceeded max redirects.")
 
@@ -211,12 +241,18 @@ class RssProvider(BaseProvider):
         bounded_total = max(1, min(request.max_records, 250))
         per_feed_limit = max(1, min(bounded_total, (bounded_total + len(feeds) - 1) // len(feeds)))
 
-        result = FetchResult(metadata={"feeds": feeds})
+        result = FetchResult(metadata={"feeds": feeds, "not_modified_count": 0})
         feeds_succeeded = 0
 
         for feed_url in feeds:
             try:
                 response = self._safe_get_rss(feed_url)
+                if response.status_code == 304:
+                    result.metadata["not_modified_count"] = (
+                        int(result.metadata.get("not_modified_count", 0)) + 1
+                    )
+                    feeds_succeeded += 1
+                    continue
                 docs, failed, feed_warnings = parse_rss_feed(
                     response.content,
                     feed_url=feed_url,

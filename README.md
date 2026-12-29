@@ -14,19 +14,19 @@ FinNews is a public, zero-budget (`₹0`), open-source-first financial research 
 - **Public access — no login**: no user accounts, JWT, signup, or passwords. User preferences and watchlists will use browser `localStorage`; backend endpoints apply IP-based rate limiting.
 - **Honest provenance and coverage**: stores metadata-only, snippet-only, or permitted full-text records without bypassing paywalls or inventing citations.
 
-## Current Status — Phase 9 (Security, Testing, Performance & Readiness Audit)
+## Current Status — Phase 15 (Global News Expansion, Daily Automation, Manual Refresh & Retention)
 
 > **Zero-cost cloud-only guarantee:** FinNews uses Google Gemini Developer API (`gemini-3.5-flash-lite`, verified 2026-12-20) on an eligible **free tier only**. There is **no Ollama**, **no local LLM**, **no paid fallback**, and **no provider-side paid context caching**. When free quota is exhausted or billing is required, FinNews gracefully returns evidence-only mode.
 
 | Capability | Status |
 | --- | --- |
-| Project structure, docs, `.env.example`, `.gitignore` | Implemented |
-| FastAPI backend foundation, settings, logging, rate limiter, security headers, 1 MiB body limit | Implemented |
-| SSRF-hardened RSS/Atom URL + redirect validation (`backend/app/core/url_safety.py`) | Implemented |
-| Phase 2–7 backend engines & 51 OpenAPI paths (`0001`–`0004`, 18 tables) | Implemented (mock/SQLite-tested; live DB & key pending) |
-| Phase 8 React + TypeScript + Tailwind frontend (16 lazy-loaded routes, dark/light theme, Recharts) | Implemented (bundle split: `41.88 kB` entry JS, zero Vite chunk warnings) |
-| Phase 9 security audit, RAG/citation eval harness, resilience tests, dependency audit | Implemented (see [PHASE_9_REPORT.md](docs/PHASE_9_REPORT.md)) |
-| Phase 10 production deployment config (`render.yaml`, `frontend/vercel.json`, report) | **Prepared — live provisioning awaiting user accounts/secrets** (see [PHASE_10_DEPLOYMENT_REPORT.md](docs/PHASE_10_DEPLOYMENT_REPORT.md)) |
+| Live Vercel Hobby frontend | Deployed (`https://finnews-blond.vercel.app`) |
+| Live Render Free backend | Deployed (`https://finnews-h33t.onrender.com`) |
+| Live Neon Free PostgreSQL + pgvector | Deployed (`neondb`, `vector(768)` + HNSW, migrations `0001`–`0005`, 20 tables) |
+| Phase 15 Indian & global official RSS catalog | 10 verified-permitted feeds enabled (`SEBI`, `RBI`, `Fed`, `SEC`, `ECB`, `BoE`, `BIS`); restricted feeds honestly disabled |
+| Daily automated ingestion & retention cleanup | `.github/workflows/ingest.yml` (`02:30 UTC` daily + `03:00 UTC` Monday macro) |
+| Public manual refresh button (5/hr global DB cap) | Implemented (`POST /api/v1/sources/refresh`, single-run lock, stale-lock recovery) |
+| Automated data retention & storage monitoring | News 90d, SEC 730d, unlinked events 180d, non-running runs 30d; macro/companies/reports preserved |
 
 ### CLI Runners
 
@@ -45,6 +45,13 @@ python -m app.jobs.process_intelligence --load-sec-tickers --max-tickers 500 --b
 # Phase 4 chunk, BM25-index, and cache-embed documents
 python -m app.jobs.build_knowledge_base --batch-size 25 --dry-run
 python -m app.jobs.build_knowledge_base --batch-size 25 --retry-failed --json
+
+# Phase 14/15 unified incremental pipeline
+python -m app.jobs.run_pipeline --source rss,sec_edgar,gdelt --max-records 10 --embed --json
+
+# Phase 15 safe retention cleanup (dry-run by default)
+python -m app.jobs.cleanup_expired_data --dry-run --json
+python -m app.jobs.cleanup_expired_data --execute --json
 ```
 
 ## Repository Structure
@@ -123,3 +130,4 @@ npm run build
 - [PHASE_8_REPORT.md](docs/PHASE_8_REPORT.md)
 - [PHASE_9_REPORT.md](docs/PHASE_9_REPORT.md)
 - [PHASE_10_DEPLOYMENT_REPORT.md](docs/PHASE_10_DEPLOYMENT_REPORT.md)
+- [PHASE_15_GLOBAL_NEWS_AUTOMATION_AND_RETENTION_REPORT.md](docs/PHASE_15_GLOBAL_NEWS_AUTOMATION_AND_RETENTION_REPORT.md)

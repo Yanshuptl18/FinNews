@@ -181,11 +181,21 @@ All Phase 7 endpoints are public (no login/auth), protected by `RESEARCH_RATE_LI
 
 ---
 
-## Planned Endpoints (Phases 8–9)
+## Implemented Endpoints (Phase 15 — Source Catalog, Public Manual Refresh & Storage Lifecycle)
 
-| Route Group | Phase | Description |
-| --- | --- | --- |
-| `GET /api/v1/system/evaluations` | 9 | Persisted RAG evaluation benchmark runs |
+- `GET /api/v1/sources/pipeline-status` — Operational snapshot of provider totals, backlog, quota flags, and scheduled ingestion status.
+- `GET /api/v1/sources/catalog` — Full 23-source Indian & global catalog with licensing status (`verified_permitted`, `restricted`, `permission_required`, `unknown`), health categories (`healthy`, `degraded`, `temporarily_unavailable`, `disabled`, `license_verification_required`), and summary counts.
+- `GET /api/v1/sources/refresh/status` — Current rolling-hour global manual refresh quota (`remaining_last_hour` / `5`), active-run state, reset timestamp, execution backend (`github_actions_dispatch` or `backend_bounded_best_effort`), and last successful update (never exposes visitor IPs).
+- `POST /api/v1/sources/refresh` — Public, atomic DB-backed manual update trigger enforcing strict empty body (`extra="forbid"`), single active run (`409 Conflict`), and shared global rolling limit of 5 updates/hour (`429 Too Many Requests` with `Retry-After`). Returns `202 Accepted` on reservation.
+- `GET /api/v1/sources/storage-status` — PostgreSQL `pg_database_size` usage against the Neon 1 GB free limit (`ok` <60%, `info` ≥60%, `warning` ≥75%, `critical` ≥90%), largest tables, document counts by provider/age, retention policy, dry-run expired candidates, and recent `cleanup_runs` history.
+
+---
+
+## Planned Endpoints (Future)
+
+| Route Group | Description |
+| --- | --- |
+| `GET /api/v1/system/evaluations` | Persisted RAG evaluation benchmark runs |
 
 ### Frontend Integration Gaps Identified (Phase 8 Audit)
 - `GET /api/v1/news` does **not** filter by `company_id`, `event_type`, or `sentiment`, and `DocumentSummary` does not include those fields inline; use `/api/v1/companies/{company_id}/news` and `/api/v1/events` instead.

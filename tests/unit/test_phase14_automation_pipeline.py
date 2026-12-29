@@ -198,7 +198,7 @@ def test_pipeline_status_monitoring_endpoint(sqlite_session: Session) -> None:
         resp = client.get("/api/v1/sources/pipeline-status")
         assert resp.status_code == 200
         body = resp.json()
-        assert body["schedule"]["cron_enabled"] is False
+        assert body["schedule"]["cron_enabled"] is True
         assert body["quota_protection"]["paid_fallback_enabled"] is False
         assert body["quota_protection"]["local_llm_enabled"] is False
         assert body["counts"]["documents"] == 1
@@ -217,20 +217,22 @@ def test_pipeline_status_monitoring_endpoint(sqlite_session: Session) -> None:
 def test_ingest_workflow_safety_invariants() -> None:
     wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ingest.yml"
     content = wf_path.read_text(encoding="utf-8")
-    # Cron MUST remain commented out until secrets are added & manual dispatch verified.
+    # Phase 15 enables bounded daily & weekly schedules after secrets and manual run verification.
     active_lines = [
         line.strip()
         for line in content.splitlines()
         if line.strip() and not line.strip().startswith("#")
     ]
-    assert not any(line.startswith("schedule:") for line in active_lines)
-    assert not any(line.startswith("- cron:") for line in active_lines)
+    assert "schedule:" in active_lines
+    assert '- cron: "30 2 * * *"' in active_lines
+    assert '- cron: "0 3 * * 1"' in active_lines
     assert "workflow_dispatch:" in active_lines
     assert "group: finnews-ingestion" in active_lines
     assert "cancel-in-progress: false" in active_lines
     assert "timeout-minutes: 15" in active_lines
     assert "contents: read" in active_lines
     assert "python -m app.jobs.run_pipeline" in content
+    assert "python -m app.jobs.cleanup_expired_data" in content
     # Ensure no literal secrets exist in workflow file.
     for forbidden in ("AIza", "ghp_", "gho_", "postgresql://", "postgres://"):
         assert forbidden not in content

@@ -8,21 +8,22 @@ from contextlib import contextmanager
 
 INGESTION_SCHEDULE_INFO = {
     "strategy": "github_actions_cron",
-    "cron_enabled": False,
+    "cron_enabled": True,
     "requires_redis": False,
     "requires_paid_workers": False,
     "workflow_file": ".github/workflows/ingest.yml",
     "recommended_schedule_utc": {
-        "rss": "06:00 UTC daily (0 6 * * *)",
-        "sec_edgar": "06:00 UTC daily (0 6 * * *)",
-        "gdelt": "06:00 UTC daily via GitHub Actions (0 6 * * *)",
-        "world_bank": "06:30 UTC Mondays weekly (30 6 * * 1)",
+        "rss": "02:30 UTC daily / 08:00 IST (30 2 * * *)",
+        "sec_edgar": "02:30 UTC daily / 08:00 IST (30 2 * * *)",
+        "gdelt": "02:30 UTC daily via GitHub Actions (30 2 * * *)",
+        "cleanup": "02:30 UTC daily after ingestion (30 2 * * *)",
+        "world_bank": "03:00 UTC Mondays weekly / 08:30 IST (0 3 * * 1)",
         "fred": "Only when optional FRED_API_KEY secret is configured",
     },
     "notes": (
-        "Cron remains disabled until DATABASE_URL and SEC_EDGAR_USER_AGENT secrets are configured "
-        "in GitHub Actions and a manual workflow_dispatch run is verified. Private repositories "
-        "use GitHub Free's 2,000 monthly minutes (public repositories are unmetered)."
+        "Automated incremental ingestion runs daily at 02:30 UTC (08:00 IST) with daily "
+        "retention cleanup and weekly Monday 03:00 UTC macroeconomic refresh. Private "
+        "repositories use GitHub Free's 2,000 monthly minutes."
     ),
 }
 
