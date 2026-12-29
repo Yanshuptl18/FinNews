@@ -51,3 +51,13 @@ temp/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Phase 16 isolated evaluation artifacts (do not commit model weights or caches)
+backend/evaluation/sentiment/.venv/
+backend/evaluation/sentiment/hf_cache/
+backend/evaluation/sentiment/data/raw/
+*.safetensors
+*.parquet
+*.pt
+*.pth
+*.bin

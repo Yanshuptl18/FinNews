@@ -1,0 +1,189 @@
+[
+  {
+    "id": 1,
+    "provider_type": "rss",
+    "document_type": "central_bank_release",
+    "publisher": "FRB: Press Release - All Releases",
+    "published_at": "2026-12-21T21:00:00.000Z",
+    "title": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect",
+    "excerpt": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect",
+    "content_completeness": "snippet_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 2,
+    "provider_type": "rss",
+    "document_type": "press_release",
+    "publisher": "Press Releases",
+    "published_at": "2026-12-21T16:52:41.000Z",
+    "title": "SEC Charges Broad Street Capital Markets, Its CEO, and Head Trader, and SRN Advisors and Its Co-Founders in $68 Million Fraud Scheme",
+    "excerpt": "The Securities and Exchange Commission today charged Holmdel, New Jersey-based Broad Street Capital Markets LLC, its founder and CEO Andrew Adderly, as well as registered Huntingdon Valley, Pennsylvania-based investment adviser SRN Advisors LLC and its…",
+    "content_completeness": "snippet_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 3,
+    "provider_type": "rss",
+    "document_type": "central_bank_release",
+    "publisher": "ECB - European Central Bank",
+    "published_at": "2026-12-24T07:00:00.000Z",
+    "title": "Isabel Schnabel: Interview with Frankfurter Allgemeine Zeitung",
+    "excerpt": "",
+    "content_completeness": "metadata_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 4,
+    "provider_type": "rss",
+    "document_type": "central_bank_release",
+    "publisher": "News",
+    "published_at": "2026-12-29T09:52:26.000Z",
+    "title": "Minutes of the Standards Advisory Panel - November 2026",
+    "excerpt": "The latest meeting of the Standards Advisory Panel (SAP)",
+    "content_completeness": "snippet_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 5,
+    "provider_type": "sec_edgar",
+    "document_type": "regulatory_filing",
+    "publisher": "U.S. Securities and Exchange Commission",
+    "published_at": "2026-11-09T00:00:00.000Z",
+    "title": "Apple Inc. — Form 8-K (2026-11-09)",
+    "excerpt": "Official SEC Form 8-K filed by Apple Inc.",
+    "content_completeness": "metadata_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 6,
+    "provider_type": "sec_edgar",
+    "document_type": "regulatory_filing",
+    "publisher": "U.S. Securities and Exchange Commission",
+    "published_at": "2026-11-03T00:00:00.000Z",
+    "title": "Apple Inc. — Form 10-K (2026-11-03)",
+    "excerpt": "Official SEC Form 10-K filed by Apple Inc.",
+    "content_completeness": "metadata_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 7,
+    "provider_type": "sec_edgar",
+    "document_type": "regulatory_filing",
+    "publisher": "U.S. Securities and Exchange Commission",
+    "published_at": "2026-12-09T00:00:00.000Z",
+    "title": "MICROSOFT CORP — Form 8-K (2026-12-09)",
+    "excerpt": "Official SEC Form 8-K filed by MICROSOFT CORP.",
+    "content_completeness": "metadata_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 8,
+    "provider_type": "sec_edgar",
+    "document_type": "regulatory_filing",
+    "publisher": "U.S. Securities and Exchange Commission",
+    "published_at": "2026-11-05T00:00:00.000Z",
+    "title": "MICROSOFT CORP — Form 8-K (2026-11-05)",
+    "excerpt": "Official SEC Form 8-K filed by MICROSOFT CORP.",
+    "content_completeness": "metadata_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 9,
+    "provider_type": "rss",
+    "document_type": "central_bank_release",
+    "publisher": "FRB: Press Release - All Releases",
+    "published_at": "2026-12-17T20:30:00.000Z",
+    "title": "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
+    "excerpt": "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
+    "content_completeness": "snippet_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 10,
+    "provider_type": "rss",
+    "document_type": "press_release",
+    "publisher": "Press Releases",
+    "published_at": "2026-12-18T21:12:39.000Z",
+    "title": "SEC Rescinds Regulation NMS Rules 611 and 610(e)",
+    "excerpt": "The Securities and Exchange Commission today adopted amendments to rescind Rules 611 and 610(e) of Regulation NMS.Rule 611 of Regulation NMS restricted trade-throughs for all national market system stocks. Rule 610(e) contains restrictions on locking and…",
+    "content_completeness": "snippet_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 11,
+    "provider_type": "sec_edgar",
+    "document_type": "regulatory_filing",
+    "publisher": "U.S. Securities and Exchange Commission",
+    "published_at": "2026-11-24T00:00:00.000Z",
+    "title": "Alphabet Inc. — Form 8-K (2026-11-24)",
+    "excerpt": "Official SEC Form 8-K filed by Alphabet Inc.",
+    "content_completeness": "metadata_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 12,
+    "provider_type": "rss",
+    "document_type": "regulatory_filing",
+    "publisher": "SEBI RSS Feed",
+    "published_at": null,
+    "title": "General Remittance Advice against: Amesh Surajlal Jaiswal (PAN: AFZPJ0067Q) [Defaulter], in the matter of Market Manipulation using social media in the scrip of Moksh Ornaments Limited: under Recovery Certificate No. 9301 of 2026",
+    "excerpt": "General Remittance Advice against: Amesh Surajlal Jaiswal (PAN: AFZPJ0067Q) [Defaulter], in the matter of Market Manipulation using social media in the scrip of Moksh Ornaments Limited: under Recovery Certificate No. 9301 of 2026",
+    "content_completeness": "snippet_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 13,
+    "provider_type": "rss",
+    "document_type": "central_bank_release",
+    "publisher": "PRESS RELEASES FROM RBI",
+    "published_at": "2026-12-29T17:10:00.000Z",
+    "title": "RBI invites public comments on the Reserve Bank of India (Non-Banking Financial Companies – Branch Authorisation) Second Amendment Directions",
+    "excerpt": "The Reserve Bank had issued the Reserve Bank of India (Non-Banking Financial Companies – Branch Authorisation) Directions, 2025 (hereafter referred as the ‘Master Directions’), on November 28, 2025 (updated as on April 15, 2026), which inter alia prescribes regulations on opening and closure of branches of Non-Banking Financial Companies (NBFCs). The Reserve Bank has today published the draft Reserve Bank of India (Non-Banking Financial Companies – Branch Authorisation) Second Amendment Directions, 2026 to amend the regulations pertaining to closure of branches by NBFCs so as to provide operational flexibility and ease of doing business. Consequently, references contained in relevant paragraphs of the Reserve Bank of India (Non-Banking Financial Companies - Acceptance of Public Deposits) Directions, 2025 and the Reserve Bank of India (Housing Finance Companies) Directions, 2025 , shall be updated suitably. The comments on the draft Amendment Directions are invited from the Regulated Entities, and other interested parties till January 19, 2027 . The comments / feedback may be submitted through the link under the ‘Connect 2 Regulate’ Section available on the Reserve Bank’s website or",
+    "content_completeness": "snippet_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 14,
+    "provider_type": "rss",
+    "document_type": "central_bank_release",
+    "publisher": "NOTIFICATIONS FROM RBI",
+    "published_at": "2026-12-29T16:25:00.000Z",
+    "title": "Reserve Bank of India (Rural Co-operative Banks – Digital Banking Channels Authorisation) Amendment Directions, 2026",
+    "excerpt": "RBI/DOR/2026-27/359 DOR.RAUG.AUT.REC.No.302/24.01.056/2026-27 December 29, 2026 Reserve Bank of India (Rural Co-operative Banks – Digital Banking Channels Authorisation) Amendment Directions, 2026 The Reserve Bank has issued the Reserve Bank of India (Rural Co-operative Banks – Digital Banking Channels Authorisation) Directions, 2025 (“Master Direction”) by consolidating and updating the existing instructions on use of digital channels for providing banking services. In view of the consolidated technological guidelines issued by Department of Supervision, instant instructions are being updated. 2. Accordingly, in exercise of the powers conferred by Section 35A read with Section 56 of the Banking Regulation Act, 1949, the Reserve Bank being satisfied that it is necessary and expedient in the public interest so to do, hereby issues the Amendment Directions hereinafter specified. 3. Short Title and Commencement (1) These Directions shall be called the Reserve Bank of India (Rural Co-operative Banks – Digital Banking Channels Authorisation) Amendment Directions, 2026. (2) These Directions shall be effective immediately. 4. The Amendment Directions shall modify the Master Direction as u",
+    "content_completeness": "snippet_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 15,
+    "provider_type": "rss",
+    "document_type": "central_bank_release",
+    "publisher": "SPEECHES FROM RBI",
+    "published_at": "2026-12-11T11:00:00.000Z",
+    "title": "RBI Podcast: From Paisa to Policy | Understanding Unified Lending Interface (ULI) -",
+    "excerpt": "",
+    "content_completeness": "metadata_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 16,
+    "provider_type": "rss",
+    "document_type": "central_bank_release",
+    "publisher": "Media releases",
+    "published_at": "2026-12-18T00:00:00.000Z",
+    "title": "Statement from Fabio Panetta, Chair of the BIS Board, on the confirmation of Pablo Hernández de Cos as European Central Bank President",
+    "excerpt": "The European Council has confirmed the appointment of Pablo Hernández de Cos as the next President of the European Central Bank (ECB).",
+    "content_completeness": "snippet_only",
+    "review_status": "requires_human_owner_review"
+  },
+  {
+    "id": 17,
+    "provider_type": "rss",
+    "document_type": "central_bank_release",
+    "publisher": "Central bankers' speeches - english",
+    "published_at": "2026-12-18T00:00:00.000Z",
+    "title": "Monetary policy in the age of AI and supply shocks",
+    "excerpt": "Speech by Mr Emmanuel Moulin, Governor of the Bank of France, at the CEPR (Centre for Economic Policy Research) Paris Symposium, Paris, 7 December 2026.",
+    "content_completeness": "snippet_only",
+    "review_status": "requires_human_owner_review"
+  }
+]

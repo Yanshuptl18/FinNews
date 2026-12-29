@@ -1,0 +1,1334 @@
+{
+  "generated_at": "2026-12-29T14:29:56.468164+00:00",
+  "hardware": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu_count_logical": 12,
+    "ram_total_gb": 15.34,
+    "gpu": null
+  },
+  "dataset": {
+    "source_dataset": "zeroshot/twitter-financial-news-sentiment (validation split)",
+    "license": "MIT",
+    "raw_rows_loaded": 2388,
+    "duplicates_removed": 0,
+    "deduped_pool": 2388,
+    "raw_label_distribution": {
+      "negative": 347,
+      "positive": 475,
+      "neutral": 1566
+    },
+    "selected_total": 450,
+    "selected_label_distribution": {
+      "positive": 150,
+      "negative": 150,
+      "neutral": 150
+    },
+    "split_sizes": {
+      "dev": 315,
+      "val": 66,
+      "test": 69
+    },
+    "leakage_check": {
+      "within_split_duplicates": {
+        "dev": 0,
+        "val": 0,
+        "test": 0
+      },
+      "cross_split_overlaps": {
+        "dev__val": 0,
+        "dev__test": 0,
+        "val__test": 0
+      },
+      "leakage_detected": false
+    },
+    "seed": 42,
+    "note": "Zero fine-tuning is performed on any model. Primary pretrained comparison uses the full 450-sample deduplicated stratified evaluation set for tight 95% CIs, and also reports the strict 15% held-out test split (n=69)."
+  },
+  "models": {
+    "existing_lexicon": {
+      "status": "completed",
+      "display_name": "Existing FinNews (lexicon-v1)",
+      "three_class": true,
+      "license": "FinNews internal",
+      "num_parameters": 0,
+      "load_time_seconds": 0.0,
+      "download_size_mb": 0.0,
+      "metrics_full_450": {
+        "n_samples": 450,
+        "labels": [
+          "positive",
+          "negative",
+          "neutral"
+        ],
+        "accuracy": 0.5333,
+        "macro_precision": 0.6737,
+        "macro_recall": 0.5333,
+        "macro_f1": 0.5163,
+        "weighted_f1": 0.5163,
+        "balanced_accuracy": 0.5333,
+        "mcc": 0.3622,
+        "per_class": {
+          "positive": {
+            "precision": 0.7606,
+            "recall": 0.36,
+            "f1": 0.4887,
+            "support": 150
+          },
+          "negative": {
+            "precision": 0.8361,
+            "recall": 0.34,
+            "f1": 0.4834,
+            "support": 150
+          },
+          "neutral": {
+            "precision": 0.4245,
+            "recall": 0.9,
+            "f1": 0.5769,
+            "support": 150
+          }
+        },
+        "confusion_matrix": {
+          "positive": {
+            "positive": 54,
+            "negative": 5,
+            "neutral": 91
+          },
+          "negative": {
+            "positive": 7,
+            "negative": 51,
+            "neutral": 92
+          },
+          "neutral": {
+            "positive": 10,
+            "negative": 5,
+            "neutral": 135
+          }
+        },
+        "predicted_distribution": {
+          "neutral": 318,
+          "positive": 71,
+          "negative": 61
+        },
+        "true_distribution": {
+          "positive": 150,
+          "negative": 150,
+          "neutral": 150
+        },
+        "roc_auc_ovr": 0.6607,
+        "log_loss": 11.6757,
+        "brier_score": 1.0026,
+        "ece": 0.4964
+      },
+      "metrics_test_split": {
+        "n_samples": 69,
+        "labels": [
+          "positive",
+          "negative",
+          "neutral"
+        ],
+        "accuracy": 0.5217,
+        "macro_precision": 0.6216,
+        "macro_recall": 0.5217,
+        "macro_f1": 0.4955,
+        "weighted_f1": 0.4955,
+        "balanced_accuracy": 0.5217,
+        "mcc": 0.3367,
+        "per_class": {
+          "positive": {
+            "precision": 0.7273,
+            "recall": 0.3478,
+            "f1": 0.4706,
+            "support": 23
+          },
+          "negative": {
+            "precision": 0.7,
+            "recall": 0.3043,
+            "f1": 0.4242,
+            "support": 23
+          },
+          "neutral": {
+            "precision": 0.4375,
+            "recall": 0.913,
+            "f1": 0.5915,
+            "support": 23
+          }
+        },
+        "confusion_matrix": {
+          "positive": {
+            "positive": 8,
+            "negative": 2,
+            "neutral": 13
+          },
+          "negative": {
+            "positive": 2,
+            "negative": 7,
+            "neutral": 14
+          },
+          "neutral": {
+            "positive": 1,
+            "negative": 1,
+            "neutral": 21
+          }
+        },
+        "predicted_distribution": {
+          "negative": 10,
+          "neutral": 48,
+          "positive": 11
+        },
+        "true_distribution": {
+          "positive": 23,
+          "negative": 23,
+          "neutral": 23
+        },
+        "roc_auc_ovr": null,
+        "log_loss": null,
+        "brier_score": null,
+        "ece": null
+      },
+      "bootstrap_ci": {
+        "n_bootstrap": 2000,
+        "point_estimate": 0.5163,
+        "ci_95_low": 0.4712,
+        "ci_95_high": 0.5622
+      },
+      "resources": {
+        "batch1_median_ms": 0.017,
+        "batch1_p95_ms": 0.032,
+        "batch8_per_item_ms": 0.021,
+        "batch16_per_item_ms": 0.02,
+        "throughput_samples_per_sec_b16": 49859.77,
+        "rss_after_bench_mb": 74.26
+      }
+    },
+    "prosus_finbert": {
+      "status": "completed",
+      "hf_id": "ProsusAI/finbert",
+      "display_name": "ProsusAI FinBERT",
+      "three_class": true,
+      "license": "cc-by-nc-sa-4.0",
+      "fpb_overlap_risk": true,
+      "id2label": {
+        "0": "positive",
+        "1": "negative",
+        "2": "neutral"
+      },
+      "num_parameters": 109484547,
+      "load_time_seconds": 1.781,
+      "download_size_mb": 0.0,
+      "determinism_10_repeat": true,
+      "metrics_full_450": {
+        "n_samples": 450,
+        "labels": [
+          "positive",
+          "negative",
+          "neutral"
+        ],
+        "accuracy": 0.6933,
+        "macro_precision": 0.7044,
+        "macro_recall": 0.6933,
+        "macro_f1": 0.6924,
+        "weighted_f1": 0.6924,
+        "balanced_accuracy": 0.6933,
+        "mcc": 0.545,
+        "per_class": {
+          "positive": {
+            "precision": 0.7544,
+            "recall": 0.5733,
+            "f1": 0.6515,
+            "support": 150
+          },
+          "negative": {
+            "precision": 0.75,
+            "recall": 0.76,
+            "f1": 0.755,
+            "support": 150
+          },
+          "neutral": {
+            "precision": 0.6087,
+            "recall": 0.7467,
+            "f1": 0.6707,
+            "support": 150
+          }
+        },
+        "confusion_matrix": {
+          "positive": {
+            "positive": 86,
+            "negative": 20,
+            "neutral": 44
+          },
+          "negative": {
+            "positive": 8,
+            "negative": 114,
+            "neutral": 28
+          },
+          "neutral": {
+            "positive": 20,
+            "negative": 18,
+            "neutral": 112
+          }
+        },
+        "predicted_distribution": {
+          "neutral": 184,
+          "positive": 114,
+          "negative": 152
+        },
+        "true_distribution": {
+          "positive": 150,
+          "negative": 150,
+          "neutral": 150
+        },
+        "roc_auc_ovr": 0.876,
+        "log_loss": 0.7556,
+        "brier_score": 0.4355,
+        "ece": 0.1396
+      },
+      "metrics_test_split": {
+        "n_samples": 69,
+        "labels": [
+          "positive",
+          "negative",
+          "neutral"
+        ],
+        "accuracy": 0.6232,
+        "macro_precision": 0.65,
+        "macro_recall": 0.6232,
+        "macro_f1": 0.6157,
+        "weighted_f1": 0.6157,
+        "balanced_accuracy": 0.6232,
+        "mcc": 0.4468,
+        "per_class": {
+          "positive": {
+            "precision": 0.7692,
+            "recall": 0.4348,
+            "f1": 0.5556,
+            "support": 23
+          },
+          "negative": {
+            "precision": 0.6,
+            "recall": 0.6522,
+            "f1": 0.625,
+            "support": 23
+          },
+          "neutral": {
+            "precision": 0.5806,
+            "recall": 0.7826,
+            "f1": 0.6667,
+            "support": 23
+          }
+        },
+        "confusion_matrix": {
+          "positive": {
+            "positive": 10,
+            "negative": 6,
+            "neutral": 7
+          },
+          "negative": {
+            "positive": 2,
+            "negative": 15,
+            "neutral": 6
+          },
+          "neutral": {
+            "positive": 1,
+            "negative": 4,
+            "neutral": 18
+          }
+        },
+        "predicted_distribution": {
+          "negative": 25,
+          "positive": 13,
+          "neutral": 31
+        },
+        "true_distribution": {
+          "positive": 23,
+          "negative": 23,
+          "neutral": 23
+        },
+        "roc_auc_ovr": null,
+        "log_loss": null,
+        "brier_score": null,
+        "ece": null
+      },
+      "bootstrap_ci": {
+        "n_bootstrap": 2000,
+        "point_estimate": 0.6924,
+        "ci_95_low": 0.6499,
+        "ci_95_high": 0.7332
+      },
+      "resources": {
+        "batch1_median_ms": 57.043,
+        "batch1_p95_ms": 65.515,
+        "batch8_per_item_ms": 37.648,
+        "batch16_per_item_ms": 40.035,
+        "throughput_samples_per_sec_b16": 24.98,
+        "rss_after_bench_mb": 858.71,
+        "rss_delta_mb": 784.3
+      }
+    },
+    "finbert_tone": {
+      "status": "completed",
+      "hf_id": "yiyanghkust/finbert-tone",
+      "display_name": "FinBERT Tone",
+      "three_class": true,
+      "license": "not_listed_in_cardData (see repo)",
+      "fpb_overlap_risk": false,
+      "id2label": {
+        "0": "Neutral",
+        "1": "Positive",
+        "2": "Negative"
+      },
+      "num_parameters": 109754115,
+      "load_time_seconds": 26.408,
+      "download_size_mb": 418.76,
+      "determinism_10_repeat": true,
+      "metrics_full_450": {
+        "n_samples": 450,
+        "labels": [
+          "positive",
+          "negative",
+          "neutral"
+        ],
+        "accuracy": 0.6467,
+        "macro_precision": 0.7128,
+        "macro_recall": 0.6467,
+        "macro_f1": 0.6456,
+        "weighted_f1": 0.6456,
+        "balanced_accuracy": 0.6467,
+        "mcc": 0.4995,
+        "per_class": {
+          "positive": {
+            "precision": 0.7982,
+            "recall": 0.58,
+            "f1": 0.6718,
+            "support": 150
+          },
+          "negative": {
+            "precision": 0.8222,
+            "recall": 0.4933,
+            "f1": 0.6167,
+            "support": 150
+          },
+          "neutral": {
+            "precision": 0.5179,
+            "recall": 0.8667,
+            "f1": 0.6484,
+            "support": 150
+          }
+        },
+        "confusion_matrix": {
+          "positive": {
+            "positive": 87,
+            "negative": 9,
+            "neutral": 54
+          },
+          "negative": {
+            "positive": 9,
+            "negative": 74,
+            "neutral": 67
+          },
+          "neutral": {
+            "positive": 13,
+            "negative": 7,
+            "neutral": 130
+          }
+        },
+        "predicted_distribution": {
+          "positive": 109,
+          "neutral": 251,
+          "negative": 90
+        },
+        "true_distribution": {
+          "positive": 150,
+          "negative": 150,
+          "neutral": 150
+        },
+        "roc_auc_ovr": 0.8395,
+        "log_loss": 2.6887,
+        "brier_score": 0.6417,
+        "ece": 0.315
+      },
+      "metrics_test_split": {
+        "n_samples": 69,
+        "labels": [
+          "positive",
+          "negative",
+          "neutral"
+        ],
+        "accuracy": 0.6087,
+        "macro_precision": 0.6359,
+        "macro_recall": 0.6087,
+        "macro_f1": 0.6018,
+        "weighted_f1": 0.6018,
+        "balanced_accuracy": 0.6087,
+        "mcc": 0.4284,
+        "per_class": {
+          "positive": {
+            "precision": 0.7333,
+            "recall": 0.4783,
+            "f1": 0.5789,
+            "support": 23
+          },
+          "negative": {
+            "precision": 0.6316,
+            "recall": 0.5217,
+            "f1": 0.5714,
+            "support": 23
+          },
+          "neutral": {
+            "precision": 0.5429,
+            "recall": 0.8261,
+            "f1": 0.6552,
+            "support": 23
+          }
+        },
+        "confusion_matrix": {
+          "positive": {
+            "positive": 11,
+            "negative": 4,
+            "neutral": 8
+          },
+          "negative": {
+            "positive": 3,
+            "negative": 12,
+            "neutral": 8
+          },
+          "neutral": {
+            "positive": 1,
+            "negative": 3,
+            "neutral": 19
+          }
+        },
+        "predicted_distribution": {
+          "negative": 19,
+          "neutral": 35,
+          "positive": 15
+        },
+        "true_distribution": {
+          "positive": 23,
+          "negative": 23,
+          "neutral": 23
+        },
+        "roc_auc_ovr": null,
+        "log_loss": null,
+        "brier_score": null,
+        "ece": null
+      },
+      "bootstrap_ci": {
+        "n_bootstrap": 2000,
+        "point_estimate": 0.6456,
+        "ci_95_low": 0.6007,
+        "ci_95_high": 0.6881
+      },
+      "resources": {
+        "batch1_median_ms": 52.475,
+        "batch1_p95_ms": 68.31,
+        "batch8_per_item_ms": 37.742,
+        "batch16_per_item_ms": 39.474,
+        "throughput_samples_per_sec_b16": 25.33,
+        "rss_after_bench_mb": 1178.18,
+        "rss_delta_mb": 680.34
+      }
+    },
+    "cardiff_roberta": {
+      "status": "completed",
+      "hf_id": "cardiffnlp/twitter-roberta-base-sentiment-latest",
+      "display_name": "CardiffNLP RoBERTa",
+      "three_class": true,
+      "license": "cc-by-4.0",
+      "fpb_overlap_risk": false,
+      "id2label": {
+        "0": "negative",
+        "1": "neutral",
+        "2": "positive"
+      },
+      "num_parameters": 124647939,
+      "load_time_seconds": 1.84,
+      "download_size_mb": 63.97,
+      "determinism_10_repeat": true,
+      "metrics_full_450": {
+        "n_samples": 450,
+        "labels": [
+          "positive",
+          "negative",
+          "neutral"
+        ],
+        "accuracy": 0.5867,
+        "macro_precision": 0.6947,
+        "macro_recall": 0.5867,
+        "macro_f1": 0.5868,
+        "weighted_f1": 0.5868,
+        "balanced_accuracy": 0.5867,
+        "mcc": 0.4233,
+        "per_class": {
+          "positive": {
+            "precision": 0.7722,
+            "recall": 0.4067,
+            "f1": 0.5328,
+            "support": 150
+          },
+          "negative": {
+            "precision": 0.8652,
+            "recall": 0.5133,
+            "f1": 0.6444,
+            "support": 150
+          },
+          "neutral": {
+            "precision": 0.4468,
+            "recall": 0.84,
+            "f1": 0.5833,
+            "support": 150
+          }
+        },
+        "confusion_matrix": {
+          "positive": {
+            "positive": 61,
+            "negative": 4,
+            "neutral": 85
+          },
+          "negative": {
+            "positive": 2,
+            "negative": 77,
+            "neutral": 71
+          },
+          "neutral": {
+            "positive": 16,
+            "negative": 8,
+            "neutral": 126
+          }
+        },
+        "predicted_distribution": {
+          "neutral": 282,
+          "positive": 79,
+          "negative": 89
+        },
+        "true_distribution": {
+          "positive": 150,
+          "negative": 150,
+          "neutral": 150
+        },
+        "roc_auc_ovr": 0.8331,
+        "log_loss": 0.9257,
+        "brier_score": 0.5683,
+        "ece": 0.1591
+      },
+      "metrics_test_split": {
+        "n_samples": 69,
+        "labels": [
+          "positive",
+          "negative",
+          "neutral"
+        ],
+        "accuracy": 0.5942,
+        "macro_precision": 0.7111,
+        "macro_recall": 0.5942,
+        "macro_f1": 0.5868,
+        "weighted_f1": 0.5868,
+        "balanced_accuracy": 0.5942,
+        "mcc": 0.4456,
+        "per_class": {
+          "positive": {
+            "precision": 0.8333,
+            "recall": 0.4348,
+            "f1": 0.5714,
+            "support": 23
+          },
+          "negative": {
+            "precision": 0.8333,
+            "recall": 0.4348,
+            "f1": 0.5714,
+            "support": 23
+          },
+          "neutral": {
+            "precision": 0.4667,
+            "recall": 0.913,
+            "f1": 0.6176,
+            "support": 23
+          }
+        },
+        "confusion_matrix": {
+          "positive": {
+            "positive": 10,
+            "negative": 1,
+            "neutral": 12
+          },
+          "negative": {
+            "positive": 1,
+            "negative": 10,
+            "neutral": 12
+          },
+          "neutral": {
+            "positive": 1,
+            "negative": 1,
+            "neutral": 21
+          }
+        },
+        "predicted_distribution": {
+          "neutral": 45,
+          "positive": 12,
+          "negative": 12
+        },
+        "true_distribution": {
+          "positive": 23,
+          "negative": 23,
+          "neutral": 23
+        },
+        "roc_auc_ovr": null,
+        "log_loss": null,
+        "brier_score": null,
+        "ece": null
+      },
+      "bootstrap_ci": {
+        "n_bootstrap": 2000,
+        "point_estimate": 0.5868,
+        "ci_95_low": 0.5401,
+        "ci_95_high": 0.6299
+      },
+      "resources": {
+        "batch1_median_ms": 52.848,
+        "batch1_p95_ms": 64.787,
+        "batch8_per_item_ms": 37.319,
+        "batch16_per_item_ms": 39.524,
+        "throughput_samples_per_sec_b16": 25.3,
+        "rss_after_bench_mb": 831.96,
+        "rss_delta_mb": -9.93
+      }
+    },
+    "siebert_roberta": {
+      "status": "completed_binary_only",
+      "hf_id": "siebert/sentiment-roberta-large-english",
+      "display_name": "Siebert RoBERTa-Large (binary)",
+      "three_class": false,
+      "license": "not_listed_in_cardData (see repo)",
+      "id2label": {
+        "0": "NEGATIVE",
+        "1": "POSITIVE"
+      },
+      "num_parameters": 355361794,
+      "load_time_seconds": 1.789,
+      "download_size_mb": 0.0,
+      "determinism_10_repeat": true,
+      "incompatibility_note": "Binary-only model (no neutral class). Neutral probabilities are NOT fabricated; metrics below reflect the positive/negative subset only.",
+      "metrics_binary_subset": {
+        "n_samples": 300,
+        "labels": [
+          "positive",
+          "negative"
+        ],
+        "accuracy": 0.9567,
+        "macro_precision": 0.9567,
+        "macro_recall": 0.9567,
+        "macro_f1": 0.9567,
+        "weighted_f1": 0.9567,
+        "balanced_accuracy": 0.9567,
+        "mcc": 0.9134,
+        "per_class": {
+          "positive": {
+            "precision": 0.9597,
+            "recall": 0.9533,
+            "f1": 0.9565,
+            "support": 150
+          },
+          "negative": {
+            "precision": 0.9536,
+            "recall": 0.96,
+            "f1": 0.9568,
+            "support": 150
+          }
+        },
+        "confusion_matrix": {
+          "positive": {
+            "positive": 143,
+            "negative": 7
+          },
+          "negative": {
+            "positive": 6,
+            "negative": 144
+          }
+        },
+        "predicted_distribution": {
+          "positive": 149,
+          "negative": 151
+        },
+        "true_distribution": {
+          "positive": 150,
+          "negative": 150
+        },
+        "roc_auc_ovr": 0.9794,
+        "log_loss": 0.2267,
+        "brier_score": 0.085,
+        "ece": 0.0406
+      },
+      "bootstrap_ci_binary": {
+        "n_bootstrap": 2000,
+        "point_estimate": 0.9567,
+        "ci_95_low": 0.9333,
+        "ci_95_high": 0.9767
+      },
+      "resources": {
+        "batch1_median_ms": 210.666,
+        "batch1_p95_ms": 249.788,
+        "batch8_per_item_ms": 126.225,
+        "batch16_per_item_ms": 134.94,
+        "throughput_samples_per_sec_b16": 7.41,
+        "rss_after_bench_mb": 1676.16,
+        "rss_delta_mb": 1149.31
+      }
+    },
+    "gemini_cloud": {
+      "status": "blocked_no_api_key",
+      "display_name": "Gemini (gemini-3.5-flash-lite)",
+      "three_class": true,
+      "license": "Google Gemini API free tier",
+      "reason": "GEMINI_API_KEY is not present in the local evaluation environment. The controlled structured-JSON Gemini evaluator is implemented and unit-tested in models.py; no Gemini scores were fabricated."
+    }
+  },
+  "pairwise_comparisons": [
+    {
+      "model_a": "existing_lexicon",
+      "model_b": "prosus_finbert",
+      "mcnemar": {
+        "a_only_correct": 51,
+        "b_only_correct": 123,
+        "discordant": 174,
+        "p_value": 0.0,
+        "p_value_holm": 0.0
+      },
+      "paired_bootstrap_delta_macro_f1": {
+        "delta_point": -0.176,
+        "ci_95_low": -0.2289,
+        "ci_95_high": -0.1198,
+        "significant_at_95": true
+      }
+    },
+    {
+      "model_a": "existing_lexicon",
+      "model_b": "finbert_tone",
+      "mcnemar": {
+        "a_only_correct": 40,
+        "b_only_correct": 91,
+        "discordant": 131,
+        "p_value": 1e-05,
+        "p_value_holm": 5e-05
+      },
+      "paired_bootstrap_delta_macro_f1": {
+        "delta_point": -0.1293,
+        "ci_95_low": -0.1833,
+        "ci_95_high": -0.0765,
+        "significant_at_95": true
+      }
+    },
+    {
+      "model_a": "existing_lexicon",
+      "model_b": "cardiff_roberta",
+      "mcnemar": {
+        "a_only_correct": 61,
+        "b_only_correct": 85,
+        "discordant": 146,
+        "p_value": 0.056603,
+        "p_value_holm": 0.116634
+      },
+      "paired_bootstrap_delta_macro_f1": {
+        "delta_point": -0.0705,
+        "ci_95_low": -0.1256,
+        "ci_95_high": -0.0135,
+        "significant_at_95": true
+      }
+    },
+    {
+      "model_a": "prosus_finbert",
+      "model_b": "finbert_tone",
+      "mcnemar": {
+        "a_only_correct": 74,
+        "b_only_correct": 53,
+        "discordant": 127,
+        "p_value": 0.075531,
+        "p_value_holm": 0.116634
+      },
+      "paired_bootstrap_delta_macro_f1": {
+        "delta_point": 0.0468,
+        "ci_95_low": 0.0008,
+        "ci_95_high": 0.0971,
+        "significant_at_95": true
+      }
+    },
+    {
+      "model_a": "prosus_finbert",
+      "model_b": "cardiff_roberta",
+      "mcnemar": {
+        "a_only_correct": 103,
+        "b_only_correct": 55,
+        "discordant": 158,
+        "p_value": 0.000166,
+        "p_value_holm": 0.000664
+      },
+      "paired_bootstrap_delta_macro_f1": {
+        "delta_point": 0.1056,
+        "ci_95_low": 0.0541,
+        "ci_95_high": 0.1621,
+        "significant_at_95": true
+      }
+    },
+    {
+      "model_a": "finbert_tone",
+      "model_b": "cardiff_roberta",
+      "mcnemar": {
+        "a_only_correct": 93,
+        "b_only_correct": 66,
+        "discordant": 159,
+        "p_value": 0.038878,
+        "p_value_holm": 0.116634
+      },
+      "paired_bootstrap_delta_macro_f1": {
+        "delta_point": 0.0588,
+        "ci_95_low": 0.0016,
+        "ci_95_high": 0.1162,
+        "significant_at_95": true
+      }
+    }
+  ],
+  "finnews_17_comparison": {
+    "existing_lexicon": [
+      {
+        "doc_id": 1,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 2,
+        "headline_pred": "negative",
+        "combined_pred": "negative"
+      },
+      {
+        "doc_id": 3,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 4,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 5,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 6,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 7,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 8,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 9,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 10,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 11,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 12,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 13,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 14,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 15,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 16,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 17,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      }
+    ],
+    "prosus_finbert": [
+      {
+        "doc_id": 1,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 2,
+        "headline_pred": "negative",
+        "combined_pred": "negative"
+      },
+      {
+        "doc_id": 3,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 4,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 5,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 6,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 7,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 8,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 9,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 10,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 11,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 12,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 13,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 14,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 15,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 16,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 17,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      }
+    ],
+    "finbert_tone": [
+      {
+        "doc_id": 1,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 2,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 3,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 4,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 5,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 6,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 7,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 8,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 9,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 10,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 11,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 12,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 13,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 14,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 15,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 16,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 17,
+        "headline_pred": "negative",
+        "combined_pred": "neutral"
+      }
+    ],
+    "cardiff_roberta": [
+      {
+        "doc_id": 1,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 2,
+        "headline_pred": "negative",
+        "combined_pred": "negative"
+      },
+      {
+        "doc_id": 3,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 4,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 5,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 6,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 7,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 8,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 9,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 10,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 11,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 12,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 13,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 14,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 15,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 16,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      },
+      {
+        "doc_id": 17,
+        "headline_pred": "neutral",
+        "combined_pred": "neutral"
+      }
+    ],
+    "siebert_roberta": [
+      {
+        "doc_id": 1,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 2,
+        "headline_pred": "negative",
+        "combined_pred": "negative"
+      },
+      {
+        "doc_id": 3,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 4,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 5,
+        "headline_pred": "negative",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 6,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 7,
+        "headline_pred": "negative",
+        "combined_pred": "negative"
+      },
+      {
+        "doc_id": 8,
+        "headline_pred": "negative",
+        "combined_pred": "negative"
+      },
+      {
+        "doc_id": 9,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 10,
+        "headline_pred": "negative",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 11,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 12,
+        "headline_pred": "negative",
+        "combined_pred": "negative"
+      },
+      {
+        "doc_id": 13,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 14,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 15,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 16,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      },
+      {
+        "doc_id": 17,
+        "headline_pred": "positive",
+        "combined_pred": "positive"
+      }
+    ]
+  },
+  "charts": [
+    "charts\\macro_f1_comparison.png",
+    "charts\\accuracy_comparison.png",
+    "charts\\per_class_f1.png",
+    "charts\\confusion_matrices.png",
+    "charts\\latency_comparison.png",
+    "charts\\memory_comparison.png",
+    "charts\\f1_vs_latency_tradeoff.png"
+  ]
+}
