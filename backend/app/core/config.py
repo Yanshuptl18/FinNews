@@ -182,6 +182,16 @@ class Settings(BaseSettings):
         return [series.upper() for series in self._split_csv(self.fred_series_ids)]
 
     @property
+    def normalized_database_url(self) -> str:
+        """Ensure PostgreSQL URLs use the installed psycopg v3 driver."""
+        url = self.database_url.strip()
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url[len("postgres://") :]
+        if url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + url[len("postgresql://") :]
+        return url
+
+    @property
     def is_production(self) -> bool:
         """Return True when running in production mode."""
         return self.app_env == "production"

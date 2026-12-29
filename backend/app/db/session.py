@@ -24,17 +24,18 @@ def get_engine() -> Engine:
     global _engine
     if _engine is None:
         settings = get_settings()
+        db_url = settings.normalized_database_url
         connect_args: dict[str, object] = {}
-        if settings.database_url.startswith("postgresql"):
+        if db_url.startswith("postgresql"):
             connect_args["connect_timeout"] = settings.database_connect_timeout_seconds
         _engine = create_engine(
-            settings.database_url,
+            db_url,
             pool_pre_ping=True,
             pool_size=settings.database_pool_size,
             max_overflow=settings.database_max_overflow,
             connect_args=connect_args,
         )
-        if settings.database_url.startswith("postgresql"):
+        if db_url.startswith("postgresql"):
 
             @event.listens_for(_engine, "connect")
             def _register_pgvector(dbapi_conn: Any, _connection_record: Any) -> None:
