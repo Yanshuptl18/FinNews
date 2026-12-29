@@ -283,7 +283,19 @@ def _load_dataset_rows(stage: str) -> tuple[list[dict[str, Any]], set[str], str,
     full_rows = splits["dev"] + splits["val"] + splits["test"]
     test_ids = {str(r["sample_id"]) for r in splits["test"]}
     n = STAGE_COUNTS[stage]
-    return full_rows[:n], test_ids, f"tfns:{stage}", _dataset_sha256(TFNS_PATH)
+    if n >= len(full_rows):
+        return full_rows, test_ids, f"tfns:{stage}", _dataset_sha256(TFNS_PATH)
+    # Interleave positive / negative / neutral so smoke10 & pilot30 are balanced.
+    by_label: dict[str, list[dict[str, Any]]] = {
+        lbl: [r for r in full_rows if r["label"] == lbl] for lbl in LABELS_3
+    }
+    interleaved: list[dict[str, Any]] = []
+    max_len = max(len(v) for v in by_label.values())
+    for i in range(max_len):
+        for lbl in LABELS_3:
+            if i < len(by_label[lbl]):
+                interleaved.append(by_label[lbl][i])
+    return interleaved[:n], test_ids, f"tfns:{stage}", _dataset_sha256(TFNS_PATH)
 
 
 def _get_or_create_run(
