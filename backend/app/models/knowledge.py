@@ -23,8 +23,9 @@ from app.db.base import Base
 
 DEFAULT_EMBEDDING_DIMENSIONS = 768
 
-# Native pgvector `vector(768)` on PostgreSQL; portable JSON float array on SQLite tests.
-VECTOR_TYPE: Any = JSON().with_variant(Vector(DEFAULT_EMBEDDING_DIMENSIONS), "postgresql")
+# Native pgvector `vector(768)` base type (exposes `cosine_distance` comparator);
+# portable JSON float array variant for isolated SQLite tests.
+VECTOR_TYPE: Any = Vector(DEFAULT_EMBEDDING_DIMENSIONS).with_variant(JSON(), "sqlite")
 
 
 def _utc_now() -> datetime:
