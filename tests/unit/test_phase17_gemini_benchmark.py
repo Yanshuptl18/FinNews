@@ -252,3 +252,49 @@ def test_gemini_summary_marks_probability_metrics_na() -> None:
     assert summary["metrics"]["brier_score"] is None
     assert summary["metrics"]["ece"] is None
     assert summary["actual_cost_inr"] == 0
+
+
+def test_thinking_config_and_truncated_max_tokens_detection() -> None:
+    captured_payload: dict[str, object] = {}
+
+    def handler_truncated(req: httpx.Request) -> httpx.Response:
+        captured_payload.update(json.loads(req.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "modelVersion": "gemini-3.8-flash",
+                "usageMetadata": {
+                    "promptTokenCount": 140,
+                    "candidatesTokenCount": 0,
+                    "thoughtsTokenCount": 1024,
+                    "totalTokenCount": 1164,
+                },
+                "candidates": [
+                    {
+                        "finishReason": "MAX_TOKENS",
+                        "content": {"parts": [{"text": '{"sentiment": "neg'}]},
+                    }
+                ],
+            },
+        )
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(handler_truncated)) as client,
+        pytest.raises(gb.GeminiBenchmarkError) as ei,
+    ):
+        gb.call_gemini_generate(
+            client=client,
+            api_key="dummy",
+            model_id="gemini-3.8-flash",
+            text="SEC charged firm in fraud scheme.",
+            max_retries=0,
+        )
+    assert ei.value.category == "truncated_output"
+    gen_cfg = captured_payload["generationConfig"]
+    assert isinstance(gen_cfg, dict)
+    assert gen_cfg["maxOutputTokens"] == 1024
+    assert gen_cfg["thinkingConfig"] == {"thinkingLevel": "LOW"}
+
+    err_400 = gb.classify_http_error(400, "INVALID_ARGUMENT bad thinkingLevel", api_key="SEC-KEY")
+    assert err_400.category == "invalid_request"
+    assert "SEC-KEY" not in str(err_400)

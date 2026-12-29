@@ -228,3 +228,83 @@ def test_prediction_uniqueness_constraint_prevents_duplicates(sqlite_session: Se
     with pytest.raises(IntegrityError):
         sqlite_session.commit()
     sqlite_session.rollback()
+
+
+def test_stale_recovery_handles_null_lock_and_reuse_checks_hash(
+    sqlite_session: Session,
+) -> None:
+    from cloud_worker import _load_reusable_predictions
+
+    from app.api.routes.benchmark import _recover_stale_runs
+
+    # 1. Null lock_expires_at older than 65m must recover cleanly
+    stale_run = BenchmarkRun(
+        run_uid="bench-stale-null-lock",
+        stage="smoke10",
+        dataset_id="tfns:smoke10",
+        dataset_hash="hash-v1",
+        status="running",
+        selected_models=["gemini-3.8-flash"],
+        lock_expires_at=None,
+        updated_at=datetime.now(UTC) - timedelta(minutes=80),
+    )
+    sqlite_session.add(stale_run)
+    sqlite_session.commit()
+    _recover_stale_runs(sqlite_session, datetime.now(UTC))
+    sqlite_session.refresh(stale_run)
+    assert stale_run.status == "stale_recovered"
+
+    # 2. Reusable prediction loader requires matching dataset_hash & success status
+    prev_ok = BenchmarkRun(
+        run_uid="bench-prev-ok",
+        stage="pilot30",
+        dataset_id="tfns:pilot30",
+        dataset_hash="hash-match",
+        status="completed",
+        selected_models=["gemini-3.5-flash-lite"],
+    )
+    sqlite_session.add(prev_ok)
+    sqlite_session.flush()
+    sqlite_session.add(
+        BenchmarkPrediction(
+            run_id=prev_ok.id,
+            model_key="gemini-3.5-flash-lite",
+            sample_id="tfns-0001",
+            dataset_id="tfns:pilot30",
+            true_label="positive",
+            predicted_label="positive",
+            is_correct=True,
+            status="success",
+        )
+    )
+    sqlite_session.add(
+        BenchmarkPrediction(
+            run_id=prev_ok.id,
+            model_key="gemini-3.5-flash-lite",
+            sample_id="tfns-0002",
+            dataset_id="tfns:pilot30",
+            true_label="negative",
+            predicted_label=None,
+            is_correct=None,
+            status="failed",
+        )
+    )
+    sqlite_session.commit()
+
+    mismatch = _load_reusable_predictions(
+        sqlite_session,
+        reuse_run_uids=["bench-prev-ok"],
+        model_key="gemini-3.5-flash-lite",
+        dataset_hash="hash-different",
+        valid_sample_ids={"tfns-0001", "tfns-0002"},
+    )
+    assert mismatch == {}
+
+    matched = _load_reusable_predictions(
+        sqlite_session,
+        reuse_run_uids=["bench-prev-ok"],
+        model_key="gemini-3.5-flash-lite",
+        dataset_hash="hash-match",
+        valid_sample_ids={"tfns-0001", "tfns-0002"},
+    )
+    assert list(matched.keys()) == ["tfns-0001"]

@@ -130,11 +130,17 @@ def _utc_now() -> datetime:
 
 
 def _recover_stale_runs(db: Session, now: datetime) -> None:
+    null_lock_cutoff = now - timedelta(minutes=65)
     stale = db.scalars(
         select(BenchmarkRun).where(
             BenchmarkRun.status.in_(ACTIVE_RUN_STATUSES),
-            BenchmarkRun.lock_expires_at.is_not(None),
-            BenchmarkRun.lock_expires_at < now,
+            (
+                (BenchmarkRun.lock_expires_at.is_not(None) & (BenchmarkRun.lock_expires_at < now))
+                | (
+                    BenchmarkRun.lock_expires_at.is_(None)
+                    & (BenchmarkRun.updated_at < null_lock_cutoff)
+                )
+            ),
         )
     ).all()
     for row in stale:

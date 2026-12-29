@@ -66,6 +66,37 @@ MODEL_DISPLAY_NAMES: dict[str, str] = {
     "gemini-4-hydrogen": "Gemini 4 Hydrogen",
 }
 
+# Per-model cloud generation settings. Every model receives the exact same
+# PHASE17_SYSTEM_INSTRUCTION, RESPONSE_SCHEMA, temperature=0.0, and input text.
+# Reasoning models (3.8-flash, 4-hydrogen) count internal thinking tokens inside
+# maxOutputTokens and reject thinkingLevel="MINIMAL"; use "LOW" + larger cap.
+MODEL_PROFILES: dict[str, dict[str, Any]] = {
+    "gemini-3.5-flash-lite": {
+        "max_output_tokens": 512,
+        "timeout_seconds": 45.0,
+        "thinking_level": None,
+    },
+    "gemini-3.8-flash": {
+        "max_output_tokens": 1024,
+        "timeout_seconds": 60.0,
+        "thinking_level": "LOW",
+    },
+    "gemini-4-hydrogen": {
+        "max_output_tokens": 1024,
+        "timeout_seconds": 60.0,
+        "thinking_level": "LOW",
+    },
+}
+
+
+def get_model_profile(model_id: str) -> dict[str, Any]:
+    return dict(
+        MODEL_PROFILES.get(
+            model_id,
+            {"max_output_tokens": 1024, "timeout_seconds": 60.0, "thinking_level": None},
+        )
+    )
+
 PHASE17_SYSTEM_INSTRUCTION = (
     "You are a financial-news sentiment classification system. Classify the financial "
     "sentiment of the supplied financial-news text into exactly one of three classes: "
@@ -152,6 +183,14 @@ def classify_http_error(
             "Temporary free-tier rate limit reached (HTTP 429). Respecting backoff.",
             status_code=429,
         )
+    if status_code == 400:
+        return GeminiBenchmarkError(
+            "invalid_request",
+            _sanitize_error(
+                f"Gemini rejected request (HTTP 400): {body_text[:200]}", api_key
+            ),
+            status_code=400,
+        )
     if status_code >= 500:
         return GeminiBenchmarkError(
             "upstream_error",
@@ -203,10 +242,31 @@ def call_gemini_generate(
     text: str,
     max_retries: int = 2,
     base_backoff_seconds: float = 2.0,
+    max_output_tokens: int | None = None,
+    thinking_level: str | None = None,
+    timeout_seconds: float | None = None,
 ) -> dict[str, Any]:
     """Call standard free-tier generateContent endpoint with strict JSON & header auth."""
     if not api_key.strip():
         raise GeminiBenchmarkError("blocked_no_api_key", "GEMINI_API_KEY is not set.")
+
+    profile = get_model_profile(model_id)
+    eff_max_tokens = (
+        max_output_tokens if max_output_tokens is not None else int(profile["max_output_tokens"])
+    )
+    eff_thinking = thinking_level if thinking_level is not None else profile["thinking_level"]
+    eff_timeout = (
+        timeout_seconds if timeout_seconds is not None else float(profile["timeout_seconds"])
+    )
+
+    gen_config: dict[str, Any] = {
+        "temperature": 0.0,
+        "maxOutputTokens": eff_max_tokens,
+        "responseMimeType": "application/json",
+        "responseSchema": RESPONSE_SCHEMA,
+    }
+    if eff_thinking:
+        gen_config["thinkingConfig"] = {"thinkingLevel": eff_thinking}
 
     url = f"{GEMINI_API_BASE}/models/{model_id}:generateContent"
     payload = {
@@ -224,12 +284,7 @@ def call_gemini_generate(
                 ]
             }
         ],
-        "generationConfig": {
-            "temperature": 0.0,
-            "maxOutputTokens": 256,
-            "responseMimeType": "application/json",
-            "responseSchema": RESPONSE_SCHEMA,
-        },
+        "generationConfig": gen_config,
     }
     headers = {
         "Content-Type": "application/json",
@@ -241,7 +296,7 @@ def call_gemini_generate(
         attempts += 1
         t0 = time.perf_counter()
         try:
-            resp = client.post(url, headers=headers, json=payload)
+            resp = client.post(url, headers=headers, json=payload, timeout=eff_timeout)
         except httpx.TimeoutException as exc:
             dt_ms = (time.perf_counter() - t0) * 1000.0
             if attempts <= max_retries:
@@ -249,7 +304,7 @@ def call_gemini_generate(
                 continue
             raise GeminiBenchmarkError(
                 "timeout",
-                f"Gemini request timed out after {dt_ms:.0f} ms.",
+                f"Gemini request timed out after {dt_ms:.0f} ms (limit={eff_timeout:.0f}s).",
             ) from exc
         except httpx.HTTPError as exc:
             raise GeminiBenchmarkError(
@@ -262,14 +317,35 @@ def call_gemini_generate(
             body = resp.json()
             candidates = body.get("candidates") or []
             if not candidates:
-                raise GeminiBenchmarkError("empty_response", "Gemini returned zero candidates.")
-            parts = (candidates[0].get("content") or {}).get("parts") or []
-            text_out = "".join(str(p.get("text", "")) for p in parts if isinstance(p, dict))
-            parsed = parse_structured_sentiment(text_out)
+                prompt_fb = body.get("promptFeedback") or {}
+                block_reason = prompt_fb.get("blockReason")
+                detail = f" (blockReason={block_reason})" if block_reason else ""
+                raise GeminiBenchmarkError(
+                    "empty_response", f"Gemini returned zero candidates{detail}."
+                )
+            cand = candidates[0]
+            finish_reason = cand.get("finishReason")
             usage = body.get("usageMetadata") or {}
             prompt_tok = usage.get("promptTokenCount")
             output_tok = usage.get("candidatesTokenCount")
+            thoughts_tok = usage.get("thoughtsTokenCount")
             total_tok = usage.get("totalTokenCount")
+            parts = (cand.get("content") or {}).get("parts") or []
+            text_out = "".join(
+                str(p.get("text", ""))
+                for p in parts
+                if isinstance(p, dict) and not p.get("thought")
+            )
+            if finish_reason == "MAX_TOKENS":
+                raise GeminiBenchmarkError(
+                    "truncated_output",
+                    (
+                        f"Gemini truncated output at MAX_TOKENS "
+                        f"(maxOutputTokens={eff_max_tokens}, thoughts={thoughts_tok}, "
+                        f"out={output_tok})."
+                    ),
+                )
+            parsed = parse_structured_sentiment(text_out)
             return {
                 "sentiment": parsed["sentiment"],
                 "evidence_phrase": parsed["evidence_phrase"],
@@ -277,9 +353,10 @@ def call_gemini_generate(
                 "latency_ms": round(dt_ms, 2),
                 "prompt_tokens": int(prompt_tok) if isinstance(prompt_tok, int) else None,
                 "output_tokens": int(output_tok) if isinstance(output_tok, int) else None,
+                "thoughts_tokens": int(thoughts_tok) if isinstance(thoughts_tok, int) else None,
                 "total_tokens": int(total_tok) if isinstance(total_tok, int) else None,
                 "model_version": body.get("modelVersion") or model_id,
-                "finish_reason": candidates[0].get("finishReason"),
+                "finish_reason": finish_reason,
                 "attempts": attempts,
             }
 
@@ -290,7 +367,7 @@ def call_gemini_generate(
             if retry_after_hdr:
                 with contextlib.suppress(ValueError):
                     wait_s = max(wait_s, float(retry_after_hdr))
-            time.sleep(min(wait_s, 30.0))
+            time.sleep(min(wait_s, 60.0))
             continue
         raise err
 

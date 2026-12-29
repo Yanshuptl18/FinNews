@@ -23,9 +23,13 @@ on:
         required: true
         default: "existing_lexicon,prosus_finbert,finbert_tone,cardiff_roberta,siebert_roberta,gemini-3.5-flash-lite"
       resume_run_uid:
-        description: "Optional previous run UID to resume"
+        description: "Optional previous run UID(s) (comma-separated) to reuse verified checkpoints"
         required: false
         default: ""
+      pacing_seconds:
+        description: "Delay between Gemini API calls in seconds"
+        required: false
+        default: "4.5"
 
 concurrency:
   group: finnews-sentiment-benchmark
@@ -38,7 +42,7 @@ jobs:
   benchmark:
     name: Run cloud sentiment benchmark worker
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -74,6 +78,8 @@ jobs:
           INPUT_RUN_UID: ${{ inputs.run_uid }}
           INPUT_STAGE: ${{ inputs.stage }}
           INPUT_MODELS: ${{ inputs.models }}
+          INPUT_RESUME_RUN_UID: ${{ inputs.resume_run_uid }}
+          INPUT_PACING_SECONDS: ${{ inputs.pacing_seconds }}
           GH_RUN_ID: ${{ github.run_id }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
@@ -84,9 +90,31 @@ jobs:
             echo "WARNING: GEMINI_API_KEY secret is missing; Gemini models will be marked blocked_no_api_key."
           fi
           RUN_ID="${INPUT_RUN_UID:-bench-gha-${GH_RUN_ID}}"
+          PACING="${INPUT_PACING_SECONDS:-4.5}"
           python backend/evaluation/sentiment/cloud_worker.py \
             --run-uid "$RUN_ID" \
             --stage "$INPUT_STAGE" \
             --models "$INPUT_MODELS" \
             --workflow-run-id "$GH_RUN_ID" \
-            --pacing-seconds 4.5
+            --pacing-seconds "$PACING" \
+            --reuse-from-run-uid "$INPUT_RESUME_RUN_UID" \
+            --bootstrap-resamples 2000
+
+      - name: Mark benchmark cancelled or failed in Neon
+        if: cancelled() || failure()
+        env:
+          INPUT_RUN_UID: ${{ inputs.run_uid }}
+          GH_RUN_ID: ${{ github.run_id }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ -n "$DATABASE_URL" ]; then
+            RUN_ID="${INPUT_RUN_UID:-bench-gha-${GH_RUN_ID}}"
+            TARGET="failed"
+            if [ "$JOB_STATUS" = "cancelled" ]; then
+              TARGET="cancelled"
+            fi
+            python backend/evaluation/sentiment/cloud_worker.py \
+              --run-uid "$RUN_ID" \
+              --mark-status "$TARGET" \
+              --mark-message "GitHub Actions job ended with status=${JOB_STATUS}."
+          fi
