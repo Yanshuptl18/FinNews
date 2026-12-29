@@ -76,6 +76,8 @@ export function NewsPage() {
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-ink-muted" />
               <input
+                id="news-keyword"
+                name="keyword"
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
@@ -88,6 +90,8 @@ export function NewsPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Source</span>
             <select
+              id="news-source"
+              name="source"
               value={source}
               onChange={(e) => {
                 setSource(e.target.value);
@@ -105,6 +109,8 @@ export function NewsPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Completeness</span>
             <select
+              id="news-completeness"
+              name="completeness"
               value={completeness}
               onChange={(e) => {
                 setCompleteness(e.target.value);
@@ -122,6 +128,8 @@ export function NewsPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Since</span>
             <input
+              id="news-since"
+              name="since"
               type="date"
               value={since}
               onChange={(e) => {
@@ -135,6 +143,8 @@ export function NewsPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Until</span>
             <input
+              id="news-until"
+              name="until"
               type="date"
               value={until}
               onChange={(e) => {
@@ -148,6 +158,8 @@ export function NewsPage() {
           <label className="block sm:col-span-2 lg:col-span-3">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Publisher</span>
             <input
+              id="news-publisher"
+              name="publisher"
               type="text"
               value={publisher}
               onChange={(e) => {

@@ -90,8 +90,21 @@ def _utc_now() -> datetime:
 def _extract_permitted_body(doc: Document) -> str:
     if doc.content_completeness == "permitted_full_text" and doc.permitted_content:
         return doc.permitted_content
-    parts = [part for part in (doc.snippet, doc.description) if part]
-    return " ".join(parts)
+    snippet = " ".join((doc.snippet or "").split()).strip()
+    description = " ".join((doc.description or "").split()).strip()
+    if snippet and description:
+        s_norm = snippet.lower().rstrip(".…!?,; ")
+        d_norm = description.lower().rstrip(".…!?,; ")
+        if s_norm == d_norm or d_norm in s_norm:
+            return snippet
+        if s_norm in d_norm:
+            return description
+        # Handle truncated RSS descriptions sharing the same lead prefix.
+        min_prefix = min(40, len(s_norm), len(d_norm))
+        if min_prefix >= 25 and s_norm[:min_prefix] == d_norm[:min_prefix]:
+            return snippet if len(snippet) >= len(description) else description
+        return f"{snippet} {description}"
+    return snippet or description
 
 
 class IntelligencePipeline:

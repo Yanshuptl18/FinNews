@@ -40,8 +40,18 @@ def assess_evidence_sufficiency(
     has_potential_contradictions: bool,
     metadata_only_fraction: float,
     degraded: bool,
+    best_dense_score: float | None = None,
+    has_lexical_match: bool | None = None,
+    matched_query_term_ratio: float | None = None,
+    min_dense_relevance: float = 0.58,
+    min_term_overlap: float = 0.25,
 ) -> SufficiencyAssessment:
-    """Classify evidence sufficiency strictly from observable retrieval signals."""
+    """Classify evidence sufficiency strictly from observable retrieval signals.
+
+    Dense cosine similarity and BM25 scores operate on incompatible scales and
+    are never compared directly; rerank score alone cannot prove topical relevance
+    because it includes recency, completeness, and source-type priors.
+    """
     if retrieval_unavailable:
         return SufficiencyAssessment(
             status="unavailable",
@@ -69,6 +79,41 @@ def assess_evidence_sufficiency(
     if uncovered:
         missing.append(f"evidence_for_company_ids:{uncovered}")
 
+    # Scale-respecting topical relevance check when component signals are provided.
+    relevance_signals_provided = (
+        best_dense_score is not None
+        or has_lexical_match is not None
+        or matched_query_term_ratio is not None
+    )
+    has_strong_dense = best_dense_score is not None and best_dense_score >= min_dense_relevance
+    has_term_overlap = (
+        matched_query_term_ratio is not None and matched_query_term_ratio >= min_term_overlap
+    )
+    has_lexical_evidence = bool(has_lexical_match) and (
+        matched_query_term_ratio is None or matched_query_term_ratio >= min_term_overlap
+    )
+    topically_relevant = (
+        (has_strong_dense or has_term_overlap or has_lexical_evidence)
+        if relevance_signals_provided
+        else True
+    )
+
+    if not topically_relevant:
+        limitations.append(
+            "Retrieved chunks lack sufficient lexical overlap or semantic similarity "
+            "to support answering this query."
+        )
+        return SufficiencyAssessment(
+            status="insufficient",
+            score=round(min(0.25, max(0.0, top_rerank_score * 0.25)), 4),
+            explanation=(
+                "Retrieved evidence appears unrelated to the query; abstaining before "
+                "LLM generation to avoid unsupported claims."
+            ),
+            missing_information=tuple(missing + ["topically_relevant_evidence"]),
+            limitations=tuple(limitations),
+        )
+
     if distinct_publishers < 2:
         limitations.append("Single-publisher evidence only; independent corroboration unavailable.")
     if metadata_only_fraction >= 0.5:
@@ -88,6 +133,10 @@ def assess_evidence_sufficiency(
     )
     score = round(min(1.0, score), 4)
 
+    partial_overlap = (
+        matched_query_term_ratio is not None and matched_query_term_ratio < 0.5
+    )
+
     status: SufficiencyStatus
     if (
         valid_citation_count == selected_count
@@ -96,6 +145,7 @@ def assess_evidence_sufficiency(
         and distinct_publishers >= 2
         and top_rerank_score >= 0.35
         and not has_potential_contradictions
+        and not (partial_overlap and not has_strong_dense)
     ):
         status = "sufficient"
         explanation = (

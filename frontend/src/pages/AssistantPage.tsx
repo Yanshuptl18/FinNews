@@ -111,6 +111,8 @@ export function AssistantPage() {
               Research Question
             </span>
             <textarea
+              id="assistant-query"
+              name="query"
               rows={3}
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
@@ -124,6 +126,8 @@ export function AssistantPage() {
             <label className="flex items-center gap-2 text-xs text-ink-muted">
               <span>Style</span>
               <select
+                id="assistant-answer-style"
+                name="answerStyle"
                 value={answerStyle}
                 onChange={(e) => setAnswerStyle(e.target.value as AnswerStyle)}
                 className="rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"

@@ -112,6 +112,8 @@ export function ResearchPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Research Type</span>
             <select
+              id="research-type"
+              name="researchType"
               value={researchType}
               onChange={(e) => setResearchType(e.target.value as ResearchType)}
               className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
@@ -128,6 +130,8 @@ export function ResearchPage() {
             <label className="block">
               <span className="mb-1 block text-[11px] font-medium text-ink-muted">Report Type</span>
               <select
+                id="research-report-type"
+                name="reportType"
                 value={reportType}
                 onChange={(e) => setReportType(e.target.value as ReportType)}
                 className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
@@ -144,6 +148,8 @@ export function ResearchPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Period</span>
             <select
+              id="research-period"
+              name="period"
               value={period}
               onChange={(e) => setPeriod(e.target.value as ResearchPeriod)}
               className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
@@ -158,6 +164,8 @@ export function ResearchPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Answer Style</span>
             <select
+              id="research-answer-style"
+              name="answerStyle"
               value={answerStyle}
               onChange={(e) => setAnswerStyle(e.target.value as AnswerStyle)}
               className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
@@ -176,6 +184,8 @@ export function ResearchPage() {
                 Company (name, ticker, CIK, or ID)
               </span>
               <input
+                id="research-company"
+                name="company"
                 type="text"
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
@@ -191,6 +201,8 @@ export function ResearchPage() {
                 Companies (comma-separated, 2–4)
               </span>
               <input
+                id="research-companies"
+                name="companies"
                 type="text"
                 value={companiesCsv}
                 onChange={(e) => setCompaniesCsv(e.target.value)}
@@ -204,6 +216,8 @@ export function ResearchPage() {
             <label className="block">
               <span className="mb-1 block text-[11px] font-medium text-ink-muted">Event ID</span>
               <input
+                id="research-event-id"
+                name="eventId"
                 type="number"
                 min={1}
                 value={eventId}
@@ -218,6 +232,8 @@ export function ResearchPage() {
             <label className="block">
               <span className="mb-1 block text-[11px] font-medium text-ink-muted">Sector</span>
               <input
+                id="research-sector"
+                name="sector"
                 type="text"
                 value={sector}
                 onChange={(e) => setSector(e.target.value)}
@@ -233,6 +249,8 @@ export function ResearchPage() {
                 Series IDs (comma-separated)
               </span>
               <input
+                id="research-series"
+                name="series"
                 type="text"
                 value={seriesCsv}
                 onChange={(e) => setSeriesCsv(e.target.value)}
@@ -247,6 +265,8 @@ export function ResearchPage() {
               Optional Research Objective / Prompt
             </span>
             <input
+              id="research-query"
+              name="query"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -258,6 +278,8 @@ export function ResearchPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-3">
             <label className="inline-flex items-center gap-2 text-xs text-ink-secondary">
               <input
+                id="research-use-llm"
+                name="useLlm"
                 type="checkbox"
                 checked={useLlm}
                 onChange={(e) => setUseLlm(e.target.checked)}

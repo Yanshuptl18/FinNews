@@ -145,6 +145,23 @@ class IntelligenceProcessResponse(BaseModel):
     errors: list[str] = Field(default_factory=list)
 
 
+class CompanySeedRequest(BaseModel):
+    """Parameters for bounded SEC EDGAR canonical company seeding."""
+
+    ciks: list[str] = Field(default_factory=list, max_length=100)
+    max_records: int = Field(default=50, ge=1, le=500)
+
+
+class CompanySeedResponse(BaseModel):
+    """Summary returned by POST /api/v1/intelligence/companies/seed."""
+
+    source: str = "sec_company_tickers"
+    loaded: int
+    companies_inserted: int
+    companies_updated: int
+    identifiers_inserted: int
+
+
 class IntelligenceStatusResponse(BaseModel):
     """System-wide counts and configuration snapshot for Phase 3 processing."""
 

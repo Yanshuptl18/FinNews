@@ -48,6 +48,8 @@ export function CompaniesPage() {
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-ink-muted" />
               <input
+                id="companies-search"
+                name="search"
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
@@ -59,6 +61,8 @@ export function CompaniesPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Sector</span>
             <input
+              id="companies-sector"
+              name="sector"
               type="text"
               value={sector}
               onChange={(e) => {

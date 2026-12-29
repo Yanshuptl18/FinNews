@@ -82,10 +82,21 @@ def parse_sec_company_tickers(
     payload: dict[str, Any],
     *,
     max_records: int | None = None,
+    target_ciks: set[str] | None = None,
 ) -> list[CompanySeedRecord]:
     """Parse SEC EDGAR company_tickers.json mapping into CompanySeedRecord objects."""
     if not isinstance(payload, dict):
         raise ProviderResponseError("SEC company_tickers payload must be a JSON object.")
+
+    normalized_targets: set[str] | None = None
+    if target_ciks is not None:
+        normalized_targets = {
+            "".join(ch for ch in raw if ch.isdigit()).zfill(10)
+            for raw in target_ciks
+            if any(ch.isdigit() for ch in raw)
+        }
+        if not normalized_targets:
+            return []
 
     records: list[CompanySeedRecord] = []
     seen_ciks: set[str] = set()
@@ -103,6 +114,8 @@ def parse_sec_company_tickers(
         if not digits:
             continue
         cik_padded = digits.zfill(10)
+        if normalized_targets is not None and cik_padded not in normalized_targets:
+            continue
         if cik_padded in seen_ciks:
             continue
         seen_ciks.add(cik_padded)
@@ -177,7 +190,12 @@ class SecCompanyTickerLoader:
         except OSError as exc:
             logger.warning("Could not write SEC tickers cache: %s", exc)
 
-    def load(self, *, max_records: int | None = None) -> list[CompanySeedRecord]:
+    def load(
+        self,
+        *,
+        max_records: int | None = None,
+        target_ciks: set[str] | None = None,
+    ) -> list[CompanySeedRecord]:
         payload = self._read_cache()
         if payload is None:
             if not self._user_agent or "@" not in self._user_agent:
@@ -190,7 +208,9 @@ class SecCompanyTickerLoader:
             payload = data
             self._write_cache(payload)
 
-        return parse_sec_company_tickers(payload, max_records=max_records)
+        return parse_sec_company_tickers(
+            payload, max_records=max_records, target_ciks=target_ciks
+        )
 
     def close(self) -> None:
         self._http.close()

@@ -7,12 +7,16 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import SlidingWindowLimiter, extract_client_ip
 from app.db.session import get_db
+from app.ingestion.errors import ProviderConfigError, ProviderResponseError
+from app.intelligence.companies import SecCompanyTickerLoader, upsert_company_records
 from app.intelligence.pipeline import IntelligencePipeline, global_processing_lock
 from app.intelligence.sentiment import SENTIMENT_DISCLAIMER, build_sentiment_analyzer
 from app.models.company import Company
 from app.models.document import Document
 from app.models.intelligence import DocumentProcessingState, Event, SentimentResult
 from app.schemas.intelligence import (
+    CompanySeedRequest,
+    CompanySeedResponse,
     IntelligenceProcessRequest,
     IntelligenceProcessResponse,
     IntelligenceStatusResponse,
@@ -75,6 +79,59 @@ def intelligence_status(
         events_total=events_total,
         sentiment_results_total=sentiments_total,
         disclaimer=SENTIMENT_DISCLAIMER,
+    )
+
+
+@router.post(
+    "/companies/seed",
+    response_model=CompanySeedResponse,
+    summary="Seed canonical companies from SEC EDGAR company_tickers.json (bounded)",
+)
+def seed_companies(
+    payload: CompanySeedRequest,
+    request: Request,
+    settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
+) -> CompanySeedResponse:
+    """Idempotently seed authoritative SEC company identifiers (rate-limited)."""
+    if settings.rate_limit_enabled:
+        limiter = _get_process_limiter(settings.intelligence_process_rate_limit_per_minute)
+        client_ip = extract_client_ip(request, settings.trusted_proxy_count)
+        allowed, retry_after = limiter.allow(client_ip)
+        if not allowed:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Company seeding rate limit exceeded. Retry after {retry_after}s.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
+    loader = SecCompanyTickerLoader(
+        user_agent=settings.sec_edgar_user_agent,
+        cache_path=settings.sec_tickers_cache_path,
+        cache_ttl_hours=settings.sec_tickers_cache_ttl_hours,
+        timeout_seconds=settings.ingestion_timeout_seconds,
+    )
+    try:
+        target_ciks = {c.strip() for c in payload.ciks if c.strip()} or None
+        try:
+            records = loader.load(max_records=payload.max_records, target_ciks=target_ciks)
+        except ProviderConfigError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        except ProviderResponseError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+            ) from exc
+    finally:
+        loader.close()
+
+    inserted, updated, idents = upsert_company_records(db, records)
+    return CompanySeedResponse(
+        loaded=len(records),
+        companies_inserted=inserted,
+        companies_updated=updated,
+        identifiers_inserted=idents,
     )
 
 

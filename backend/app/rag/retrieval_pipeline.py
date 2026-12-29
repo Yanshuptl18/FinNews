@@ -5,6 +5,7 @@ Does NOT generate natural-language LLM answers. Cloud LLM synthesis belongs to P
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -12,6 +13,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.knowledge.bm25_index import tokenize_bm25
 from app.knowledge.embeddings.base import BaseEmbeddingProvider
 from app.knowledge.retrieval.hybrid import fuse_rrf, search_hybrid
 from app.knowledge.retrieval.schemas import RankedChunkHit, RetrievalFilters
@@ -134,6 +136,26 @@ def _enrich_candidate_contexts(
             matched_subqueries=tuple(subquery_map.get(cid, [])),
         )
     return contexts
+
+
+_YEAR_TOKEN_RE = re.compile(r"^(?:19|20)\d{2}$")
+
+
+def _compute_query_term_overlap(
+    query: str,
+    selected: list[SelectedEvidenceItem],
+) -> float | None:
+    """Measure non-year query token coverage against selected evidence titles and text."""
+    if not selected:
+        return 0.0
+    query_tokens = [t for t in dict.fromkeys(tokenize_bm25(query)) if not _YEAR_TOKEN_RE.match(t)]
+    if not query_tokens:
+        return None
+    evidence_tokens: set[str] = set()
+    for item in selected:
+        evidence_tokens.update(tokenize_bm25(f"{item.title} {item.chunk_text}"))
+    matched = sum(1 for tok in query_tokens if tok in evidence_tokens)
+    return round(matched / len(query_tokens), 4)
 
 
 def run_rag_pipeline(
@@ -341,6 +363,12 @@ def run_rag_pipeline(
         else 0.0
     )
     has_pot_contra = any(c.label == "potential_contradiction" for c in contradictions)
+    dense_scores = [item.dense_score for item in selected if item.dense_score is not None]
+    best_dense_score = max(dense_scores) if dense_scores else None
+    has_lexical_match = any(
+        item.sparse_score is not None and item.sparse_score > 0 for item in selected
+    )
+    matched_query_term_ratio = _compute_query_term_overlap(query, selected)
     sufficiency = assess_evidence_sufficiency(
         retrieval_unavailable=(retrieval_mode == "unavailable"),
         selected_count=len(selected),
@@ -352,6 +380,9 @@ def run_rag_pipeline(
         has_potential_contradictions=has_pot_contra,
         metadata_only_fraction=metadata_only_fraction,
         degraded=degraded,
+        best_dense_score=best_dense_score,
+        has_lexical_match=has_lexical_match,
+        matched_query_term_ratio=matched_query_term_ratio,
     )
 
     timings.total_ms = round((time.perf_counter() - total_start) * 1000, 2)

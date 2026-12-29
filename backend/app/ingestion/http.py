@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import random
 import threading
 import time
 from typing import Any
@@ -48,6 +49,7 @@ class ResilientHttpClient:
         max_retries: int = 3,
         requests_per_second: float = 2.0,
         backoff_base_seconds: float = 0.75,
+        max_retry_after_seconds: float = 30.0,
         headers: dict[str, str] | None = None,
         follow_redirects: bool = True,
         client: httpx.Client | None = None,
@@ -55,6 +57,7 @@ class ResilientHttpClient:
         self.provider_name = provider_name
         self.max_retries = max_retries
         self.backoff_base_seconds = backoff_base_seconds
+        self.max_retry_after_seconds = max_retry_after_seconds
         self._rate_limiter = IntervalRateLimiter(requests_per_second)
         self._owns_client = client is None
         self._client = client or httpx.Client(
@@ -96,7 +99,7 @@ class ResilientHttpClient:
                     )
                 retry_after = self._parse_retry_after(response.headers.get("retry-after"))
                 if retry_after is not None:
-                    time.sleep(min(retry_after, 30.0))
+                    time.sleep(min(retry_after, self.max_retry_after_seconds))
                 else:
                     self._sleep_backoff(attempt)
                 continue
@@ -128,7 +131,9 @@ class ResilientHttpClient:
             ) from exc
 
     def _sleep_backoff(self, attempt: int) -> None:
-        delay = min(self.backoff_base_seconds * (2**attempt), 15.0)
+        base_delay = min(self.backoff_base_seconds * (2**attempt), 15.0)
+        # Bounded jitter reduces synchronized retry bursts against public APIs.
+        delay = base_delay * random.uniform(0.75, 1.25)
         logger.debug("%s retrying in %.2fs (attempt %d)", self.provider_name, delay, attempt + 1)
         time.sleep(delay)
 

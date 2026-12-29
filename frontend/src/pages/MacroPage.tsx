@@ -188,6 +188,8 @@ export function MacroPage() {
                         Optional research question
                       </span>
                       <input
+                        id="macro-question"
+                        name="question"
                         type="text"
                         value={question}
                         onChange={(e) => setQuestion(e.target.value)}
@@ -200,6 +202,8 @@ export function MacroPage() {
                         Since
                       </span>
                       <input
+                        id="macro-since"
+                        name="since"
                         type="date"
                         value={since}
                         onChange={(e) => setSince(e.target.value)}
@@ -211,6 +215,8 @@ export function MacroPage() {
                         Until
                       </span>
                       <input
+                        id="macro-until"
+                        name="until"
                         type="date"
                         value={until}
                         onChange={(e) => setUntil(e.target.value)}

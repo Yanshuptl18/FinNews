@@ -9,6 +9,9 @@ import { fetchResearchEvents } from "../services/eventApi";
 import { formatDateOnly, humanizeToken } from "../utils/format";
 
 const EVENT_CATEGORIES = [
+  "annual_filing",
+  "quarterly_filing",
+  "current_report",
   "earnings_announcement",
   "revenue_update",
   "profit_loss_announcement",
@@ -74,6 +77,8 @@ export function EventsPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Category</span>
             <select
+              id="events-category"
+              name="eventType"
               value={eventType}
               onChange={(e) => {
                 setEventType(e.target.value);
@@ -92,6 +97,8 @@ export function EventsPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Company ID</span>
             <input
+              id="events-company-id"
+              name="companyId"
               type="number"
               min={1}
               value={companyId}
@@ -106,6 +113,8 @@ export function EventsPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Since</span>
             <input
+              id="events-since"
+              name="since"
               type="date"
               value={since}
               onChange={(e) => {
@@ -118,6 +127,8 @@ export function EventsPage() {
           <label className="block">
             <span className="mb-1 block text-[11px] font-medium text-ink-muted">Until</span>
             <input
+              id="events-until"
+              name="until"
               type="date"
               value={until}
               onChange={(e) => {

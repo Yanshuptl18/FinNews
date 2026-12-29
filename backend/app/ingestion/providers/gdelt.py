@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from typing import Any
 
 import httpx
 
 from app.ingestion.base import BaseProvider
 from app.ingestion.deduplication import compute_similarity_fingerprint
-from app.ingestion.errors import ProviderResponseError
+from app.ingestion.errors import ProviderRateLimitError, ProviderResponseError
 from app.ingestion.http import ResilientHttpClient
 from app.ingestion.normalization import (
     compute_content_hash,
@@ -110,26 +112,50 @@ def parse_gdelt_payload(
 class GdeltProvider(BaseProvider):
     """Fetches global financial news metadata from the public GDELT DOC API."""
 
+    _cooldown_lock = threading.Lock()
+    _cooldown_until: float = 0.0
+
     def __init__(
         self,
         *,
         default_queries: list[str],
         timespan: str = "24h",
-        timeout_seconds: float = 20.0,
-        max_retries: int = 3,
+        timeout_seconds: float = 12.0,
+        max_retries: int = 1,
+        cooldown_seconds: float = 120.0,
         http_client: httpx.Client | None = None,
     ) -> None:
         self._default_queries = default_queries
         self._timespan = timespan
+        self._cooldown_seconds = cooldown_seconds
         self._http = ResilientHttpClient(
             provider_name="GDELT",
-            timeout_seconds=timeout_seconds,
-            max_retries=max_retries,
-            # GDELT recommends gentle pacing on the free public DOC endpoint.
+            timeout_seconds=min(timeout_seconds, 15.0),
+            # Cap retries aggressively so a rate-limited shared IP fails fast
+            # without blocking RSS, SEC EDGAR, or World Bank ingestion.
+            max_retries=min(max_retries, 1),
             requests_per_second=0.5,
+            max_retry_after_seconds=5.0,
             headers={"User-Agent": "FinNewsResearch/0.2 (+https://github.com/finnews)"},
             client=http_client,
         )
+
+    @classmethod
+    def reset_cooldown(cls) -> None:
+        """Clear the process-level rate-limit cooldown (primarily for tests)."""
+        with cls._cooldown_lock:
+            cls._cooldown_until = 0.0
+
+    @classmethod
+    def _remaining_cooldown(cls) -> float:
+        with cls._cooldown_lock:
+            return max(0.0, cls._cooldown_until - time.monotonic())
+
+    def _activate_cooldown(self) -> None:
+        if self._cooldown_seconds <= 0:
+            return
+        with self._cooldown_lock:
+            type(self)._cooldown_until = time.monotonic() + self._cooldown_seconds
 
     @property
     def source_definition(self) -> SourceDefinition:
@@ -156,7 +182,14 @@ class GdeltProvider(BaseProvider):
             1, min(bounded_total, (bounded_total + len(queries) - 1) // len(queries))
         )
 
+        remaining = self._remaining_cooldown()
+        if remaining > 0:
+            raise ProviderRateLimitError(
+                f"GDELT temporarily paused after HTTP 429; retry in {int(remaining) + 1}s."
+            )
+
         result = FetchResult(metadata={"queries": queries, "timespan": self._timespan})
+        rate_limited = False
         for query in queries:
             params: dict[str, Any] = {
                 "query": query,
@@ -180,6 +213,14 @@ class GdeltProvider(BaseProvider):
                 result.documents.extend(docs)
                 result.records_discovered += len(docs) + failed
                 result.records_failed += failed
+            except ProviderRateLimitError as exc:
+                self._activate_cooldown()
+                rate_limited = True
+                logger.warning("GDELT rate limited on query '%s': %s", query, exc)
+                result.warnings.append(f"GDELT query '{query}' rate limited: {exc}")
+                result.records_failed += 1
+                # Stop firing additional queries in this batch to respect rate limits.
+                break
             except Exception as exc:
                 logger.warning("GDELT query '%s' failed: %s", query, exc)
                 result.warnings.append(f"GDELT query '{query}' failed: {exc}")
@@ -188,6 +229,8 @@ class GdeltProvider(BaseProvider):
         if result.documents:
             result.documents = result.documents[:bounded_total]
         elif result.warnings and result.records_discovered == 0:
+            if rate_limited:
+                raise ProviderRateLimitError("; ".join(result.warnings))
             raise ProviderResponseError("; ".join(result.warnings))
 
         return result

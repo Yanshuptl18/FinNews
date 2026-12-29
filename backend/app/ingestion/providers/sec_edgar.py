@@ -94,7 +94,11 @@ def parse_sec_submissions(
             else None
         )
         title = f"{company_name} — Form {form_type} ({filing_date_str})"
-        snippet = description or f"Official SEC Form {form_type} filed by {company_name}."
+        bare_labels = {form_type, f"FORM {form_type}", f"{form_type}/A"}
+        if description and description.upper() not in bare_labels and len(description) >= 25:
+            snippet = description
+        else:
+            snippet = f"Official SEC Form {form_type} filed by {company_name.rstrip('.')}."
 
         canonical_url = normalize_url(filing_url)
         published_at = parse_to_utc(filing_date_str)

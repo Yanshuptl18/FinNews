@@ -83,7 +83,7 @@ def parse_world_bank_payload(
             row.get("countryiso3code") or country_info.get("id") or ""
         ).strip().upper()
         obs_date = parse_world_bank_date(str(row.get("date") or ""))
-        if not code or obs_date is None:
+        if not code or not country_code or obs_date is None:
             failed += 1
             continue
 
@@ -175,55 +175,75 @@ class WorldBankProvider(BaseProvider):
         if not indicators or not self._countries:
             return FetchResult(warnings=["World Bank indicators or countries not configured."])
 
-        country_param = ";".join(self._countries)
-        per_page = max(10, min(request.max_records, 100))
-        result = FetchResult(metadata={"indicators": indicators, "countries": self._countries})
+        # Query per (indicator, country) using World Bank's native `mrv` (most recent values)
+        # parameter. Multi-country semicolon queries are sorted alphabetically (DEU first),
+        # so paginating a single combined request starved all non-DEU countries.
+        mrv = max(5, min(request.max_records, 30))
+        per_page = max(10, min(mrv, 100))
+        result = FetchResult(
+            metadata={"indicators": indicators, "countries": self._countries, "mrv": mrv}
+        )
         succeeded = 0
 
         for indicator in indicators:
-            url = WORLD_BANK_INDICATOR_URL.format(country=country_param, indicator=indicator)
             merged: dict[tuple[str, str], NormalizedEconomicSeries] = {}
-            try:
-                page = 1
-                while page <= self._max_pages:
-                    params: dict[str, Any] = {
-                        "format": "json",
-                        "per_page": per_page,
-                        "page": page,
-                    }
-                    payload = self._http.get_json(url, params=params)
-                    series_batch, total_pages, failed = parse_world_bank_payload(
-                        payload, fallback_indicator=indicator
+            indicator_succeeded = 0
+            for country in self._countries:
+                country_code = country.strip().upper()
+                if not country_code:
+                    continue
+                url = WORLD_BANK_INDICATOR_URL.format(country=country_code, indicator=indicator)
+                try:
+                    page = 1
+                    while page <= self._max_pages:
+                        params: dict[str, Any] = {
+                            "format": "json",
+                            "mrv": mrv,
+                            "per_page": per_page,
+                            "page": page,
+                        }
+                        payload = self._http.get_json(url, params=params)
+                        series_batch, total_pages, failed = parse_world_bank_payload(
+                            payload, fallback_indicator=indicator
+                        )
+                        result.records_failed += failed
+                        for series in series_batch:
+                            key = (series.series_code, series.country_code)
+                            if key in merged:
+                                existing = merged[key]
+                                merged[key] = NormalizedEconomicSeries(
+                                    series_code=existing.series_code,
+                                    name=existing.name,
+                                    country_code=existing.country_code,
+                                    description=existing.description,
+                                    unit=existing.unit or series.unit,
+                                    frequency=existing.frequency,
+                                    metadata=existing.metadata,
+                                    observations=existing.observations + series.observations,
+                                )
+                            else:
+                                merged[key] = series
+                            result.records_discovered += len(series.observations)
+
+                        if page >= total_pages:
+                            break
+                        page += 1
+                    indicator_succeeded += 1
+                except Exception as exc:
+                    logger.warning(
+                        "World Bank indicator '%s' country '%s' failed: %s",
+                        indicator,
+                        country_code,
+                        exc,
                     )
-                    result.records_failed += failed
-                    for series in series_batch:
-                        key = (series.series_code, series.country_code)
-                        if key in merged:
-                            existing = merged[key]
-                            merged[key] = NormalizedEconomicSeries(
-                                series_code=existing.series_code,
-                                name=existing.name,
-                                country_code=existing.country_code,
-                                description=existing.description,
-                                unit=existing.unit or series.unit,
-                                frequency=existing.frequency,
-                                metadata=existing.metadata,
-                                observations=existing.observations + series.observations,
-                            )
-                        else:
-                            merged[key] = series
-                        result.records_discovered += len(series.observations)
+                    result.warnings.append(
+                        f"World Bank indicator '{indicator}' country '{country_code}' failed: {exc}"
+                    )
+                    result.records_failed += 1
 
-                    if page >= total_pages:
-                        break
-                    page += 1
-
-                result.economic_series.extend(merged.values())
+            result.economic_series.extend(merged.values())
+            if indicator_succeeded > 0:
                 succeeded += 1
-            except Exception as exc:
-                logger.warning("World Bank indicator '%s' failed: %s", indicator, exc)
-                result.warnings.append(f"World Bank indicator '{indicator}' failed: {exc}")
-                result.records_failed += 1
 
         if succeeded == 0 and result.warnings:
             raise ProviderResponseError("; ".join(result.warnings))

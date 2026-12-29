@@ -25,9 +25,23 @@ EVENT_RULES: tuple[EventRule, ...] = (
             r"\bquarterly (?:earnings|results)\b",
             r"\bq[1-4]\s+(?:earnings|results|profit)\b",
             r"\bearnings (?:report|release|beat|miss|call|announcement)\b",
-            r"\bform\s+10-[kq]\b",
         ),
         base_importance=0.80,
+    ),
+    EventRule(
+        event_type="annual_filing",
+        patterns=(r"\bform\s+10-k(?:/a)?\b",),
+        base_importance=0.78,
+    ),
+    EventRule(
+        event_type="quarterly_filing",
+        patterns=(r"\bform\s+10-q(?:/a)?\b",),
+        base_importance=0.76,
+    ),
+    EventRule(
+        event_type="current_report",
+        patterns=(r"\bform\s+8-k(?:/a)?\b",),
+        base_importance=0.72,
     ),
     EventRule(
         event_type="revenue_update",
@@ -367,11 +381,21 @@ def detect_events(
             importance += 0.05
         importance = round(min(1.0, importance), 4)
 
+        clean_body = " ".join(body.split()).strip()
+        clean_title = " ".join(title.split()).strip()
+        # Avoid degenerate or bare form-code descriptions like "10-K" / "10-K 10-K".
+        use_body = bool(
+            clean_body
+            and len(clean_body) >= 25
+            and clean_body.lower() not in {"10-k", "10-q", "8-k", "10-k/a", "10-q/a", "8-k/a"}
+        )
+        description = clean_body[:300] if use_body else clean_title[:300]
+
         detected.append(
             DetectedEvent(
                 event_type=rule.event_type,
-                title=title.strip()[:400],
-                description=(body.strip()[:300] if body.strip() else title.strip()[:300]),
+                title=clean_title[:400],
+                description=description,
                 event_date=event_date,
                 confidence=confidence,
                 importance_score=importance,
