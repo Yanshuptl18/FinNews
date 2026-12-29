@@ -15,7 +15,7 @@
 | `2` | `52546877376` (`bench-gha-52546877376`) | `smoke10` | `partially_completed` *(workflow `success`)* | All 6 models executed live on GH Actions; cached **4.78 GB** HF model weights (`hf-sentiment-models-v1`); `gemini-3.5-flash-lite` got `9/9` (`1` transient failure). Exposed unbalanced `full_rows[:n]` bug (fixed in `174102a`!). |
 | `3` | `52547859563` (`bench-gha-52547859563`) | **`pilot30` (balanced `10/10/10`)** | **`completed`** *(workflow `success`)* | **First head-to-head balanced cloud comparison including `gemini-3.5-flash-lite` (`30/30` success, `0` quota errors, `7,649` tokens, `₹0`)!** |
 | `4` | `52549446719` (`bench-gha-52549446719`) | **`finnews17` (real official corpus)** | **`completed`** *(workflow `success`)* | **`17/17` (`0` failed, `5,486` tokens, `₹0`) — caught BOTH `fn-2` (SEC `$68M` fraud) AND `fn-12` (SEBI Market Manipulation Defaulter Recovery Cert.) as `negative`, and all `15/15` routine filings/central-bank releases as `neutral`!** |
-| `5` | `52549477115` (`bench-gha-52549477115`) | `smoke10` (`3.8-flash`, `4-hydrogen`) | `cancelled` | `gemini-3.8-flash` failed/timed out `0/3` (`0` quota errors; likely thinking-token truncation/latency at `maxOutputTokens=256`, `30 s` timeout). Cancelled to conserve Actions minutes. |
+| `5` | `52549477115` (`bench-gha-52549477115`) | `smoke10` (`3.8-flash`, `4-hydrogen`) | `stale_recovered` | Cancelled in Phase 18; auto-recovered in Phase 19 (`cb4a176`). Replaced by Phase 19 Stage A (`52554653386`) and full cloud benchmark Run `7` (`52557693438`, `docs/PHASE_19_FULL_CLOUD_SENTIMENT_BENCHMARK.md`). |
 
 ---
 
