@@ -17,9 +17,10 @@
 | **Stage 2:** Dedicated GH Actions worker (`sentiment-benchmark.yml`) | **Created & Pushed** | Manual `workflow_dispatch` only, HF weight cache, `timeout-minutes: 60`, `contents: read` |
 | **Stage 3:** `/benchmark` frontend dashboard | **Complete & Live** | `typecheck 0`, `lint 0`, `vitest 9/9`, `build 0` (`BenchmarkPage` lazy chunk `23.67 kB`); live Chrome verified `0` errors / `0` failed requests |
 | **Baseline Import:** Real Phase 16 data in Neon | **Complete & Live** | `phase16-baseline-tfns450` imported (`run_id=1`, `6` models, `9` metrics, `160` errors) |
-| **Stage 4:** Cloud `smoke10` on GH Actions | **Pending user setup** | Requires Render secrets (`BENCHMARK_TRIGGER_SECRET`, `GITHUB_DISPATCH_TOKEN`) or GitHub Actions UI dispatch *(local `gh` plugin needs re-auth)* |
-| **Stage 5:** Cloud `pilot30` on GH Actions | **Pending Stage 4** | Ready in `sentiment-benchmark.yml` |
-| **Stage 6:** Cloud `full450` on GH Actions | **Pending Stage 5** | Requires explicit quota confirmation checkbox for Gemini `full450` |
+| **Stage 4:** Cloud `smoke10` on GH Actions | **Complete (`success`)** | Run `52546877376`: all 6 models ran in cloud, cached `4.78 GB` HF weights (`hf-sentiment-models-v1`), `gemini-3.5-flash-lite` `9/9` (`1` transient fail) |
+| **Stage 5:** Cloud `pilot30` on GH Actions | **Complete (`success`)** | Run `52547859563` (balanced `10/10/10`, post `174102a`): **`gemini-3.5-flash-lite` `0.8982`**, `prosus_finbert` `0.7338`, `finbert_tone` `0.6904`, `lexicon` `0.5463`, `cardiff` `0.3620`, `siebert` `1.000` (binary `n=20`) |
+| **Real Corpus:** Cloud `finnews17` on GH Actions | **Complete (`success`)** | Run `52549446719`: `gemini-3.5-flash-lite` **`17/17`** (`0` errors, caught `fn-2` SEC fraud & `fn-12` SEBI defaulter recovery cert. as `negative`, `15/15` routine as `neutral`) |
+| **Stage 6:** Cloud `full450` on GH Actions | **Ready (next PT quota reset)** | `57` Gemini requests used today (~`443/500` RPD left — run after midnight PT reset for one clean pass) |
 | **Stage 7:** Live website verification | **Complete (read-only)** | Real Chrome verified desktop `1280×800` & mobile `390×844` on `/benchmark` |
 
 ---
