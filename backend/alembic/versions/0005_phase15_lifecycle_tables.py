@@ -8,8 +8,9 @@ Create Date: 2026-12-29
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision: str = "0005_phase15_lifecycle_tables"
 down_revision: str | None = "0004_create_research_reports"

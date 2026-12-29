@@ -1,6 +1,6 @@
 # FinNews API Documentation
 
-> **Status:** Base URL prefix `/api/v1`. Phases 1–7 endpoints below are **implemented** (`51` total OpenAPI paths). FinNews has **no automatic paid billing fallback** and **no local LLM inference**.
+> **Status:** Base URL prefix `/api/v1`. Phases 1–15 endpoints below are **implemented** (`57` total OpenAPI paths / `57` operations). FinNews has **no automatic paid billing fallback** and **no local LLM inference**.
 
 All endpoints are **public** (no authentication, no login, no API key required by browser users). Abuse protection uses IP-based rate limiting returning HTTP `429 Too Many Requests` with a `Retry-After` header.
 
