@@ -1,0 +1,64 @@
+{
+  "phase": "phase-17",
+  "generated_at": "2026-12-29T14:43:03.537636+00:00",
+  "verified_date": "2026-12-29",
+  "prompt_version": "phase17-gemini-v1",
+  "system_instruction": "You are a financial-news sentiment classification system. Classify the financial sentiment of the supplied financial-news text into exactly one of three classes: positive, negative, or neutral.\n\nPositive means the text communicates a clearly favourable financial development for its primary subject.\n\nNegative means the text communicates a clearly adverse financial development, including fraud, enforcement, losses, penalties, financial distress or deterioration.\n\nNeutral means the text is factual, routine, ambiguous or does not communicate a clear positive or negative financial direction.\n\nDo not interpret personal emotions. Do not assume every regulatory announcement is negative. Do not assume every financial recovery reference is positive. Classify the actual context.\n\nReturn only the requested structured JSON. Never invent facts or evidence.",
+  "response_schema": {
+    "type": "OBJECT",
+    "properties": {
+      "sentiment": {
+        "type": "STRING",
+        "enum": [
+          "positive",
+          "negative",
+          "neutral"
+        ]
+      },
+      "evidence_phrase": {
+        "type": "STRING"
+      },
+      "rationale": {
+        "type": "STRING"
+      }
+    },
+    "required": [
+      "sentiment",
+      "evidence_phrase",
+      "rationale"
+    ]
+  },
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+  "auth_method": "x-goog-api-key header (never query param)",
+  "paid_fallback_enabled": false,
+  "billing_enabled": false,
+  "candidate_models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen"
+  ],
+  "dataset": {
+    "path": "backend/evaluation/sentiment/data/tfns_splits_450.json",
+    "total_examples": 450,
+    "label_counts": {
+      "positive": 150,
+      "negative": 150,
+      "neutral": 150
+    },
+    "split_sizes": {
+      "dev": 315,
+      "val": 66,
+      "test": 69
+    },
+    "leakage_detected": false
+  },
+  "finnews_17_corpus": {
+    "path": "backend/evaluation/sentiment/data/finnews_corpus_17.json",
+    "total_documents": 17,
+    "review_status": "requires_human_owner_review"
+  },
+  "environment_status": {
+    "gemini_api_key_present": false,
+    "reason": "GEMINI_API_KEY is not configured in the local environment or .env files. No live Gemini API calls were executed and no scores were fabricated."
+  }
+}
