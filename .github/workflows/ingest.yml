@@ -1,25 +1,51 @@
 name: FinNews Scheduled Ingestion
 
 on:
-  # Uncomment the schedule block once DATABASE_URL and optional secrets are configured
-  # in GitHub Repository Settings -> Secrets and variables -> Actions.
+  # Keep cron disabled until DATABASE_URL and SEC_EDGAR_USER_AGENT secrets are configured
+  # in GitHub Repository Settings -> Secrets and variables -> Actions AND a manual
+  # workflow_dispatch verification run succeeds.
+  #
+  # Recommended conservative UTC schedule (uncomment only after manual verification):
   # schedule:
-  #   - cron: "*/30 * * * *"
+  #   # Daily 06:00 UTC: incremental RSS, SEC EDGAR, and GDELT discovery
+  #   - cron: "0 6 * * *"
+  #   # Weekly Monday 06:30 UTC: World Bank macro indicator refresh
+  #   - cron: "30 6 * * 1"
   workflow_dispatch:
     inputs:
       source:
-        description: "Provider to run (all, gdelt, rss, sec_edgar, world_bank, fred)"
+        description: "Provider(s): all or comma-separated (rss,sec_edgar,gdelt,world_bank,fred)"
         required: true
-        default: "all"
+        default: "rss,sec_edgar,gdelt"
       max_records:
-        description: "Maximum records per provider (1-250)"
+        description: "Maximum records per provider (1-50)"
         required: true
-        default: "25"
+        default: "10"
       dry_run:
-        description: "Run without writing to PostgreSQL"
+        description: "Fetch and deduplicate without writing to PostgreSQL"
         type: boolean
         required: false
         default: true
+      run_processing:
+        description: "Run incremental Phase 3 intelligence processing"
+        type: boolean
+        required: false
+        default: true
+      run_indexing:
+        description: "Run incremental Phase 4 chunking and BM25 indexing"
+        type: boolean
+        required: false
+        default: true
+      embed:
+        description: "Generate Gemini embeddings when GEMINI_API_KEY secret is set"
+        type: boolean
+        required: false
+        default: false
+      seed_sec_ciks:
+        description: "Idempotently seed configured SEC EDGAR default CIKs"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: finnews-ingestion
@@ -30,13 +56,14 @@ permissions:
 
 jobs:
   ingest:
-    name: Run ingestion CLI
+    name: Run incremental FinNews pipeline
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       APP_ENV: production
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       SEC_EDGAR_USER_AGENT: ${{ secrets.SEC_EDGAR_USER_AGENT }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
 
     steps:
@@ -53,19 +80,35 @@ jobs:
       - name: Install backend dependencies
         run: pip install -r backend/requirements.txt
 
-      - name: Verify database URL is configured for non-dry-run execution
+      - name: Verify required secrets for persisted execution
         if: ${{ inputs.dry_run != true }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
-            echo "DATABASE_URL secret is not configured. Run with dry_run=true or add the secret."
+            echo "ERROR: DATABASE_URL secret is missing. Configure it in Repository Settings -> Secrets and variables -> Actions."
             exit 1
           fi
+          if [ -z "$SEC_EDGAR_USER_AGENT" ]; then
+            echo "WARNING: SEC_EDGAR_USER_AGENT secret is missing; SEC EDGAR will report unconfigured."
+          fi
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "WARNING: GEMINI_API_KEY secret is missing; embeddings will be skipped safely."
+          fi
 
-      - name: Execute bounded ingestion runner
+      - name: Execute bounded incremental pipeline
         working-directory: backend
         env:
-          INPUT_SOURCE: ${{ inputs.source }}
-          INPUT_MAX_RECORDS: ${{ inputs.max_records }}
+          INPUT_SOURCE: ${{ inputs.source || (github.event.schedule == '30 6 * * 1' && 'world_bank' || 'rss,sec_edgar,gdelt') }}
+          INPUT_MAX_RECORDS: ${{ inputs.max_records || '10' }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_RUN_PROCESSING: ${{ inputs.run_processing }}
+          INPUT_RUN_INDEXING: ${{ inputs.run_indexing }}
+          INPUT_EMBED: ${{ inputs.embed }}
+          INPUT_SEED_SEC_CIKS: ${{ inputs.seed_sec_ciks }}
         run: |
-          python -m app.jobs.ingest --source "$INPUT_SOURCE" --max-records "$INPUT_MAX_RECORDS" --json $(if [ "$INPUT_DRY_RUN" = "true" ]; then echo "--dry-run"; fi)
+          ARGS=(--source "$INPUT_SOURCE" --max-records "$INPUT_MAX_RECORDS" --json)
+          if [ "$INPUT_DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
+          if [ "$INPUT_RUN_PROCESSING" = "false" ]; then ARGS+=(--skip-processing); fi
+          if [ "$INPUT_RUN_INDEXING" = "false" ]; then ARGS+=(--skip-indexing); fi
+          if [ "$INPUT_EMBED" = "true" ]; then ARGS+=(--embed); fi
+          if [ "$INPUT_SEED_SEC_CIKS" = "true" ]; then ARGS+=(--seed-sec-ciks); fi
+          python -m app.jobs.run_pipeline "${ARGS[@]}"
