@@ -199,6 +199,35 @@ export async function triggerBenchmarkRun(
   return data;
 }
 
+export interface BenchmarkPredictionItem {
+  model_key: string;
+  sample_id: string;
+  true_label: string | null;
+  predicted_label: string | null;
+  is_correct: boolean | null;
+  latency_ms: number | null;
+  probabilities: Record<string, number> | null;
+  evidence_phrase: string | null;
+  rationale: string | null;
+  status: string;
+  error_category: string | null;
+}
+
+export async function fetchBenchmarkPredictions(
+  runId: string | number,
+  modelKey?: string,
+  limit = 200,
+  signal?: AbortSignal
+): Promise<{ total: number; items: BenchmarkPredictionItem[] }> {
+  const params: Record<string, string | number> = { limit };
+  if (modelKey) params.model_key = modelKey;
+  const { data } = await apiClient.get<{ total: number; items: BenchmarkPredictionItem[] }>(
+    `/api/v1/benchmark/runs/${encodeURIComponent(String(runId))}/predictions`,
+    { params, signal }
+  );
+  return data;
+}
+
 export function getBenchmarkExportUrl(runId: string | number, format: "json" | "csv"): string {
   const base = (import.meta.env.VITE_API_BASE_URL?.trim() || "").replace(/\/+$/, "");
   return `${base}/api/v1/benchmark/runs/${encodeURIComponent(String(runId))}/export?format=${format}`;

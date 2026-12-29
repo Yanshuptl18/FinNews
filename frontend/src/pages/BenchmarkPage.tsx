@@ -29,6 +29,7 @@ import { parseApiError } from "../services/apiClient";
 import {
   fetchBenchmarkErrors,
   fetchBenchmarkOverview,
+  fetchBenchmarkPredictions,
   fetchBenchmarkRunDetail,
   fetchBenchmarkRuns,
   getBenchmarkExportUrl,
@@ -45,13 +46,25 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   running: "info",
   queued: "info",
   partially_completed: "warning",
+  partial: "warning",
   blocked_no_api_key: "warning",
+  blocked_unavailable: "warning",
   quota_exhausted: "warning",
+  daily_quota_exhausted: "warning",
+  cancelled: "neutral",
   failed: "danger",
   permission_denied: "danger",
   billing_required: "danger",
+  invalid_request: "danger",
+  truncated_output: "warning",
   pending: "neutral",
   stale_recovered: "warning",
+};
+
+const GEMINI_TIER_NOTES: Record<string, string> = {
+  "gemini-3.5-flash-lite": "Verified free tier (high RPD, $0 text)",
+  "gemini-3.8-flash": "Free tier (~20 RPD / 5 RPM, thinking LOW)",
+  "gemini-4-hydrogen": "Free tier (~20 RPD / 5 RPM, thinking LOW)",
 };
 
 function fmt(val: number | null | undefined, digits = 4): string {
@@ -121,6 +134,53 @@ export function BenchmarkPage() {
     retry: 0,
   });
 
+  // Fetch separate latest full450, pilot30, and finnews17 runs so pilot & full never mix.
+  const allRuns = useMemo(() => runsQuery.data?.items ?? [], [runsQuery.data]);
+  const latestFull450Run = useMemo(
+    () =>
+      allRuns.find(
+        (r) =>
+          r.stage === "full450" &&
+          (r.status === "completed" || r.status === "partially_completed") &&
+          r.execution_backend === "github_actions_worker"
+      ) ??
+      allRuns.find((r) => r.stage === "full450" && r.status === "completed") ??
+      null,
+    [allRuns]
+  );
+  const latestPilot30Run = useMemo(
+    () =>
+      allRuns.find((r) => r.stage === "pilot30" && r.status === "completed") ?? null,
+    [allRuns]
+  );
+  const latestFinnews17Run = useMemo(
+    () =>
+      allRuns.find((r) => r.stage === "finnews17" && r.status === "completed") ?? null,
+    [allRuns]
+  );
+
+  const fullDetailQuery = useQuery({
+    queryKey: ["benchmark", "run", latestFull450Run?.id],
+    queryFn: ({ signal }) => fetchBenchmarkRunDetail(latestFull450Run!.id, signal),
+    enabled: latestFull450Run !== null,
+    retry: 0,
+  });
+
+  const pilotDetailQuery = useQuery({
+    queryKey: ["benchmark", "run", latestPilot30Run?.id],
+    queryFn: ({ signal }) => fetchBenchmarkRunDetail(latestPilot30Run!.id, signal),
+    enabled: latestPilot30Run !== null,
+    retry: 0,
+  });
+
+  const finnews17PredsQuery = useQuery({
+    queryKey: ["benchmark", "preds", latestFinnews17Run?.id],
+    queryFn: ({ signal }) =>
+      fetchBenchmarkPredictions(latestFinnews17Run!.id, undefined, 200, signal),
+    enabled: latestFinnews17Run !== null,
+    retry: 0,
+  });
+
   const triggerMutation = useMutation({
     mutationFn: () =>
       triggerBenchmarkRun(
@@ -167,9 +227,108 @@ export function BenchmarkPage() {
   }, [detail, sortKey]);
 
   const threeClassMetrics = useMemo(
-    () => primaryMetrics.filter((m) => m.split_name !== "binary_300" && m.split_name !== "binary_subset"),
+    () =>
+      primaryMetrics.filter(
+        (m) => m.split_name !== "binary_300" && m.split_name !== "binary_subset"
+      ),
     [primaryMetrics]
   );
+
+  const test69Metrics = useMemo(
+    () => (detail?.metrics ?? []).filter((m) => m.split_name === "test_69"),
+    [detail]
+  );
+
+  // Separate leaderboards: pilot30 vs full450 + recommendations from 3-class full450 only.
+  const full3Class = useMemo(
+    () =>
+      (fullDetailQuery.data?.metrics ?? [])
+        .filter((m) => m.split_name === "full450" || m.split_name === "full_450")
+        .sort((a, b) => b.macro_f1 - a.macro_f1),
+    [fullDetailQuery.data]
+  );
+  const pilot3Class = useMemo(
+    () =>
+      (pilotDetailQuery.data?.metrics ?? [])
+        .filter((m) => m.split_name === "pilot30")
+        .sort((a, b) => b.macro_f1 - a.macro_f1),
+    [pilotDetailQuery.data]
+  );
+
+  const recommendations = useMemo(() => {
+    if (full3Class.length === 0) return null;
+    const modelMeta = new Map(
+      (fullDetailQuery.data?.models ?? []).map((m) => [m.model_key, m])
+    );
+    const labelOf = (k: string) => modelMeta.get(k)?.display_name ?? k;
+    const bestMacro = [...full3Class].sort((a, b) => b.macro_f1 - a.macro_f1)[0];
+    const bestPos = [...full3Class].sort((a, b) => (b.pos_f1 ?? -1) - (a.pos_f1 ?? -1))[0];
+    const bestNeg = [...full3Class].sort((a, b) => (b.neg_f1 ?? -1) - (a.neg_f1 ?? -1))[0];
+    const bestNeu = [...full3Class].sort((a, b) => (b.neu_f1 ?? -1) - (a.neu_f1 ?? -1))[0];
+    const fastest = [...full3Class].sort(
+      (a, b) => (a.median_latency_ms ?? 1e9) - (b.median_latency_ms ?? 1e9)
+    )[0];
+    const localWithRam = full3Class
+      .map((m) => ({ m, ram: modelMeta.get(m.model_key)?.peak_ram_mb }))
+      .filter((x) => x.ram !== null && x.ram !== undefined)
+      .sort((a, b) => (a.ram as number) - (b.ram as number));
+    const lowestMem = localWithRam[0] ?? null;
+    const hasCloudGemini = full3Class.some((m) => m.model_key.startsWith("gemini-"));
+    return {
+      bestThreeClass: `${labelOf(bestMacro.model_key)} (${bestMacro.macro_f1.toFixed(4)})`,
+      bestPos: `${labelOf(bestPos.model_key)} (${fmt(bestPos.pos_f1, 4)})`,
+      bestNeg: `${labelOf(bestNeg.model_key)} (${fmt(bestNeg.neg_f1, 4)})`,
+      bestNeu: `${labelOf(bestNeu.model_key)} (${fmt(bestNeu.neu_f1, 4)})`,
+      fastest: `${labelOf(fastest.model_key)} (${fmt(fastest.median_latency_ms, 2)} ms)`,
+      lowestMem: lowestMem
+        ? `${labelOf(lowestMem.m.model_key)} (${(lowestMem.ram as number).toFixed(0)} MB)`
+        : "Cloud API (0 MB Render RAM)",
+      bestOverall: hasCloudGemini
+        ? "See Phase 19 recommendation (Macro F1 vs free-tier RPD quota & Render 512 MB)"
+        : "Lexicon-v1 (current ₹0 Render-safe baseline pending Gemini full450)",
+    };
+  }, [full3Class, fullDetailQuery.data]);
+
+  const geminiComparisonRows = useMemo(() => {
+    const geminiKeys = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"];
+    return geminiKeys.map((gk) => {
+      // Prefer active run if it includes gk; else search newest run containing gk.
+      const inFull = fullDetailQuery.data?.models.find((m) => m.model_key === gk);
+      const inFullMetric = fullDetailQuery.data?.metrics.find(
+        (m) => m.model_key === gk && (m.split_name === "full450" || m.split_name === "full_450")
+      );
+      const inPilot = pilotDetailQuery.data?.models.find((m) => m.model_key === gk);
+      const inPilotMetric = pilotDetailQuery.data?.metrics.find(
+        (m) => m.model_key === gk && m.split_name === "pilot30"
+      );
+      const inActive = detail?.models.find((m) => m.model_key === gk);
+      const inActiveMetric = detail?.metrics.find(
+        (m) => m.model_key === gk && m.split_name !== "test_69"
+      );
+      const m = inFull ?? inActive ?? inPilot ?? null;
+      const mt = inFullMetric ?? inActiveMetric ?? inPilotMetric ?? null;
+      return {
+        model_key: gk,
+        tier_note: GEMINI_TIER_NOTES[gk] ?? "Verify in AI Studio",
+        stage_label: inFull ? "full450" : inActive ? detail?.run.stage ?? "run" : inPilot ? "pilot30" : "pending",
+        status: m?.status ?? "pending",
+        n_completed: m?.samples_completed ?? 0,
+        n_total: m?.samples_total ?? 450,
+        accuracy: mt?.accuracy ?? null,
+        macro_f1: mt?.macro_f1 ?? null,
+        ci_low: mt?.macro_f1_ci_low ?? null,
+        ci_high: mt?.macro_f1_ci_high ?? null,
+        pos_f1: mt?.pos_f1 ?? null,
+        neg_f1: mt?.neg_f1 ?? null,
+        neu_f1: mt?.neu_f1 ?? null,
+        med_ms: mt?.median_latency_ms ?? null,
+        p95_ms: mt?.p95_latency_ms ?? null,
+        tokens: m?.total_tokens ?? 0,
+        quota_errors: m?.api_quota_errors ?? 0,
+        error_message: m?.error_message ?? null,
+      };
+    });
+  }, [detail, fullDetailQuery.data, pilotDetailQuery.data]);
 
   const chartData = useMemo(
     () =>
@@ -292,7 +451,7 @@ export function BenchmarkPage() {
             <input
               id="bench-secret"
               type="password"
-              autoComplete="off"
+              autoComplete="new-password"
               value={triggerSecret}
               onChange={(e) => setTriggerSecret(e.target.value)}
               placeholder="Enter BENCHMARK_TRIGGER_SECRET"
@@ -431,6 +590,276 @@ export function BenchmarkPage() {
           description="Import Phase 16 results or trigger a cloud GitHub Actions benchmark run."
         />
       )}
+
+      {/* Gemini Free-Tier Model Comparison */}
+      <Card>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-ink-primary">
+            Gemini Free-Tier Model Comparison (Cloud API)
+          </h3>
+          <Badge tone="info">₹0 free tier · no paid fallback</Badge>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-border-subtle text-[10px] uppercase tracking-wider text-ink-muted">
+                <th className="py-2 pr-3">Model ID</th>
+                <th className="py-2 pr-3">Free-Tier Status</th>
+                <th className="py-2 pr-3">Stage</th>
+                <th className="py-2 pr-3 text-right">Samples</th>
+                <th className="py-2 pr-3 text-right">Acc</th>
+                <th className="py-2 pr-3 text-right">Macro F1 (95% CI)</th>
+                <th className="py-2 pr-3 text-right">Pos / Neg / Neu</th>
+                <th className="py-2 pr-3 text-right">Med / p95 ms</th>
+                <th className="py-2 pr-3 text-right">Tokens</th>
+                <th className="py-2 pr-3 text-right">429s</th>
+                <th className="py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle">
+              {geminiComparisonRows.map((g) => (
+                <tr key={g.model_key}>
+                  <td className="py-2 pr-3 font-mono font-medium text-ink-primary">
+                    {g.model_key}
+                  </td>
+                  <td className="py-2 pr-3 text-[11px] text-ink-muted">{g.tier_note}</td>
+                  <td className="py-2 pr-3 font-mono text-[11px]">{g.stage_label}</td>
+                  <td className="py-2 pr-3 text-right font-mono">
+                    {g.n_completed}/{g.n_total}
+                  </td>
+                  <td className="py-2 pr-3 text-right font-mono">{fmt(g.accuracy)}</td>
+                  <td className="py-2 pr-3 text-right font-mono font-semibold text-accent-strong">
+                    {fmt(g.macro_f1)}
+                    {g.ci_low !== null && g.ci_high !== null
+                      ? ` (${g.ci_low.toFixed(2)}–${g.ci_high.toFixed(2)})`
+                      : ""}
+                  </td>
+                  <td className="py-2 pr-3 text-right font-mono">
+                    {fmt(g.pos_f1, 2)} / {fmt(g.neg_f1, 2)} / {fmt(g.neu_f1, 2)}
+                  </td>
+                  <td className="py-2 pr-3 text-right font-mono">
+                    {fmt(g.med_ms, 1)} / {fmt(g.p95_ms, 1)}
+                  </td>
+                  <td className="py-2 pr-3 text-right font-mono">
+                    {g.tokens ? g.tokens.toLocaleString() : "N/A"}
+                  </td>
+                  <td className="py-2 pr-3 text-right font-mono">{g.quota_errors}</td>
+                  <td className="py-2">
+                    <Badge tone={STATUS_TONE[g.status] ?? "neutral"}>
+                      {humanizeToken(g.status)}
+                    </Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Pilot vs Full Benchmark (Separated — Never Mixed) */}
+      {(full3Class.length > 0 || pilot3Class.length > 0) ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Card>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-ink-primary">
+                Full Benchmark Leaderboard (n=450)
+              </h3>
+              <Badge tone="success">
+                {latestFull450Run ? latestFull450Run.run_uid : "none"}
+              </Badge>
+            </div>
+            {full3Class.length === 0 ? (
+              <p className="text-xs text-ink-muted">No completed 3-class full450 metrics yet.</p>
+            ) : (
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border-subtle text-[10px] uppercase text-ink-muted">
+                    <th className="py-1.5 pr-2">Model (3-class)</th>
+                    <th className="py-1.5 pr-2 text-right">Macro F1</th>
+                    <th className="py-1.5 pr-2 text-right">Acc</th>
+                    <th className="py-1.5 text-right">MCC</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle">
+                  {full3Class.map((m) => (
+                    <tr key={`full-${m.model_key}`}>
+                      <td className="py-1.5 pr-2 font-medium text-ink-primary">{m.model_key}</td>
+                      <td className="py-1.5 pr-2 text-right font-mono font-semibold text-accent-strong">
+                        {fmt(m.macro_f1)}
+                      </td>
+                      <td className="py-1.5 pr-2 text-right font-mono">{fmt(m.accuracy)}</td>
+                      <td className="py-1.5 text-right font-mono">{fmt(m.mcc)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Card>
+
+          <Card>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-ink-primary">
+                Pilot Benchmark (n=30, Preliminary Only)
+              </h3>
+              <Badge tone="warning">
+                {latestPilot30Run ? latestPilot30Run.run_uid : "none"}
+              </Badge>
+            </div>
+            {pilot3Class.length === 0 ? (
+              <p className="text-xs text-ink-muted">No completed pilot30 metrics yet.</p>
+            ) : (
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border-subtle text-[10px] uppercase text-ink-muted">
+                    <th className="py-1.5 pr-2">Model (3-class)</th>
+                    <th className="py-1.5 pr-2 text-right">Macro F1</th>
+                    <th className="py-1.5 pr-2 text-right">Acc</th>
+                    <th className="py-1.5 text-right">MCC</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle">
+                  {pilot3Class.map((m) => (
+                    <tr key={`pilot-${m.model_key}`}>
+                      <td className="py-1.5 pr-2 font-medium text-ink-primary">{m.model_key}</td>
+                      <td className="py-1.5 pr-2 text-right font-mono">{fmt(m.macro_f1)}</td>
+                      <td className="py-1.5 pr-2 text-right font-mono">{fmt(m.accuracy)}</td>
+                      <td className="py-1.5 text-right font-mono">{fmt(m.mcc)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p className="mt-2 text-[11px] text-ink-muted">
+              Pilot results (n=30) have wide confidence intervals and are never mixed into the
+              full450 leaderboard.
+            </p>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* Model Recommendations (Strictly 3-class full450 — binary excluded) */}
+      {recommendations ? (
+        <Card>
+          <h3 className="mb-3 text-sm font-semibold text-ink-primary">
+            Model Recommendations (Full 450 3-Class Evaluation)
+          </h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: "Best 3-Class Macro F1", val: recommendations.bestThreeClass },
+              { label: "Best Negative Detector", val: recommendations.bestNeg },
+              { label: "Best Positive Detector", val: recommendations.bestPos },
+              { label: "Best Neutral Detector", val: recommendations.bestNeu },
+              { label: "Fastest Inference", val: recommendations.fastest },
+              { label: "Lowest Memory Footprint", val: recommendations.lowestMem },
+              { label: "Deployment Candidate", val: recommendations.bestOverall },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-lg border border-border-subtle bg-surface-elevated/40 p-3"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  {item.label}
+                </p>
+                <p className="mt-1 text-xs font-medium text-ink-primary">{item.val}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-ink-muted">
+            Binary-only Siebert RoBERTa-Large is excluded from 3-class recommendations. Production
+            sentiment remains unchanged pending manual review.
+          </p>
+        </Card>
+      ) : null}
+
+      {/* Strict Held-Out Test Split (test_69) */}
+      {test69Metrics.length > 0 ? (
+        <Card>
+          <h3 className="mb-2 text-sm font-semibold text-ink-primary">
+            Strict Held-Out Test Split (test_69)
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border-subtle text-[10px] uppercase text-ink-muted">
+                  <th className="py-1.5 pr-3">Model</th>
+                  <th className="py-1.5 pr-3 text-right">n</th>
+                  <th className="py-1.5 pr-3 text-right">Test Acc</th>
+                  <th className="py-1.5 pr-3 text-right">Test Macro F1</th>
+                  <th className="py-1.5 pr-3 text-right">Test MCC</th>
+                  <th className="py-1.5 text-right">Pos / Neg / Neu F1</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {test69Metrics.map((m) => (
+                  <tr key={`t69-${m.model_key}`}>
+                    <td className="py-1.5 pr-3 font-medium text-ink-primary">
+                      {modelMap.get(m.model_key)?.display_name ?? m.model_key}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">{m.n_samples}</td>
+                    <td className="py-1.5 pr-3 text-right font-mono">{fmt(m.accuracy)}</td>
+                    <td className="py-1.5 pr-3 text-right font-mono font-semibold text-accent-strong">
+                      {fmt(m.macro_f1)}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">{fmt(m.mcc)}</td>
+                    <td className="py-1.5 text-right font-mono">
+                      {fmt(m.pos_f1, 2)} / {fmt(m.neg_f1, 2)} / {fmt(m.neu_f1, 2)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
+
+      {/* Real FinNews Qualitative Corpus (finnews17) */}
+      {latestFinnews17Run && (finnews17PredsQuery.data?.items.length ?? 0) > 0 ? (
+        <Card>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-ink-primary">
+              Real FinNews Corpus ({latestFinnews17Run.run_uid}, Qualitative Only)
+            </h3>
+            <Badge tone="warning">No human-verified labels · no F1 claimed</Badge>
+          </div>
+          <div className="max-h-72 overflow-y-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-surface text-[10px] uppercase text-ink-muted">
+                <tr className="border-b border-border-subtle">
+                  <th className="py-1.5 pr-2">Doc</th>
+                  <th className="py-1.5 pr-2">Model</th>
+                  <th className="py-1.5 pr-2">Prediction</th>
+                  <th className="py-1.5">Evidence / Rationale</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {finnews17PredsQuery.data!.items.slice(0, 60).map((p) => (
+                  <tr key={`${p.model_key}-${p.sample_id}`}>
+                    <td className="py-1.5 pr-2 font-mono text-[11px]">{p.sample_id}</td>
+                    <td className="py-1.5 pr-2 font-mono text-[11px]">{p.model_key}</td>
+                    <td className="py-1.5 pr-2">
+                      <Badge
+                        tone={
+                          p.predicted_label === "negative"
+                            ? "danger"
+                            : p.predicted_label === "positive"
+                              ? "success"
+                              : "neutral"
+                        }
+                      >
+                        {p.predicted_label ?? p.status}
+                      </Badge>
+                    </td>
+                    <td className="py-1.5 text-ink-secondary">
+                      {p.evidence_phrase ? `"${p.evidence_phrase}" — ` : ""}
+                      {p.rationale ?? ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
 
       {/* D. Model Comparison Table */}
       {primaryMetrics.length > 0 ? (

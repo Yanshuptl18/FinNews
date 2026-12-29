@@ -148,13 +148,27 @@ def classify_http_error(
     status_code: int, body_text: str, api_key: str = ""
 ) -> GeminiBenchmarkError:
     lower = body_text.lower()
-    if any(
-        k in lower
-        for k in ("billing", "payment required", "enable billing", "paid tier required")
+    if status_code == 429:
+        if "per day" in lower or "daily" in lower or "rpd" in lower:
+            return GeminiBenchmarkError(
+                "daily_quota_exhausted",
+                "Daily free-tier RPD quota exhausted (HTTP 429). No paid fallback.",
+                status_code=429,
+            )
+        return GeminiBenchmarkError(
+            "rate_limit_429",
+            "Temporary free-tier rate limit reached (HTTP 429). Respecting backoff.",
+            status_code=429,
+        )
+    if status_code == 402 or any(
+        k in lower for k in ("payment required", "enable billing", "paid tier required")
     ):
         return GeminiBenchmarkError(
             "billing_required",
-            "API indicated paid billing is required. Strictly aborted (₹0 target).",
+            (
+                f"API indicated paid billing is required (HTTP {status_code}). "
+                "Strictly aborted (₹0 target)."
+            ),
             status_code=status_code,
         )
     if status_code == 404:
@@ -170,18 +184,6 @@ def classify_http_error(
                 f"Permission denied or free tier unavailable (HTTP {status_code}).", api_key
             ),
             status_code=status_code,
-        )
-    if status_code == 429:
-        if "per day" in lower or "daily" in lower or "rpd" in lower:
-            return GeminiBenchmarkError(
-                "daily_quota_exhausted",
-                "Daily free-tier RPD quota exhausted (HTTP 429). No paid fallback.",
-                status_code=429,
-            )
-        return GeminiBenchmarkError(
-            "rate_limit_429",
-            "Temporary free-tier rate limit reached (HTTP 429). Respecting backoff.",
-            status_code=429,
         )
     if status_code == 400:
         return GeminiBenchmarkError(

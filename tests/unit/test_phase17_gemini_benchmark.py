@@ -117,8 +117,12 @@ def test_header_auth_and_no_api_key_leakage() -> None:
     [
         (404, "model not found", "blocked_unavailable"),
         (403, "API key forbidden", "permission_denied"),
-        (429, "Quota exceeded per day (RPD)", "daily_quota_exhausted"),
-        (429, "Rate limit exceeded", "rate_limit_429"),
+        (
+            429,
+            "Quota exceeded per day (RPD). Check your plan and billing details.",
+            "daily_quota_exhausted",
+        ),
+        (429, "Rate limit exceeded. Check your plan and billing details.", "rate_limit_429"),
         (402, "Please enable billing / paid tier required", "billing_required"),
         (503, "Upstream unavailable", "upstream_error"),
     ],
