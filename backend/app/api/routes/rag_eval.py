@@ -269,6 +269,8 @@ def _derive_abstention_source(row: RagEvalAnswerResult) -> str:
         return row.abstention_source
     if row.status != "success":
         return "skipped"
+    if row.answer_status == "evidence_only_provider_error":
+        return "provider_error"
     if row.answer_status.startswith("evidence_only_"):
         return "gate_abstained"
     if row.answer_status == "rejected_unverified_claims":

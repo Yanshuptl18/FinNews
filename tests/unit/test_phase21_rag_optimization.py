@@ -436,6 +436,16 @@ def test_abstention_gate_checks_cover_all_trap_buckets() -> None:
         "RBI Unified Lending Interface ULI podcast From Paisa to Policy",
         [meta_item],
     )
+    uli_meta = MagicMock()
+    uli_meta.source_completeness = "metadata_only"
+    uli_meta.title = (
+        "RBI Podcast: From Paisa to Policy | Understanding Unified Lending Interface (ULI)"
+    )
+    uli_meta.chunk_text = uli_meta.title
+    assert _is_metadata_only_detail_trap(
+        "What exact total rupee transaction volume was reported in the RBI ULI podcast?",
+        [uli_meta, snippet_other],
+    )
 
     assert "Tesla" in _find_missing_key_subjects(
         "What is Tesla announced India gigafactory capital expenditure for Q4 2026?",

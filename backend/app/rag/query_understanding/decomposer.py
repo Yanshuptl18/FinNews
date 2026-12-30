@@ -87,6 +87,9 @@ def decompose_query(
         for aspect in aspects:
             push(comp_id, comp_label, aspect, f"{comp_label} {aspect}")
     elif len(aspects) >= 2:
+        # Preserve the original query wording first so form types, entities, and
+        # domain context (e.g., "Big Tech Form 8-K 10-K SEC") are never discarded.
+        push(None, None, None, clean_original)
         for aspect in aspects:
             push(None, None, aspect, aspect)
     else:

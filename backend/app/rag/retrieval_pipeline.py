@@ -181,7 +181,7 @@ _DETAIL_DEMAND_RE = re.compile(
 _PROPER_NOUN_TOKEN_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9&-]{3,}\b")
 _SENTENCE_COMMON_SKIP = frozenset(
     {
-        "sec", "rbi", "sebi", "fed", "ecb", "bis", "boe", "fomc", "nbfc", "uli", "faz",
+        "sec", "rbi", "sebi", "fed", "ecb", "bis", "boe", "fomc", "nbfc", "faz",
         "form", "inc", "corp", "llc", "ltd", "india", "indian", "us", "usa", "uk",
         "eurozone", "european", "american", "global", "national", "central", "federal",
         "reserve", "board", "bank", "banks", "banking", "financial", "policy", "news",
@@ -200,7 +200,7 @@ _SENTENCE_COMMON_SKIP = frozenset(
         "retail", "store", "revenue", "margin", "operating", "cloud", "profit",
         "net", "exact", "total", "volume", "transaction", "capital", "expenditure",
         "research", "development", "wage", "growth", "interview", "interviews",
-        "leadership", "executive", "podcast", "scheme", "fraud", "market", "markets",
+        "leadership", "executive", "scheme", "fraud", "market", "markets",
         "structure", "rules", "enforcement", "decision", "rate", "repo", "hike",
         "interest", "artificial", "intelligence", "supply", "disruptions",
         "order", "protection", "restrictions", "equity", "buffer", "deadlines",

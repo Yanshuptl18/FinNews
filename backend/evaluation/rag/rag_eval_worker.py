@@ -145,11 +145,11 @@ def _dedup_doc_ids(ids: list[int]) -> list[int]:
 
 _LLM_REFUSAL_RE = re.compile(
     r"\b(?:do(?:es)?\s+not\s+contain|did\s+not\s+contain|"
-    r"no\s+(?:information|details?|data|figures?|quotes?|mention|evidence)\s+(?:regarding|about|on|for|in)|"
+    r"no\s+(?:information|details?|data|figures?|quotes?|mention|evidence)\s+(?:regarding|about|on|for|in|of)|"
     r"not\s+(?:provided|present|included|available|mentioned|disclosed|specified)\s+in\s+the|"
     r"cannot\s+(?:be\s+)?(?:answered|determined|verify|confirm)|"
     r"insufficient\s+(?:evidence|information|detail)|"
-    r"lacks?\s+(?:the\s+)?(?:specific|exact|detailed|actual)\s+(?:financial|data|figures?|text|quotes?)|"
+    r"lacks?\s+(?:content\s+details|(?:the\s+)?(?:specific|exact|detailed|actual)\s+(?:financial|data|figures?|text|quotes?))|"
     r"only\s+contains?\s+(?:metadata|title|the\s+title))\b",
     re.IGNORECASE,
 )
@@ -169,6 +169,8 @@ def _classify_abstention_source(
 ) -> str:
     if row_status != "success":
         return "skipped"
+    if answer_status == "evidence_only_provider_error":
+        return "provider_error"
     if answer_status.startswith("evidence_only_"):
         return "gate_abstained"
     if answer_status == "rejected_unverified_claims":
@@ -527,9 +529,7 @@ def run_rag_evaluation(
                         p_res = run_rag_pipeline(
                             session,
                             query=qtext,
-                            embedding_provider=(
-                                emb_provider if (emb_configured and not qvec) else None
-                            ),
+                            embedding_provider=emb_provider if emb_configured else None,
                             query_vector=qvec,
                             expected_dimensions=emb_provider.dimensions if qvec else None,
                             embedding_model=emb_provider.model_name if qvec else None,
@@ -616,10 +616,11 @@ def run_rag_evaluation(
                             )
                             did_gate_abstain = ab_src in ("gate_abstained", "rejected_verifier")
                             did_effective_abstain = did_gate_abstain or ab_src == "llm_abstained"
-                            abstention_records.append((not is_ans, did_gate_abstain))
-                            effective_abstention_records.append(
-                                (not is_ans, did_effective_abstain)
-                            )
+                            if ab_src != "provider_error":
+                                abstention_records.append((not is_ans, did_gate_abstain))
+                                effective_abstention_records.append(
+                                    (not is_ans, did_effective_abstain)
+                                )
                             if did_gate_abstain:
                                 gate_abstained_count += 1
                             elif ab_src == "llm_abstained":
