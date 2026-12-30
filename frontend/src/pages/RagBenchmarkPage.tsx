@@ -43,6 +43,8 @@ const ABSTENTION_TONE: Record<string, BadgeTone> = {
 const SOURCE_TONE: Record<string, BadgeTone> = {
   gate_abstained: "info",
   llm_abstained: "warning",
+  partial_coverage_note: "info",
+  provider_error: "danger",
   rejected_verifier: "warning",
   answered: "neutral",
   skipped: "neutral",
@@ -103,7 +105,23 @@ export function RagBenchmarkPage() {
   const overallModes = useMemo(
     () =>
       (detailQuery.data?.metrics ?? []).filter(
-        (m) => m.scope === "overall" && m.mode !== "answer_eval"
+        (m) => m.scope === "overall" && m.mode !== "answer_eval" && m.mode !== "paired_stats"
+      ),
+    [detailQuery.data]
+  );
+
+  const pairedStatsMetric = useMemo(
+    () =>
+      (detailQuery.data?.metrics ?? []).find(
+        (m) => m.scope === "overall" && m.mode === "paired_stats"
+      ) ?? null,
+    [detailQuery.data]
+  );
+
+  const regMetrics = useMemo(
+    () =>
+      (detailQuery.data?.metrics ?? []).filter(
+        (m) => m.scope.startsWith("reg:") && m.mode === "hybrid_rrf_reranked"
       ),
     [detailQuery.data]
   );
@@ -158,12 +176,31 @@ export function RagBenchmarkPage() {
   const baseModesMap = useMemo(() => {
     const map = new Map<string, (typeof overallModes)[number]>();
     for (const m of compareQuery.data?.metrics ?? []) {
-      if (m.scope === "overall" && m.mode !== "answer_eval") {
+      if (m.scope === "overall" && m.mode !== "answer_eval" && m.mode !== "paired_stats") {
         map.set(m.mode, m);
       }
     }
     return map;
   }, [compareQuery.data]);
+
+  const pairedComparisons = (
+    ((pairedStatsMetric?.extra ?? {}) as Record<string, unknown>).comparisons ?? []
+  ) as Array<{
+    mode_a: string;
+    mode_b: string;
+    n_pairs: number;
+    ndcg10: {
+      mean_delta: number;
+      ci_95_low: number;
+      ci_95_high: number;
+      wins_a: number;
+      wins_b: number;
+      ties: number;
+      p_value: number;
+      p_holm?: number;
+    };
+    mrr10: { mean_delta: number };
+  }>;
 
   return (
     <div className="space-y-6">
@@ -431,6 +468,14 @@ export function RagBenchmarkPage() {
                     {(Number(effectiveAbstention.recall) * 100).toFixed(1)}%
                   </span>
                 ) : null}
+                {typeof extraAns.unseen_abstention_recall === "number" ? (
+                  <span>
+                    <strong className="text-ink-primary">Unseen Trap Recall:</strong>{" "}
+                    {(Number(extraAns.unseen_abstention_recall) * 100).toFixed(1)}% (
+                    {String(extraAns.unseen_abstention_tp ?? 0)}/
+                    {String(extraAns.unseen_abstention_total ?? 0)})
+                  </span>
+                ) : null}
                 <span>
                   Faithfulness:{" "}
                   <strong className="text-ink-primary">
@@ -457,6 +502,89 @@ export function RagBenchmarkPage() {
             </Card>
           </div>
         </>
+      ) : null}
+
+      {/* Paired Statistical Comparisons (v2+) */}
+      {pairedComparisons.length > 0 ? (
+        <Card>
+          <h3 className="mb-3 text-sm font-semibold text-ink-primary">
+            Paired Statistical Comparisons (Bootstrap 95% CI, Exact Sign Test &amp; Holm-Bonferroni)
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-border-subtle text-[10px] uppercase text-ink-muted">
+                  <th className="py-1.5 pr-3">Comparison (A − B)</th>
+                  <th className="py-1.5 pr-3 text-right">n</th>
+                  <th className="py-1.5 pr-3 text-right">Δ nDCG@10 (95% CI)</th>
+                  <th className="py-1.5 pr-3 text-right">Δ MRR@10</th>
+                  <th className="py-1.5 pr-3 text-right">W / L / T</th>
+                  <th className="py-1.5 text-right">p (Holm)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {pairedComparisons.map((c) => (
+                  <tr key={`${c.mode_a}-${c.mode_b}`}>
+                    <td className="py-1.5 pr-3 font-medium text-ink-primary">
+                      {humanizeToken(c.mode_a)} − {humanizeToken(c.mode_b)}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">{c.n_pairs}</td>
+                    <td className="py-1.5 pr-3 text-right font-mono">
+                      {c.ndcg10.mean_delta >= 0 ? "+" : ""}
+                      {c.ndcg10.mean_delta.toFixed(4)} [{c.ndcg10.ci_95_low.toFixed(3)},{" "}
+                      {c.ndcg10.ci_95_high.toFixed(3)}]
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">
+                      {c.mrr10.mean_delta >= 0 ? "+" : ""}
+                      {c.mrr10.mean_delta.toFixed(4)}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">
+                      {c.ndcg10.wins_a}/{c.ndcg10.wins_b}/{c.ndcg10.ties}
+                    </td>
+                    <td className="py-1.5 text-right font-mono">
+                      {fmt(c.ndcg10.p_holm ?? c.ndcg10.p_value, 4)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
+
+      {/* Per-Regulator Breakdown (v2+) */}
+      {regMetrics.length > 0 ? (
+        <Card>
+          <h3 className="mb-3 text-sm font-semibold text-ink-primary">
+            Per-Regulator Retrieval Breakdown (Hybrid RRF + Reranked)
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border-subtle text-[10px] uppercase text-ink-muted">
+                  <th className="py-1.5 pr-3">Regulator</th>
+                  <th className="py-1.5 pr-3 text-right">n</th>
+                  <th className="py-1.5 pr-3 text-right">Recall@5</th>
+                  <th className="py-1.5 pr-3 text-right">MRR@10</th>
+                  <th className="py-1.5 text-right">nDCG@10</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {regMetrics.map((m) => (
+                  <tr key={m.scope}>
+                    <td className="py-1.5 pr-3 font-medium text-ink-primary">
+                      {m.scope.replace("reg:", "")}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">{m.n_queries}</td>
+                    <td className="py-1.5 pr-3 text-right font-mono">{fmt(m.recall_at_5)}</td>
+                    <td className="py-1.5 pr-3 text-right font-mono">{fmt(m.mrr_at_10)}</td>
+                    <td className="py-1.5 text-right font-mono">{fmt(m.ndcg_at_10)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       ) : null}
 
       {/* Per-Category Breakdown */}
