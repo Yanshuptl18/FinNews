@@ -126,8 +126,10 @@ def test_postgresql_dense_query_construction_ordering_and_filters() -> None:
         ),
     )
 
-    assert len(captured) == 1
-    sql = str(captured[0].compile(dialect=pg_psycopg.dialect()))
+    # First statement enables pgvector 0.8+ iterative HNSW scan for filtered queries.
+    assert len(captured) == 2
+    assert "hnsw.iterative_scan" in str(captured[0])
+    sql = str(captured[1].compile(dialect=pg_psycopg.dialect()))
     assert "<=>" in sql
     assert "ORDER BY distance ASC, document_chunks.id ASC" in sql
     assert "LIMIT" in sql

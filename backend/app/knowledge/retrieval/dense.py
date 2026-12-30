@@ -12,7 +12,7 @@ import math
 import time
 from typing import Any
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, select, text
 from sqlalchemy.orm import Session
 
 from app.knowledge.embeddings.base import BaseEmbeddingProvider, validate_embedding_vector
@@ -142,6 +142,10 @@ def search_dense_by_vector(
 
     hits: list[RankedChunkHit] = []
     if dialect == "postgresql":
+        # Enable pgvector 0.8+ iterative HNSW scan when selective WHERE filters are active
+        # so filtered queries do not under-recall below default ef_search=40.
+        if filter_conditions:
+            session.execute(text("SET LOCAL hnsw.iterative_scan = 'relaxed_order'"))
         distance_expr: Any = DocumentChunk.embedding.cosine_distance(validated).label("distance")  # type: ignore[union-attr]
         pg_stmt = (
             select(DocumentChunk, Document, DataSource.name, distance_expr)

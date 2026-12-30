@@ -16,6 +16,7 @@ from app.knowledge.bm25_index import index_chunk_bm25_postings, remove_chunk_bm2
 from app.knowledge.chunking import ChunkDraft, chunk_document
 from app.knowledge.embeddings.base import BaseEmbeddingProvider, validate_embedding_vector
 from app.knowledge.embeddings.exceptions import EmbeddingConfigError, EmbeddingQuotaError
+from app.models.data_source import DataSource
 from app.models.document import Document
 from app.models.knowledge import DocumentChunk, EmbeddingCache
 
@@ -198,7 +199,7 @@ class KnowledgeBasePipeline:
                     stats.documents_skipped += 1
                     continue
                 persisted = self._upsert_document_chunks(
-                    session, doc.id, drafts, stats, force=force
+                    session, doc, drafts, stats, force=force
                 )
                 session.commit()
                 for chunk in persisted:
@@ -227,12 +228,14 @@ class KnowledgeBasePipeline:
     def _upsert_document_chunks(
         self,
         session: Session,
-        document_id: int,
+        doc: Document,
         drafts: list[ChunkDraft],
         stats: KnowledgeBuildStats,
         *,
         force: bool,
     ) -> list[DocumentChunk]:
+        document_id = doc.id
+        src_name = session.scalar(select(DataSource.name).where(DataSource.id == doc.source_id))
         existing_rows = {
             row.chunk_index: row
             for row in session.scalars(
@@ -268,7 +271,12 @@ class KnowledgeBasePipeline:
                 session.add(chunk)
                 session.flush()
                 stats.bm25_terms_indexed += index_chunk_bm25_postings(
-                    session, chunk_id=chunk.id, chunk_text=chunk.chunk_text
+                    session,
+                    chunk_id=chunk.id,
+                    chunk_text=chunk.chunk_text,
+                    publisher=doc.publisher,
+                    source_name=src_name,
+                    published_at=doc.published_at,
                 )
                 stats.chunks_created += 1
                 persisted.append(chunk)
@@ -292,7 +300,12 @@ class KnowledgeBasePipeline:
                     existing.updated_at = now
                     session.flush()
                     stats.bm25_terms_indexed += index_chunk_bm25_postings(
-                        session, chunk_id=existing.id, chunk_text=existing.chunk_text
+                        session,
+                        chunk_id=existing.id,
+                        chunk_text=existing.chunk_text,
+                        publisher=doc.publisher,
+                        source_name=src_name,
+                        published_at=doc.published_at,
                     )
                     stats.chunks_updated += 1
                 persisted.append(existing)

@@ -365,6 +365,9 @@ def run_rag_pipeline(
     subqueries = prepared.subqueries or ()
     dense_ms_acc = 0.0
     sparse_ms_acc = 0.0
+    norm_orig_query = query.strip().lower()
+    primary_dense_hits: list[RankedChunkHit] = []
+    primary_sparse_hits: list[RankedChunkHit] = []
 
     # Per-call embedding cache prevents redundant remote Gemini embedding API calls
     # across identical subquery texts or when caller already computed query_vector.
@@ -439,23 +442,38 @@ def run_rag_pipeline(
         dense_ms_acc += dense_lat
         sparse_ms_acc += sparse_lat
 
+        is_primary_sq = sq.query_text.strip().lower() == norm_orig_query
         for hit in res.hits:
             cid = hit.provenance.chunk_id
             subquery_map.setdefault(cid, []).append(sq.subquery_id)
             if hit.dense_score is not None:
+                if is_primary_sq:
+                    primary_dense_hits.append(hit)
                 all_dense_hits.append(hit)
             if hit.sparse_score is not None:
+                if is_primary_sq:
+                    primary_sparse_hits.append(hit)
                 all_sparse_hits.append(hit)
 
     t_fuse = time.perf_counter()
     # Deduplicate hits keeping highest component score per chunk.
+    # When the original query itself returned hits and no multi-company fanout is active,
+    # prefer primary rankings so generic child-aspect subqueries (e.g., "regulatory
+    # developments") cannot overwrite entity/form-type precision via outlier BM25 scores.
+    use_primary_only = (
+        len(prepared.resolved_company_ids) <= 1
+        and (bool(primary_dense_hits) or bool(primary_sparse_hits))
+    )
+    eff_dense_hits = primary_dense_hits if use_primary_only else all_dense_hits
+    eff_sparse_hits = primary_sparse_hits if use_primary_only else all_sparse_hits
+
     best_dense: dict[int, RankedChunkHit] = {}
-    for h in all_dense_hits:
+    for h in eff_dense_hits:
         prev = best_dense.get(h.provenance.chunk_id)
         if prev is None or (h.dense_score or 0.0) > (prev.dense_score or 0.0):
             best_dense[h.provenance.chunk_id] = h
     best_sparse: dict[int, RankedChunkHit] = {}
-    for h in all_sparse_hits:
+    for h in eff_sparse_hits:
         prev = best_sparse.get(h.provenance.chunk_id)
         if prev is None or (h.sparse_score or 0.0) > (prev.sparse_score or 0.0):
             best_sparse[h.provenance.chunk_id] = h
@@ -497,6 +515,14 @@ def run_rag_pipeline(
     # Stage 6–7: Context enrichment + explainable deterministic reranking.
     t_rank = time.perf_counter()
     contexts = _enrich_candidate_contexts(session, fused_hits, subquery_map)
+    explicit_bounds: tuple[datetime, datetime] | None = None
+    if (
+        prepared.temporal.is_explicit_calendar_window
+        and prepared.temporal.since is not None
+        and prepared.temporal.until is not None
+    ):
+        explicit_bounds = (prepared.temporal.since, prepared.temporal.until)
+
     reranked = rerank_candidates(
         hits=fused_hits,
         contexts=contexts,
@@ -506,6 +532,7 @@ def run_rag_pipeline(
         weights=weights,
         reference_time=reference_time,
         skip_recency_boost=prepared.temporal.is_explicit_calendar_window,
+        explicit_temporal_bounds=explicit_bounds,
     )
     timings.reranking_ms = round((time.perf_counter() - t_rank) * 1000, 2)
 

@@ -77,6 +77,7 @@ def rerank_candidates(
     weights: RerankWeights | None = None,
     reference_time: datetime | None = None,
     skip_recency_boost: bool = False,
+    explicit_temporal_bounds: tuple[datetime, datetime] | None = None,
 ) -> list[RerankedCandidate]:
     """Rerank retrieved candidates deterministically without inventing missing signals."""
     if not hits:
@@ -108,15 +109,27 @@ def rerank_candidates(
             norm_rrf = max(0.0, min(1.0, hit.score / max_rrf))
             components["rrf"] = round(w.rrf * norm_rrf, 6)
 
-        # Component dense signal ONLY when actually returned by dense retriever.
-        if hit.dense_score is not None:
-            norm_dense = max(0.0, min(1.0, (hit.dense_score + 1.0) / 2.0))
-            components["dense"] = round(w.dense * norm_dense, 6)
+        # Component dense/sparse signals ONLY in single-modality fallback mode.
+        # In true hybrid RRF (both dense_rank and sparse_rank present), RRF already
+        # fuses both rankers — adding raw BM25/dense scores back causes outlier terms
+        # (like a single month word) to overturn consensus RRF rankings.
+        is_hybrid_rrf = hit.dense_rank is not None and hit.sparse_rank is not None
+        if not is_hybrid_rrf:
+            if hit.dense_score is not None:
+                norm_dense = max(0.0, min(1.0, (hit.dense_score + 1.0) / 2.0))
+                components["dense"] = round(w.dense * norm_dense, 6)
+            if hit.sparse_score is not None and max_sparse > 0:
+                norm_sparse = max(0.0, min(1.0, hit.sparse_score / max_sparse))
+                components["sparse"] = round(w.sparse * norm_sparse, 6)
 
-        # Component sparse BM25 signal ONLY when actually returned by BM25 retriever.
-        if hit.sparse_score is not None and max_sparse > 0:
-            norm_sparse = max(0.0, min(1.0, hit.sparse_score / max_sparse))
-            components["sparse"] = round(w.sparse * norm_sparse, 6)
+        # Soft explicit calendar-period match boost (e.g., "November 2026", "Dec 29 2026").
+        if explicit_temporal_bounds is not None and hit.provenance.published_at is not None:
+            win_start, win_end = explicit_temporal_bounds
+            pub = hit.provenance.published_at
+            pub_utc = pub.replace(tzinfo=UTC) if pub.tzinfo is None else pub.astimezone(UTC)
+            if win_start <= pub_utc <= win_end:
+                components["temporal_match"] = round(w.temporal_match, 6)
+                reasons.append("published in requested period")
 
         # Exact company entity match.
         cand_company_set = set(ctx.company_ids)

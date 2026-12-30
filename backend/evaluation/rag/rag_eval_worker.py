@@ -63,7 +63,9 @@ from app.rag.evaluation import (  # noqa: E402
     abstention_confusion_matrix,
     bootstrap_mean_ci,
     hit_rate_at_k,
+    holm_bonferroni_adjust,
     ndcg_at_k,
+    paired_bootstrap_delta_ci,
 )
 from app.rag.retrieval_pipeline import run_rag_pipeline  # noqa: E402
 
@@ -166,6 +168,7 @@ def _classify_abstention_source(
     answer_status: str,
     answer_text: str | None,
     row_status: str = "success",
+    is_answerable: bool = True,
 ) -> str:
     if row_status != "success":
         return "skipped"
@@ -176,6 +179,15 @@ def _classify_abstention_source(
     if answer_status == "rejected_unverified_claims":
         return "rejected_verifier"
     if _is_llm_refusal(answer_text):
+        # On answerable multi-doc queries, noting missing sibling records while answering
+        # from found sources is a partial-coverage caveat, NOT a full LLM abstention.
+        if is_answerable and answer_text and len(answer_text.strip()) >= 120:
+            lower = answer_text.lower()
+            if any(
+                cue in lower
+                for cue in ("based on the available evidence,", "according to", "reported", "filed")
+            ):
+                return "partial_coverage_note"
         return "llm_abstained"
     return "answered"
 
@@ -613,6 +625,7 @@ def run_rag_evaluation(
                                 answer_status=ans_res.answer_status,
                                 answer_text=ans_res.answer,
                                 row_status="success",
+                                is_answerable=is_ans,
                             )
                             did_gate_abstain = ab_src in ("gate_abstained", "rejected_verifier")
                             did_effective_abstain = did_gate_abstain or ab_src == "llm_abstained"
@@ -773,6 +786,87 @@ def run_rag_evaluation(
         for (mode, cat), c_rows in by_mode_cat.items():
             _upsert_metric(session, run_id=run.id, mode=mode, scope=f"cat:{cat}", rows=c_rows)
 
+        # Compute paired statistical comparisons across retrieval modes (nDCG@10 & MRR@10)
+        # using identical query_key sets + Holm-Bonferroni adjustment.
+        by_mode_q: dict[str, dict[str, RagEvalRetrievalResult]] = defaultdict(dict)
+        for rr in all_ret_rows:
+            by_mode_q[rr.mode][rr.query_key] = rr
+        pair_specs = [
+            ("hybrid_rrf_reranked", "hybrid_rrf"),
+            ("hybrid_rrf_reranked", "dense_only"),
+            ("hybrid_rrf_reranked", "sparse_bm25"),
+            ("hybrid_rrf", "dense_only"),
+            ("hybrid_rrf", "sparse_bm25"),
+            ("dense_only", "sparse_bm25"),
+        ]
+        paired_comparisons: list[dict[str, Any]] = []
+        raw_pvals: list[float] = []
+        for mode_a, mode_b in pair_specs:
+            if mode_a not in by_mode_q or mode_b not in by_mode_q:
+                continue
+            shared_keys = sorted(set(by_mode_q[mode_a]) & set(by_mode_q[mode_b]))
+            if not shared_keys:
+                continue
+            ndcg_stats = paired_bootstrap_delta_ci(
+                [by_mode_q[mode_a][k].ndcg_at_10 for k in shared_keys],
+                [by_mode_q[mode_b][k].ndcg_at_10 for k in shared_keys],
+            )
+            mrr_stats = paired_bootstrap_delta_ci(
+                [by_mode_q[mode_a][k].mrr_at_10 for k in shared_keys],
+                [by_mode_q[mode_b][k].mrr_at_10 for k in shared_keys],
+            )
+            raw_pvals.append(float(ndcg_stats["p_value"]))
+            paired_comparisons.append(
+                {
+                    "mode_a": mode_a,
+                    "mode_b": mode_b,
+                    "n_pairs": ndcg_stats["n_pairs"],
+                    "ndcg10": ndcg_stats,
+                    "mrr10": mrr_stats,
+                }
+            )
+        if paired_comparisons:
+            adj_p = holm_bonferroni_adjust(raw_pvals)
+            for item, ph in zip(paired_comparisons, adj_p, strict=True):
+                item["ndcg10"]["p_holm"] = ph
+            stats_metric = session.scalar(
+                select(RagEvalMetric).where(
+                    RagEvalMetric.run_id == run.id,
+                    RagEvalMetric.mode == "paired_stats",
+                    RagEvalMetric.scope == "overall",
+                )
+            )
+            extra_stats = {"comparisons": paired_comparisons}
+            if stats_metric is None:
+                session.add(
+                    RagEvalMetric(
+                        run_id=run.id,
+                        mode="paired_stats",
+                        scope="overall",
+                        n_queries=len(by_mode_q.get("hybrid_rrf", {})),
+                        extra=extra_stats,
+                    )
+                )
+            else:
+                stats_metric.extra = extra_stats
+
+        # Aggregate per-regulator breakdown when query records carry a regulator tag
+        # in `abstention_bucket`? No — read directly from JSON metadata map.
+        q_reg_map: dict[str, list[str]] = {}
+        for q in all_queries:
+            regs = q.get("regulators")
+            if isinstance(regs, list) and regs:
+                q_reg_map[str(q["query_key"])] = [str(x).upper() for x in regs]
+        if q_reg_map:
+            by_mode_reg: dict[tuple[str, str], list[RagEvalRetrievalResult]] = defaultdict(list)
+            for rr in all_ret_rows:
+                for reg in q_reg_map.get(rr.query_key, []):
+                    by_mode_reg[(rr.mode, reg)].append(rr)
+            for (mode, reg), r_rows in by_mode_reg.items():
+                _upsert_metric(
+                    session, run_id=run.id, mode=mode, scope=f"reg:{reg}", rows=r_rows
+                )
+
         # Aggregate answer & abstention metrics cleanly under mode="answer_eval"
         if with_answers:
             ans_rows = session.scalars(
@@ -798,6 +892,20 @@ def run_rag_evaluation(
             comp_vals = [a.completeness_score for a in ans_rows if a.completeness_score is not None]
             cit_tot_sum = sum(a.citation_total for a in ans_rows)
             cit_val_sum = sum(a.citation_valid for a in ans_rows)
+            seen_fn = sum(
+                1
+                for a in ans_rows
+                if not a.is_answerable
+                and (a.abstention_bucket or "") != ""
+                and not str(a.abstention_bucket).startswith("unseen_")
+                and a.abstention_label == "FN"
+            )
+            unseen_rows = [
+                a
+                for a in ans_rows
+                if not a.is_answerable and str(a.abstention_bucket or "").startswith("unseen_")
+            ]
+            unseen_tp = sum(1 for a in unseen_rows if a.abstention_label == "TP")
             extra_ans: dict[str, Any] = {
                 "abstention": ab_matrix,
                 "gate_abstention": ab_matrix,
@@ -807,6 +915,12 @@ def run_rag_evaluation(
                 "llm_abstention_rate_on_gate_fn": (
                     round(llm_refuse_on_fn / gate_fn_count, 4) if gate_fn_count > 0 else 1.0
                 ),
+                "unseen_abstention_total": len(unseen_rows),
+                "unseen_abstention_tp": unseen_tp,
+                "unseen_abstention_recall": (
+                    round(unseen_tp / len(unseen_rows), 4) if unseen_rows else None
+                ),
+                "seen_abstention_fn": seen_fn,
                 "hallucinated_on_unanswerable": hallucinated_unanswerable,
                 "metadata_only_false_answers": metadata_trap_fn,
                 "metadata_only_traps": metadata_trap_total,
@@ -873,6 +987,7 @@ def run_rag_evaluation(
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python rag_eval_worker.py")
     parser.add_argument("--run-uid", default="")
+    parser.add_argument("--queries-path", default="")
     parser.add_argument("--modes", default=",".join(ALLOWED_RAG_EVAL_MODES))
     parser.add_argument("--max-queries", type=int, default=0)
     parser.add_argument("--no-answers", action="store_true")
@@ -892,8 +1007,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.run_uid:
         args.run_uid = f"rageval-gha-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}"
     modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    qpath = Path(args.queries_path) if args.queries_path else DEFAULT_QUERIES_PATH
+    if not qpath.is_absolute():
+        qpath = (Path.cwd() / qpath).resolve()
     return run_rag_evaluation(
         run_uid=args.run_uid,
+        queries_path=qpath,
         modes=modes,
         max_queries=args.max_queries or None,
         with_answers=not args.no_answers,

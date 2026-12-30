@@ -79,16 +79,26 @@ class Settings(BaseSettings):
         "https://rbi.org.in/notifications_rss.xml,"
         "https://rbi.org.in/speeches_rss.xml,"
         "https://www.federalreserve.gov/feeds/press_all.xml,"
+        "https://www.federalreserve.gov/feeds/speeches.xml,"
         "https://www.sec.gov/news/pressreleases.rss,"
+        "https://www.sec.gov/rss/litigation/litreleases.xml,"
+        "https://www.sec.gov/news/speeches.rss,"
         "https://www.ecb.europa.eu/rss/press.html,"
         "https://www.bankofengland.co.uk/rss/news,"
+        "https://www.bankofengland.co.uk/rss/speeches,"
+        "https://www.bankofengland.co.uk/rss/publications,"
         "https://www.bis.org/doclist/all_pressrels.rss,"
         "https://www.bis.org/doclist/cbspeeches.rss"
     )
 
     # SEC EDGAR fair-access settings (descriptive User-Agent required, <=10 req/s).
+    # 12 verified issuers spanning mega-cap tech, US banks, healthcare & Indian ADRs:
+    # AAPL, MSFT, GOOGL, NVDA, AMZN, META, JPM, BAC, JNJ, INFY, HDB, WIT.
     sec_edgar_user_agent: str = "FinNewsResearch/0.2 (contact@example.com)"
-    sec_edgar_default_ciks: str = "0000320193,0000789019,0001652044"
+    sec_edgar_default_ciks: str = (
+        "0000320193,0000789019,0001652044,0001045810,0001018724,0001326801,"
+        "0000019617,0000070858,0000200406,0001067491,0001144967,0001123799"
+    )
     sec_edgar_form_types: str = "10-K,10-Q,8-K"
 
     # World Bank Open Data indicator codes and country codes.
@@ -155,7 +165,8 @@ class Settings(BaseSettings):
     retention_events_days: int = Field(default=180, ge=1, le=3650)
     retention_ingestion_runs_days: int = Field(default=30, ge=1, le=365)
     retention_batch_size: int = Field(default=100, ge=1, le=500)
-    storage_limit_bytes: int = Field(default=1_073_741_824, ge=1_048_576)
+    # Neon Free tier storage ceiling is 512 MB (536,870,912 bytes).
+    storage_limit_bytes: int = Field(default=536_870_912, ge=1_048_576)
 
     # Phase 18 — Cloud sentiment benchmark coordinator (Render dispatches GH Actions).
     benchmark_trigger_secret: str = ""

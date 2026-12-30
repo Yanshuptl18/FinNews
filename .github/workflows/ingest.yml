@@ -13,9 +13,9 @@ on:
         required: true
         default: "rss,sec_edgar,gdelt"
       max_records:
-        description: "Maximum records per provider (1-50)"
+        description: "Maximum records per provider (1-150)"
         required: true
-        default: "10"
+        default: "30"
       dry_run:
         description: "Fetch and deduplicate without writing to PostgreSQL"
         type: boolean
@@ -43,6 +43,11 @@ on:
         default: false
       seed_sec_ciks:
         description: "Idempotently seed configured SEC EDGAR default CIKs"
+        type: boolean
+        required: false
+        default: false
+      reindex_bm25:
+        description: "Rebuild BM25 alias postings without re-embedding (0 Gemini calls)"
         type: boolean
         required: false
         default: false
@@ -111,10 +116,10 @@ jobs:
             if [ "$SCHEDULE_EXPR" = "0 3 * * 1" ]; then
               ARGS=(--source "world_bank" --max-records "10" --skip-processing --skip-indexing --json)
             else
-              ARGS=(--source "rss,sec_edgar,gdelt" --max-records "10" --embed --json)
+              ARGS=(--source "rss,sec_edgar,gdelt" --max-records "30" --embed --json)
             fi
           else
-            ARGS=(--source "${INPUT_SOURCE:-rss,sec_edgar,gdelt}" --max-records "${INPUT_MAX_RECORDS:-10}" --json)
+            ARGS=(--source "${INPUT_SOURCE:-rss,sec_edgar,gdelt}" --max-records "${INPUT_MAX_RECORDS:-30}" --batch-size "150" --json)
             if [ "$INPUT_DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
             if [ "$INPUT_RUN_PROCESSING" = "false" ]; then ARGS+=(--skip-processing); fi
             if [ "$INPUT_RUN_INDEXING" = "false" ]; then ARGS+=(--skip-indexing); fi
@@ -122,6 +127,11 @@ jobs:
             if [ "$INPUT_SEED_SEC_CIKS" = "true" ]; then ARGS+=(--seed-sec-ciks); fi
           fi
           python -m app.jobs.run_pipeline "${ARGS[@]}"
+
+      - name: Rebuild BM25 alias postings (optional)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.reindex_bm25 == true && inputs.dry_run != true }}
+        working-directory: backend
+        run: python -m app.jobs.reindex_bm25 --execute
 
       - name: Run daily retention cleanup
         if: ${{ always() && ((github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') || (github.event_name == 'workflow_dispatch' && inputs.run_cleanup == true)) }}

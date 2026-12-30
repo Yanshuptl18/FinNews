@@ -30,6 +30,10 @@ on:
         description: "Delay between Gemini API calls in seconds"
         required: false
         default: "4.2"
+      queries_path:
+        description: "Optional path to evaluation JSON dataset"
+        required: false
+        default: ""
       notes:
         description: "Optional note stored on rag_eval_runs row"
         required: false
@@ -84,6 +88,7 @@ jobs:
           INPUT_WITH_ANSWERS: ${{ inputs.with_answers }}
           INPUT_WITH_JUDGE: ${{ inputs.with_judge }}
           INPUT_PACING: ${{ inputs.pacing_seconds }}
+          INPUT_QUERIES_PATH: ${{ inputs.queries_path }}
           INPUT_NOTES: ${{ inputs.notes }}
           GH_RUN_ID: ${{ github.run_id }}
         run: |
@@ -94,6 +99,9 @@ jobs:
           fi
           if [ "$INPUT_WITH_JUDGE" = "false" ]; then
             EXTRA_FLAGS="$EXTRA_FLAGS --no-judge"
+          fi
+          if [ -n "$INPUT_QUERIES_PATH" ]; then
+            EXTRA_FLAGS="$EXTRA_FLAGS --queries-path $INPUT_QUERIES_PATH"
           fi
           if [ -n "$INPUT_NOTES" ]; then
             python backend/evaluation/rag/rag_eval_worker.py \

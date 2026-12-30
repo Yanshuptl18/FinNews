@@ -212,3 +212,69 @@ def company_coverage_rate(
         return 1.0
     req = set(required_company_ids)
     return round(len(req & selected_company_ids) / len(req), 4)
+
+
+def exact_sign_test_pvalue(wins_a: int, wins_b: int) -> float:
+    """Two-sided exact binomial sign test p-value for paired wins vs losses (ties dropped)."""
+    n = wins_a + wins_b
+    if n == 0:
+        return 1.0
+    k = min(wins_a, wins_b)
+    tail = float(sum(math.comb(n, i) for i in range(0, k + 1)) / (2**n))
+    return round(min(1.0, 2.0 * tail), 6)
+
+
+def paired_bootstrap_delta_ci(
+    values_a: list[float],
+    values_b: list[float],
+    *,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> dict[str, float | int]:
+    """Paired bootstrap 95% CI + win/loss/tie counts + exact sign test for (A - B)."""
+    if len(values_a) != len(values_b) or not values_a:
+        return {
+            "n_pairs": 0,
+            "mean_delta": 0.0,
+            "ci_95_low": 0.0,
+            "ci_95_high": 0.0,
+            "wins_a": 0,
+            "wins_b": 0,
+            "ties": 0,
+            "p_value": 1.0,
+        }
+    deltas = [a - b for a, b in zip(values_a, values_b, strict=True)]
+    n = len(deltas)
+    wins_a = sum(1 for d in deltas if d > 1e-6)
+    wins_b = sum(1 for d in deltas if d < -1e-6)
+    ties = n - wins_a - wins_b
+    mean_d = sum(deltas) / n
+    rng = random.Random(seed)
+    boot = sorted(sum(rng.choices(deltas, k=n)) / n for _ in range(n_bootstrap))
+    lo = boot[int(0.025 * (n_bootstrap - 1))]
+    hi = boot[int(0.975 * (n_bootstrap - 1))]
+    return {
+        "n_pairs": n,
+        "mean_delta": round(mean_d, 4),
+        "ci_95_low": round(lo, 4),
+        "ci_95_high": round(hi, 4),
+        "wins_a": wins_a,
+        "wins_b": wins_b,
+        "ties": ties,
+        "p_value": exact_sign_test_pvalue(wins_a, wins_b),
+    }
+
+
+def holm_bonferroni_adjust(p_values: list[float]) -> list[float]:
+    """Holm-Bonferroni step-down family-wise error rate adjusted p-values."""
+    m = len(p_values)
+    if m == 0:
+        return []
+    indexed = sorted(enumerate(p_values), key=lambda pair: pair[1])
+    adjusted = [1.0] * m
+    running_max = 0.0
+    for rank_idx, (orig_idx, p_val) in enumerate(indexed):
+        adj = min(1.0, (m - rank_idx) * p_val)
+        running_max = max(running_max, adj)
+        adjusted[orig_idx] = round(running_max, 6)
+    return adjusted
