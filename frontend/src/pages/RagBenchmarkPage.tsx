@@ -1,0 +1,484 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Download, History, ShieldCheck } from "lucide-react";
+import { Card } from "../components/ui/Card";
+import { Badge, type BadgeTone } from "../components/ui/Badge";
+import { EmptyState, ErrorState, LoadingSkeleton } from "../components/common/StateViews";
+import {
+  fetchRagEvalOverview,
+  fetchRagEvalQueries,
+  fetchRagEvalRunDetail,
+  fetchRagEvalRuns,
+  getRagEvalExportUrl,
+} from "../services/ragEvalApi";
+import { formatDateTime, humanizeToken } from "../utils/format";
+
+const STATUS_TONE: Record<string, BadgeTone> = {
+  completed: "success",
+  running: "info",
+  queued: "info",
+  partially_completed: "warning",
+  failed: "danger",
+  cancelled: "neutral",
+  stale_recovered: "warning",
+};
+
+const ABSTENTION_TONE: Record<string, BadgeTone> = {
+  TP: "success",
+  TN: "success",
+  FP: "warning",
+  FN: "danger",
+};
+
+function fmt(val: number | null | undefined, digits = 4): string {
+  if (val === null || val === undefined || Number.isNaN(val)) return "N/A";
+  return val.toFixed(digits);
+}
+
+export function RagBenchmarkPage() {
+  const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
+  const [abFilter, setAbFilter] = useState("");
+
+  const overviewQuery = useQuery({
+    queryKey: ["rag-eval", "overview"],
+    queryFn: ({ signal }) => fetchRagEvalOverview(signal),
+    retry: 0,
+  });
+
+  const runsQuery = useQuery({
+    queryKey: ["rag-eval", "runs"],
+    queryFn: ({ signal }) => fetchRagEvalRuns(signal),
+    retry: 0,
+  });
+
+  const activeRunId = selectedRunId ?? overviewQuery.data?.latest_run?.id ?? null;
+
+  const detailQuery = useQuery({
+    queryKey: ["rag-eval", "run", activeRunId],
+    queryFn: ({ signal }) => fetchRagEvalRunDetail(activeRunId as number, signal),
+    enabled: activeRunId !== null,
+    retry: 0,
+  });
+
+  const queriesQuery = useQuery({
+    queryKey: ["rag-eval", "queries", activeRunId, abFilter],
+    queryFn: ({ signal }) =>
+      fetchRagEvalQueries(activeRunId as number, abFilter || undefined, signal),
+    enabled: activeRunId !== null,
+    retry: 0,
+  });
+
+  const overallModes = useMemo(
+    () =>
+      (detailQuery.data?.metrics ?? []).filter(
+        (m) => m.scope === "overall" && m.mode !== "answer_eval"
+      ),
+    [detailQuery.data]
+  );
+
+  const ansMetric = useMemo(
+    () =>
+      (detailQuery.data?.metrics ?? []).find(
+        (m) => m.scope === "overall" && m.mode === "answer_eval"
+      ) ?? null,
+    [detailQuery.data]
+  );
+
+  const catMetrics = useMemo(
+    () =>
+      (detailQuery.data?.metrics ?? []).filter(
+        (m) => m.scope.startsWith("cat:") && m.mode === "hybrid_rrf_reranked"
+      ),
+    [detailQuery.data]
+  );
+
+  const chartData = useMemo(
+    () =>
+      overallModes.map((m) => ({
+        name: humanizeToken(m.mode),
+        recall_5: Number(m.recall_at_5.toFixed(3)),
+        recall_10: Number(m.recall_at_10.toFixed(3)),
+        mrr_10: Number(m.mrr_at_10.toFixed(3)),
+        ndcg_10: Number(m.ndcg_at_10.toFixed(3)),
+        latency_ms: Number((m.median_latency_ms ?? 0).toFixed(1)),
+      })),
+    [overallModes]
+  );
+
+  const activeRun = detailQuery.data?.run ?? overviewQuery.data?.latest_run ?? null;
+  const extraAns = (ansMetric?.extra ?? {}) as Record<string, unknown>;
+  const abstention = (extraAns.abstention ?? {}) as Record<string, number>;
+  const bestMode =
+    overallModes.length > 0
+      ? [...overallModes].sort((a, b) => b.ndcg_at_10 - a.ndcg_at_10)[0]
+      : null;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-accent" aria-hidden="true" />
+            <h2 className="text-lg font-semibold tracking-tight text-ink-primary">
+              Real-World Automated RAG Evaluation
+            </h2>
+          </div>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Controlled retrieval ablation (Dense pgvector, SQL Okapi BM25, RRF, Reranked), citation
+            validation, abstention matrix, and faithfulness scoring on live FinNews documents. Cost:
+            ₹0.
+          </p>
+        </div>
+        {activeRun ? (
+          <div className="flex items-center gap-2">
+            <a
+              href={getRagEvalExportUrl(activeRun.id, "json")}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-hover"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Export JSON
+            </a>
+            <a
+              href={getRagEvalExportUrl(activeRun.id, "csv")}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-hover"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Export CSV
+            </a>
+          </div>
+        ) : null}
+      </div>
+
+      {overviewQuery.isLoading ? (
+        <LoadingSkeleton rows={2} />
+      ) : overviewQuery.isError ? (
+        <ErrorState error={overviewQuery.error} onRetry={() => void overviewQuery.refetch()} />
+      ) : (
+        <section aria-label="RAG evaluation overview" className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          {[
+            { label: "Corpus Docs", val: activeRun?.corpus_doc_count ?? 0 },
+            { label: "Queries", val: activeRun?.total_queries ?? 0 },
+            { label: "Best nDCG@10", val: bestMode ? fmt(bestMode.ndcg_at_10) : "N/A" },
+            {
+              label: "Citation Valid %",
+              val:
+                extraAns.citation_validity_rate !== undefined
+                  ? `${(Number(extraAns.citation_validity_rate) * 100).toFixed(1)}%`
+                  : "N/A",
+            },
+            {
+              label: "Abstention Recall",
+              val:
+                abstention.recall !== undefined
+                  ? `${(Number(abstention.recall) * 100).toFixed(1)}%`
+                  : "N/A",
+            },
+            { label: "Cost", val: `₹${activeRun?.cost_inr ?? 0}` },
+          ].map((k) => (
+            <Card key={k.label} className="p-3.5">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                {k.label}
+              </p>
+              <p className="mt-1.5 font-mono text-lg font-semibold text-ink-primary">{k.val}</p>
+            </Card>
+          ))}
+        </section>
+      )}
+
+      {activeRun ? (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold text-ink-primary">
+                Run: <span className="font-mono text-xs">{activeRun.run_uid}</span>
+              </h3>
+              <Badge tone={STATUS_TONE[activeRun.status] ?? "neutral"}>
+                {humanizeToken(activeRun.status)}
+              </Badge>
+              <Badge tone="info">{activeRun.dataset_version}</Badge>
+              {activeRun.corpus_doc_count < 100 ? (
+                <Badge tone="warning">
+                  Small corpus baseline (N={activeRun.corpus_doc_count})
+                </Badge>
+              ) : null}
+            </div>
+            <span className="text-[11px] text-ink-muted">
+              Tokens: {activeRun.total_tokens.toLocaleString()} · Updated{" "}
+              {formatDateTime(activeRun.created_at)}
+            </span>
+          </div>
+        </Card>
+      ) : (
+        <EmptyState
+          title="No RAG evaluation runs yet"
+          description="Dispatch .github/workflows/rag-evaluation.yml to populate real Neon RAG evaluation metrics."
+        />
+      )}
+
+      {/* Retrieval Mode Ablation Table & Chart */}
+      {overallModes.length > 0 ? (
+        <>
+          <Card>
+            <h3 className="mb-3 text-sm font-semibold text-ink-primary">
+              Retrieval Mode Ablation (Answerable Real-World Queries)
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border-subtle text-[10px] uppercase tracking-wider text-ink-muted">
+                    <th className="py-2 pr-3">Mode</th>
+                    <th className="py-2 pr-3 text-right">n</th>
+                    <th className="py-2 pr-3 text-right">Recall@5 (95% CI)</th>
+                    <th className="py-2 pr-3 text-right">Recall@10</th>
+                    <th className="py-2 pr-3 text-right">MRR@10</th>
+                    <th className="py-2 pr-3 text-right">nDCG@5</th>
+                    <th className="py-2 pr-3 text-right">nDCG@10</th>
+                    <th className="py-2 pr-3 text-right">Hit@1 / @5</th>
+                    <th className="py-2 text-right">Med / p95 ms</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle">
+                  {overallModes.map((m) => (
+                    <tr key={m.mode}>
+                      <td className="py-2 pr-3 font-medium text-ink-primary">
+                        {humanizeToken(m.mode)}
+                      </td>
+                      <td className="py-2 pr-3 text-right font-mono">{m.n_queries}</td>
+                      <td className="py-2 pr-3 text-right font-mono font-semibold text-accent-strong">
+                        {fmt(m.recall_at_5)}
+                        {m.recall_at_5_ci_low !== null && m.recall_at_5_ci_high !== null
+                          ? ` (${m.recall_at_5_ci_low.toFixed(2)}–${m.recall_at_5_ci_high.toFixed(2)})`
+                          : ""}
+                      </td>
+                      <td className="py-2 pr-3 text-right font-mono">{fmt(m.recall_at_10)}</td>
+                      <td className="py-2 pr-3 text-right font-mono">{fmt(m.mrr_at_10)}</td>
+                      <td className="py-2 pr-3 text-right font-mono">{fmt(m.ndcg_at_5)}</td>
+                      <td className="py-2 pr-3 text-right font-mono">{fmt(m.ndcg_at_10)}</td>
+                      <td className="py-2 pr-3 text-right font-mono">
+                        {fmt(m.hit_at_1, 2)} / {fmt(m.hit_at_5, 2)}
+                      </td>
+                      <td className="py-2 text-right font-mono">
+                        {fmt(m.median_latency_ms, 1)} / {fmt(m.p95_latency_ms, 1)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <Card>
+              <h3 className="mb-3 text-sm font-semibold text-ink-primary">
+                Retrieval Quality by Mode
+              </h3>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                    <YAxis domain={[0, 1]} tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="recall_5" name="Recall@5" fill="#2563eb" />
+                    <Bar dataKey="mrr_10" name="MRR@10" fill="#10b981" />
+                    <Bar dataKey="ndcg_10" name="nDCG@10" fill="#f59e0b" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+
+            <Card>
+              <h3 className="mb-3 text-sm font-semibold text-ink-primary">
+                Abstention Confusion Matrix &amp; Judge Summary
+              </h3>
+              <div className="grid grid-cols-2 gap-3 text-center text-xs">
+                {[
+                  { label: "TP (Correct Abstain)", val: abstention.tp ?? 0, tone: "text-emerald-500" },
+                  { label: "TN (Correct Answer)", val: abstention.tn ?? 0, tone: "text-emerald-500" },
+                  { label: "FP (Over-Abstain)", val: abstention.fp ?? 0, tone: "text-amber-500" },
+                  { label: "FN (False Answer)", val: abstention.fn ?? 0, tone: "text-rose-500" },
+                ].map((c) => (
+                  <div key={c.label} className="rounded-lg border border-border-subtle p-3">
+                    <p className="text-[10px] uppercase text-ink-muted">{c.label}</p>
+                    <p className={`mt-1 font-mono text-2xl font-bold ${c.tone}`}>{c.val}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-ink-muted">
+                <span>
+                  Faithfulness:{" "}
+                  <strong className="text-ink-primary">
+                    {fmt(extraAns.avg_faithfulness as number | null, 3)}
+                  </strong>
+                </span>
+                <span>
+                  Relevance:{" "}
+                  <strong className="text-ink-primary">
+                    {fmt(extraAns.avg_relevance as number | null, 3)}
+                  </strong>
+                </span>
+                <span>
+                  Metadata-only false answers:{" "}
+                  <strong className="text-ink-primary">
+                    {String(extraAns.metadata_only_false_answers ?? 0)} /{" "}
+                    {String(extraAns.metadata_only_traps ?? 0)}
+                  </strong>
+                </span>
+              </div>
+              <p className="mt-1 text-[10px] text-ink-muted">
+                {String(extraAns.judge_note ?? "Single-family Gemini judge.")}
+              </p>
+            </Card>
+          </div>
+        </>
+      ) : null}
+
+      {/* Per-Category Breakdown */}
+      {catMetrics.length > 0 ? (
+        <Card>
+          <h3 className="mb-3 text-sm font-semibold text-ink-primary">
+            Per-Category Retrieval Breakdown (Hybrid RRF + Reranked)
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border-subtle text-[10px] uppercase text-ink-muted">
+                  <th className="py-1.5 pr-3">Category</th>
+                  <th className="py-1.5 pr-3 text-right">n</th>
+                  <th className="py-1.5 pr-3 text-right">Recall@5</th>
+                  <th className="py-1.5 pr-3 text-right">MRR@10</th>
+                  <th className="py-1.5 text-right">nDCG@10</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {catMetrics.map((m) => (
+                  <tr key={m.scope}>
+                    <td className="py-1.5 pr-3 font-medium text-ink-primary">
+                      {humanizeToken(m.scope.replace("cat:", ""))}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">{m.n_queries}</td>
+                    <td className="py-1.5 pr-3 text-right font-mono">{fmt(m.recall_at_5)}</td>
+                    <td className="py-1.5 pr-3 text-right font-mono">{fmt(m.mrr_at_10)}</td>
+                    <td className="py-1.5 text-right font-mono">{fmt(m.ndcg_at_10)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
+
+      {/* Answer Quality & Abstention Inspector */}
+      <Card>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-ink-primary">
+            Query-Level Answer, Citation &amp; Abstention Inspector
+          </h3>
+          <select
+            aria-label="Filter by abstention label"
+            value={abFilter}
+            onChange={(e) => setAbFilter(e.target.value)}
+            className="rounded border border-border-subtle bg-surface-elevated px-2 py-1 text-xs"
+          >
+            <option value="">All labels</option>
+            <option value="TP">TP — Correct Abstention</option>
+            <option value="TN">TN — Correct Answer</option>
+            <option value="FP">FP — Over-Abstention</option>
+            <option value="FN">FN — Failed to Abstain</option>
+          </select>
+        </div>
+        {!queriesQuery.data?.answers.length ? (
+          <EmptyState
+            title="No answer records for this filter"
+            description="Select a completed evaluation run or clear the filter."
+          />
+        ) : (
+          <div className="max-h-96 overflow-y-auto">
+            <table className="w-full min-w-[780px] text-left text-xs">
+              <thead className="sticky top-0 bg-surface text-[10px] uppercase text-ink-muted">
+                <tr className="border-b border-border-subtle">
+                  <th className="py-2 pr-2">Query</th>
+                  <th className="py-2 pr-2">Result</th>
+                  <th className="py-2 pr-2">Status</th>
+                  <th className="py-2 pr-2 text-right">Cites</th>
+                  <th className="py-2 pr-2 text-right">Faith</th>
+                  <th className="py-2">Question / Judge Rationale</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {queriesQuery.data.answers.map((a) => (
+                  <tr key={a.query_key}>
+                    <td className="py-2 pr-2 font-mono text-[11px]">{a.query_key}</td>
+                    <td className="py-2 pr-2">
+                      <Badge tone={ABSTENTION_TONE[a.abstention_label] ?? "neutral"}>
+                        {a.abstention_label}
+                      </Badge>
+                    </td>
+                    <td className="py-2 pr-2 font-mono text-[10px]">{a.answer_status}</td>
+                    <td className="py-2 pr-2 text-right font-mono">
+                      {a.citation_valid}/{a.citation_total}
+                    </td>
+                    <td className="py-2 pr-2 text-right font-mono">
+                      {fmt(a.faithfulness_score, 2)}
+                    </td>
+                    <td className="py-2 text-ink-secondary">
+                      <span className="font-medium text-ink-primary">{a.query_text}</span>
+                      {a.judge_rationale ? (
+                        <span className="block text-[11px] text-ink-muted">
+                          Judge: {a.judge_rationale}
+                        </span>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {/* Run History */}
+      <Card>
+        <div className="mb-3 flex items-center gap-2">
+          <History className="h-4 w-4 text-accent" aria-hidden="true" />
+          <h3 className="text-sm font-semibold text-ink-primary">RAG Evaluation Run History</h3>
+        </div>
+        {!runsQuery.data?.items.length ? (
+          <EmptyState title="No runs yet" description="Completed runs will appear here." />
+        ) : (
+          <ul className="divide-y divide-border-subtle text-xs">
+            {runsQuery.data.items.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedRunId(r.id)}
+                  className="text-left font-medium text-ink-primary hover:text-accent-strong"
+                >
+                  <span className="font-mono">{r.run_uid}</span> · N={r.corpus_doc_count} docs ·{" "}
+                  {r.completed_queries}/{r.total_queries} queries
+                </button>
+                <div className="flex items-center gap-2">
+                  <Badge tone={STATUS_TONE[r.status] ?? "neutral"}>
+                    {humanizeToken(r.status)}
+                  </Badge>
+                  <span className="text-[11px] text-ink-muted">{formatDateTime(r.created_at)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}

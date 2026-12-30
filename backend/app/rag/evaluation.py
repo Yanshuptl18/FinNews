@@ -1,26 +1,144 @@
-"""Phase 5 RAG evaluation metrics (nDCG@K, rerank ablation, citation & evidence coverage)."""
+"""Phase 5 & Phase 20 RAG evaluation metrics (graded nDCG@K, Hit@K, abstention, numeric norms)."""
 
 from __future__ import annotations
 
 import math
+import random
+import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from app.knowledge.evaluation import precision_at_k, recall_at_k, reciprocal_rank
 
+_UNIT_MULTIPLIERS: dict[str, float] = {
+    "k": 1e3,
+    "thousand": 1e3,
+    "m": 1e6,
+    "mn": 1e6,
+    "million": 1e6,
+    "b": 1e9,
+    "bn": 1e9,
+    "billion": 1e9,
+    "t": 1e12,
+    "tn": 1e12,
+    "trillion": 1e12,
+}
 
-def ndcg_at_k(retrieved_doc_ids: list[int], relevant: frozenset[int], k: int) -> float:
-    """Compute binary-relevance normalized Discounted Cumulative Gain at K."""
-    if not relevant:
+_FIN_NUM_RE = re.compile(
+    r"(?<![a-zA-Z])"
+    r"(?:[$€£₹]\s*)?"
+    r"(\d+(?:,\d{3})*(?:\.\d+)?)"
+    r"(?:\s*(trillion|billion|million|thousand|tn|bn|mn|t|b|m|k|%|percent))?"
+    r"(?![a-zA-Z])",
+    re.IGNORECASE,
+)
+
+
+def ndcg_at_k(
+    retrieved_doc_ids: list[int],
+    relevant: frozenset[int] | Mapping[int, int],
+    k: int,
+) -> float:
+    """Compute binary or graded (2^g - 1) normalized Discounted Cumulative Gain at K."""
+    grades: dict[int, int] = (
+        {int(doc_id): max(0, int(g)) for doc_id, g in relevant.items() if g > 0}
+        if isinstance(relevant, Mapping)
+        else {int(doc_id): 1 for doc_id in relevant}
+    )
+    if not grades:
         return 1.0 if not retrieved_doc_ids[:k] else 0.0
     dcg = 0.0
     seen: set[int] = set()
     for rank, doc_id in enumerate(retrieved_doc_ids[:k], start=1):
-        if doc_id in relevant and doc_id not in seen:
+        g = grades.get(doc_id, 0)
+        if g > 0 and doc_id not in seen:
             seen.add(doc_id)
-            dcg += 1.0 / math.log2(rank + 1)
-    ideal_hits = min(k, len(relevant))
-    idcg = sum(1.0 / math.log2(rank + 1) for rank in range(1, ideal_hits + 1))
+            dcg += ((2**g) - 1) / math.log2(rank + 1)
+    ideal_grades = sorted(grades.values(), reverse=True)[:k]
+    idcg = sum(((2**g) - 1) / math.log2(rank + 1) for rank, g in enumerate(ideal_grades, start=1))
     return (dcg / idcg) if idcg > 0 else 0.0
+
+
+def hit_rate_at_k(retrieved_doc_ids: list[int], relevant: frozenset[int], k: int) -> float:
+    """Return 1.0 if at least one relevant doc appears in top K, else 0.0."""
+    if not relevant:
+        return 1.0 if not retrieved_doc_ids[:k] else 0.0
+    return 1.0 if any(doc_id in relevant for doc_id in retrieved_doc_ids[:k]) else 0.0
+
+
+def normalize_financial_numbers(text: str) -> set[str]:
+    """Extract canonical numeric magnitudes so '$68M' == '68 million' and '10.0' == '10'."""
+    out: set[str] = set()
+    for num_str, unit_raw in _FIN_NUM_RE.findall(text or ""):
+        try:
+            val = float(num_str.replace(",", ""))
+        except ValueError:
+            continue
+        unit = (unit_raw or "").lower()
+        if unit in _UNIT_MULTIPLIERS:
+            val *= _UNIT_MULTIPLIERS[unit]
+        # Canonicalize floats without spurious trailing zeros
+        if val == int(val):
+            out.add(str(int(val)))
+        else:
+            out.add(f"{val:.6f}".rstrip("0").rstrip("."))
+    return out
+
+
+def bootstrap_mean_ci(
+    values: list[float],
+    *,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> dict[str, float]:
+    """Percentile bootstrap 95% CI for mean retrieval/evaluation metrics."""
+    if not values:
+        return {"mean": 0.0, "ci_95_low": 0.0, "ci_95_high": 0.0}
+    mean_val = sum(values) / len(values)
+    rng = random.Random(seed)
+    n = len(values)
+    samples = sorted(sum(rng.choices(values, k=n)) / n for _ in range(n_bootstrap))
+    lo = samples[int(0.025 * (n_bootstrap - 1))]
+    hi = samples[int(0.975 * (n_bootstrap - 1))]
+    return {
+        "mean": round(mean_val, 4),
+        "ci_95_low": round(lo, 4),
+        "ci_95_high": round(hi, 4),
+    }
+
+
+def abstention_confusion_matrix(
+    records: list[tuple[bool, bool]],
+) -> dict[str, float | int]:
+    """Compute abstention confusion matrix from (is_unanswerable, did_abstain) tuples.
+
+    - TP: unanswerable AND abstained (correct abstention)
+    - TN: answerable AND answered (correct answer)
+    - FP: answerable AND abstained (over-abstention)
+    - FN: unanswerable AND answered (hallucination / failure to abstain)
+    """
+    tp = tn = fp = fn = 0
+    for is_unanswerable, did_abstain in records:
+        if is_unanswerable and did_abstain:
+            tp += 1
+        elif not is_unanswerable and not did_abstain:
+            tn += 1
+        elif not is_unanswerable and did_abstain:
+            fp += 1
+        else:
+            fn += 1
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    over_abstention = fp / (tn + fp) if (tn + fp) > 0 else 0.0
+    return {
+        "tp": tp,
+        "tn": tn,
+        "fp": fp,
+        "fn": fn,
+        "precision": round(precision, 4),
+        "recall": round(recall, 4),
+        "over_abstention_rate": round(over_abstention, 4),
+    }
 
 
 @dataclass(frozen=True)

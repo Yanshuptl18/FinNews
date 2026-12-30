@@ -11,6 +11,7 @@ import {
   Globe2,
   LayoutDashboard,
   Newspaper,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
@@ -118,6 +119,12 @@ export const NAV_GROUPS: NavGroup[] = [
         path: "/benchmark",
         icon: FlaskConical,
         description: "Cloud sentiment model evaluation & comparison",
+      },
+      {
+        label: "RAG Evaluation",
+        path: "/rag-benchmark",
+        icon: ShieldCheck,
+        description: "Real-world retrieval ablation, abstention & citation audit",
       },
     ],
   },

@@ -237,9 +237,21 @@ def run_rag_pipeline(
             if res.degraded_reason and res.degraded_reason not in degraded_reasons:
                 degraded_reasons.append(res.degraded_reason)
 
-        # Preserve component timing estimates from hybrid backend info when available.
-        dense_ms_acc += float(res.latency_ms) if res.mode == "dense_only_fallback" else 0.0
-        sparse_ms_acc += float(res.latency_ms) if res.mode == "sparse_only_fallback" else 0.0
+        # Record true per-modality latency from hybrid backend metadata when available.
+        dense_backend = res.backend_info.get("dense_backend")
+        sparse_backend = res.backend_info.get("sparse_backend")
+        dense_lat = (
+            float(res.backend_info["dense_latency_ms"])
+            if res.backend_info.get("dense_latency_ms") is not None
+            else (float(res.latency_ms) if dense_backend and not sparse_backend else 0.0)
+        )
+        sparse_lat = (
+            float(res.backend_info["sparse_latency_ms"])
+            if res.backend_info.get("sparse_latency_ms") is not None
+            else (float(res.latency_ms) if sparse_backend and not dense_backend else 0.0)
+        )
+        dense_ms_acc += dense_lat
+        sparse_ms_acc += sparse_lat
 
         for hit in res.hits:
             cid = hit.provenance.chunk_id

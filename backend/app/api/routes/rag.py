@@ -244,7 +244,7 @@ def rag_status(settings: Settings = Depends(get_settings)) -> RagStatusResponse:
 
     return RagStatusResponse(
         phase=settings.app_phase,
-        llm_answer_generation_enabled=False,
+        llm_answer_generation_enabled=bool(settings.gemini_api_key.strip()),
         embedding_configured=configured,
         embedding_status_detail=detail,
         metrics=global_rag_metrics.snapshot(),

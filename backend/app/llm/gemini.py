@@ -40,9 +40,32 @@ def classify_gemini_error(status_code: int, body_text: str) -> LLMError:
     """Map Gemini HTTP error codes and messages into strict cost-safe error categories."""
     lower = body_text.lower()
 
-    if any(
-        phrase in lower
-        for phrase in ("billing", "payment required", "enable billing", "paid tier required")
+    # Check HTTP 429 BEFORE substring matching "billing", because Google's standard
+    # free-tier 429 quota boilerplate includes "plan and billing details".
+    if status_code == 429:
+        if "per day" in lower or "daily" in lower or "rpd" in lower:
+            return LLMQuotaError(
+                "Gemini daily free-tier request quota exhausted. No paid fallback enabled.",
+                category="daily_quota_exhausted",
+                status_code=429,
+                retryable=False,
+            )
+        if "token" in lower or "tpm" in lower:
+            return LLMQuotaError(
+                "Gemini free-tier token quota exhausted. No paid fallback enabled.",
+                category="token_quota_exhausted",
+                status_code=429,
+                retryable=False,
+            )
+        return LLMQuotaError(
+            "Gemini free-tier rate limit reached (HTTP 429). No paid fallback enabled.",
+            category="rate_limit_exhausted",
+            status_code=429,
+            retryable=True,
+        )
+
+    if status_code == 402 or any(
+        phrase in lower for phrase in ("payment required", "enable billing", "paid tier required")
     ):
         return LLMBillingRequiredError(
             "Gemini reported that paid billing is required for this model/project. "
@@ -68,28 +91,6 @@ def classify_gemini_error(status_code: int, body_text: str) -> LLMError:
             category="model_unavailable",
             status_code=404,
             retryable=False,
-        )
-
-    if status_code == 429:
-        if "per day" in lower or "daily" in lower or "rpd" in lower:
-            return LLMQuotaError(
-                "Gemini daily free-tier request quota exhausted. No paid fallback enabled.",
-                category="daily_quota_exhausted",
-                status_code=429,
-                retryable=False,
-            )
-        if "token" in lower or "tpm" in lower:
-            return LLMQuotaError(
-                "Gemini free-tier token quota exhausted. No paid fallback enabled.",
-                category="token_quota_exhausted",
-                status_code=429,
-                retryable=False,
-            )
-        return LLMQuotaError(
-            "Gemini free-tier rate limit reached (HTTP 429). No paid fallback enabled.",
-            category="rate_limit_exhausted",
-            status_code=429,
-            retryable=True,
         )
 
     if status_code == 400:

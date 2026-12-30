@@ -35,6 +35,15 @@ from app.models.lifecycle import (
     CleanupRun,
     ManualRefreshRequest,
 )
+from app.models.rag_eval import (
+    ALLOWED_RAG_EVAL_MODES,
+    ALLOWED_RAG_EVAL_STATUSES,
+    RagEvalAnswerResult,
+    RagEvalMetric,
+    RagEvalQuery,
+    RagEvalRetrievalResult,
+    RagEvalRun,
+)
 from app.models.research import (
     ALLOWED_REPORT_STATUSES,
     ALLOWED_REPORT_TYPES,
@@ -48,6 +57,8 @@ __all__ = [
     "ALLOWED_EMBEDDING_STATUSES",
     "ALLOWED_IDENTIFIER_TYPES",
     "ALLOWED_INGESTION_STATUSES",
+    "ALLOWED_RAG_EVAL_MODES",
+    "ALLOWED_RAG_EVAL_STATUSES",
     "ALLOWED_REFRESH_STATUSES",
     "ALLOWED_REPORT_STATUSES",
     "ALLOWED_REPORT_TYPES",
@@ -74,6 +85,11 @@ __all__ = [
     "EventDocument",
     "IngestionRun",
     "ManualRefreshRequest",
+    "RagEvalAnswerResult",
+    "RagEvalMetric",
+    "RagEvalQuery",
+    "RagEvalRetrievalResult",
+    "RagEvalRun",
     "ResearchReport",
     "SentimentResult",
 ]

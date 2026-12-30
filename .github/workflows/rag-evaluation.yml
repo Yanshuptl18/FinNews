@@ -1,0 +1,118 @@
+name: FinNews Cloud RAG Evaluation
+
+# Manual dispatch ONLY — protects Gemini free-tier daily quota.
+on:
+  workflow_dispatch:
+    inputs:
+      run_uid:
+        description: "RAG eval run UID created by Render coordinator (optional)"
+        required: false
+        default: ""
+      modes:
+        description: "Comma-separated retrieval ablation modes"
+        required: true
+        default: "dense_only,sparse_bm25,hybrid_rrf,hybrid_rrf_reranked"
+      max_queries:
+        description: "Optional query limit (0 = all 36 queries)"
+        required: false
+        default: "0"
+      with_answers:
+        description: "Run grounded answer generation & abstention evaluation"
+        type: boolean
+        required: false
+        default: true
+      with_judge:
+        description: "Run Gemini faithfulness judge on generated answers"
+        type: boolean
+        required: false
+        default: true
+      pacing_seconds:
+        description: "Delay between Gemini API calls in seconds"
+        required: false
+        default: "4.2"
+
+concurrency:
+  group: finnews-rag-evaluation
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rag-eval:
+    name: Run cloud RAG evaluation worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      LLM_PROVIDER: gemini
+      EMBEDDING_PROVIDER: gemini
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Apply isolated Phase 20 Alembic migration (0007)
+        working-directory: backend
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "ERROR: DATABASE_URL secret is missing."
+            exit 1
+          fi
+          alembic upgrade head
+
+      - name: Execute cloud RAG evaluation worker
+        env:
+          INPUT_RUN_UID: ${{ inputs.run_uid }}
+          INPUT_MODES: ${{ inputs.modes }}
+          INPUT_MAX_QUERIES: ${{ inputs.max_queries }}
+          INPUT_WITH_ANSWERS: ${{ inputs.with_answers }}
+          INPUT_WITH_JUDGE: ${{ inputs.with_judge }}
+          INPUT_PACING: ${{ inputs.pacing_seconds }}
+          GH_RUN_ID: ${{ github.run_id }}
+        run: |
+          RUN_ID="${INPUT_RUN_UID:-rageval-gha-${GH_RUN_ID}}"
+          EXTRA_FLAGS=""
+          if [ "$INPUT_WITH_ANSWERS" = "false" ]; then
+            EXTRA_FLAGS="$EXTRA_FLAGS --no-answers"
+          fi
+          if [ "$INPUT_WITH_JUDGE" = "false" ]; then
+            EXTRA_FLAGS="$EXTRA_FLAGS --no-judge"
+          fi
+          python backend/evaluation/rag/rag_eval_worker.py \
+            --run-uid "$RUN_ID" \
+            --modes "$INPUT_MODES" \
+            --max-queries "${INPUT_MAX_QUERIES:-0}" \
+            --pacing-seconds "${INPUT_PACING:-4.2}" \
+            --workflow-run-id "$GH_RUN_ID" \
+            $EXTRA_FLAGS
+
+      - name: Mark RAG eval cancelled or failed in Neon
+        if: cancelled() || failure()
+        env:
+          INPUT_RUN_UID: ${{ inputs.run_uid }}
+          GH_RUN_ID: ${{ github.run_id }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ -n "$DATABASE_URL" ]; then
+            RUN_ID="${INPUT_RUN_UID:-rageval-gha-${GH_RUN_ID}}"
+            TARGET="failed"
+            if [ "$JOB_STATUS" = "cancelled" ]; then
+              TARGET="cancelled"
+            fi
+            python backend/evaluation/rag/rag_eval_worker.py \
+              --run-uid "$RUN_ID" \
+              --mark-status "$TARGET" \
+              --mark-message "GitHub Actions job ended with status=${JOB_STATUS}."
+          fi

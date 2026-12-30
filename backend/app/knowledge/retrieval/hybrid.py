@@ -83,6 +83,7 @@ def search_hybrid(
     embedding_provider: BaseEmbeddingProvider | None = None,
     query_vector: list[float] | None = None,
     expected_dimensions: int | None = None,
+    embedding_model: str | None = None,
     top_k: int = 10,
     dense_candidates: int = 25,
     sparse_candidates: int = 25,
@@ -106,6 +107,7 @@ def search_hybrid(
                 expected_dimensions=expected_dimensions,
                 top_k=dense_candidates,
                 filters=filters,
+                embedding_model=embedding_model,
             )
         elif embedding_provider is not None:
             configured, reason = embedding_provider.is_configured()
@@ -167,6 +169,8 @@ def search_hybrid(
         "rrf_k": rrf_k,
         "dense_candidates_returned": len(dense_hits),
         "sparse_candidates_returned": len(sparse_hits),
+        "dense_latency_ms": dense_res.latency_ms if dense_res else 0.0,
+        "sparse_latency_ms": sparse_res.latency_ms if sparse_res else 0.0,
         "dense_backend": dense_res.backend_info if dense_res else None,
         "sparse_backend": sparse_res.backend_info if sparse_res else None,
     }

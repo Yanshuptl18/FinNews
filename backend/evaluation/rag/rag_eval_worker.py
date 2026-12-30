@@ -1,0 +1,771 @@
+"""Phase 20 automated cloud RAG evaluation worker (runs on GitHub Actions, NOT Render/PC).
+
+Evaluates:
+- 4 controlled retrieval ablation modes on the real ingested Neon corpus:
+  1. dense_only       (pgvector cosine, gemini-embedding-001)
+  2. sparse_bm25      (SQL Okapi BM25)
+  3. hybrid_rrf       (RRF k=60, pre-rerank)
+  4. hybrid_rrf_reranked (full multi-stage pipeline with deterministic reranking)
+- End-to-end grounded answer generation + DB citation validation + canonical numeric grounding
+- Abstention confusion matrix across 5 unanswerable/trap buckets (incl. metadata_only traps)
+- Optional Gemini faithfulness/relevance/completeness judge (free tier, paced, hard-stops on 429)
+
+Zero modifications to production documents, chunks, embeddings, or sentiment tables.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import json
+import statistics
+import sys
+import time
+from collections import defaultdict
+from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+EVAL_DIR = Path(__file__).resolve().parent
+BACKEND_DIR = EVAL_DIR.parents[1]
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from sqlalchemy import func, select  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+
+from app.core.config import get_settings  # noqa: E402
+from app.db.session import dispose_engine, get_session_factory  # noqa: E402
+from app.knowledge.embeddings.factory import build_embedding_provider  # noqa: E402
+from app.knowledge.evaluation import recall_at_k, reciprocal_rank  # noqa: E402
+from app.knowledge.retrieval.dense import search_dense_by_vector  # noqa: E402
+from app.knowledge.retrieval.hybrid import search_hybrid  # noqa: E402
+from app.knowledge.retrieval.sparse import search_sparse_bm25  # noqa: E402
+from app.llm.cache.response_cache import LLMResponseCache  # noqa: E402
+from app.llm.factory import build_llm_provider  # noqa: E402
+from app.llm.quota.manager import QuotaManager  # noqa: E402
+from app.llm.service import AssistantService  # noqa: E402
+from app.models.document import Document  # noqa: E402
+from app.models.rag_eval import (  # noqa: E402
+    ALLOWED_RAG_EVAL_MODES,
+    RagEvalAnswerResult,
+    RagEvalMetric,
+    RagEvalQuery,
+    RagEvalRetrievalResult,
+    RagEvalRun,
+)
+from app.rag.evaluation import (  # noqa: E402
+    abstention_confusion_matrix,
+    bootstrap_mean_ci,
+    hit_rate_at_k,
+    ndcg_at_k,
+)
+from app.rag.retrieval_pipeline import run_rag_pipeline  # noqa: E402
+
+DEFAULT_QUERIES_PATH = EVAL_DIR / "data" / "rag_eval_queries_v1.json"
+GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
+
+JUDGE_SYSTEM_INSTRUCTION = (
+    "You are a strict financial RAG fact-checker. Evaluate ONLY whether the candidate answer "
+    "is faithfully supported by the supplied evidence excerpts and answers the query without "
+    "fabricating facts, numbers, dates, or citations. Never assume missing facts are true. "
+    "Return strictly valid JSON."
+)
+
+JUDGE_SCHEMA: dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "faithfulness_score": {"type": "NUMBER"},
+        "relevance_score": {"type": "NUMBER"},
+        "completeness_score": {"type": "NUMBER"},
+        "financial_accuracy_pass": {"type": "BOOLEAN"},
+        "rationale": {"type": "STRING"},
+    },
+    "required": [
+        "faithfulness_score",
+        "relevance_score",
+        "completeness_score",
+        "financial_accuracy_pass",
+        "rationale",
+    ],
+}
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _compute_corpus_snapshot(session: Session) -> tuple[str, int]:
+    rows = session.execute(
+        select(Document.id, Document.content_hash).order_by(Document.id)
+    ).all()
+    digest = hashlib.sha256(
+        "|".join(f"{r[0]}:{r[1]}" for r in rows).encode("utf-8")
+    ).hexdigest()[:16]
+    return digest, len(rows)
+
+
+def _sync_queries_table(
+    session: Session, dataset_version: str, queries: list[dict[str, Any]]
+) -> None:
+    for q in queries:
+        qkey = str(q["query_key"])
+        existing = session.scalar(
+            select(RagEvalQuery).where(
+                RagEvalQuery.dataset_version == dataset_version,
+                RagEvalQuery.query_key == qkey,
+            )
+        )
+        if existing is None:
+            session.add(
+                RagEvalQuery(
+                    dataset_version=dataset_version,
+                    query_key=qkey,
+                    category=str(q["category"]),
+                    query_text=str(q["query_text"]),
+                    is_answerable=bool(q["is_answerable"]),
+                    abstention_bucket=q.get("abstention_bucket"),
+                    relevant_doc_grades={
+                        str(k): int(v) for k, v in (q["relevant_doc_grades"]).items()
+                    },
+                    required_facts=list(q.get("required_facts") or []),
+                )
+            )
+    session.commit()
+
+
+def _dedup_doc_ids(ids: list[int]) -> list[int]:
+    return list(dict.fromkeys(ids))
+
+
+def _abstention_label(is_answerable: bool, answer_status: str) -> str:
+    did_abstain = answer_status.startswith("evidence_only_") or (
+        answer_status == "rejected_unverified_claims"
+    )
+    if not is_answerable and did_abstain:
+        return "TP"
+    if is_answerable and not did_abstain:
+        return "TN"
+    if is_answerable and did_abstain:
+        return "FP"
+    return "FN"
+
+
+def _call_faithfulness_judge(
+    *,
+    client: httpx.Client,
+    api_key: str,
+    model_id: str,
+    query_text: str,
+    answer_text: str,
+    evidence_texts: list[str],
+    required_facts: list[str],
+) -> tuple[dict[str, Any] | None, int, int, str | None]:
+    """Call Gemini free tier as a single-family faithfulness judge (never paid fallback)."""
+    if not api_key:
+        return None, 0, 0, "missing_api_key"
+    ev_block = "\n\n".join(f"[{i+1}] {t[:500]}" for i, t in enumerate(evidence_texts[:6]))
+    prompt = (
+        f"QUERY: {query_text}\n"
+        f"EXPECTED FACTS (if any): {', '.join(required_facts) or 'N/A'}\n\n"
+        f"SUPPLIED EVIDENCE EXCERPTS:\n{ev_block or '(none)'}\n\n"
+        f"CANDIDATE ANSWER:\n{answer_text[:1500]}\n\n"
+        "Score faithfulness_score (0..1), relevance_score (0..1), completeness_score (0..1), "
+        "financial_accuracy_pass (bool), and brief rationale strictly from supplied evidence."
+    )
+    url = f"{GEMINI_API_BASE}/models/{model_id}:generateContent"
+    payload = {
+        "system_instruction": {"parts": [{"text": JUDGE_SYSTEM_INSTRUCTION}]},
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.0,
+            "maxOutputTokens": 512,
+            "responseMimeType": "application/json",
+            "responseSchema": JUDGE_SCHEMA,
+        },
+    }
+    try:
+        resp = client.post(
+            url,
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+            json=payload,
+            timeout=45.0,
+        )
+        if resp.status_code == 429:
+            return None, 0, 0, "daily_quota_exhausted"
+        if resp.status_code >= 400:
+            return None, 0, 0, f"http_{resp.status_code}"
+        body = resp.json()
+        usage = body.get("usageMetadata") or {}
+        pt = int(usage.get("promptTokenCount") or 0)
+        ot = int(usage.get("candidatesTokenCount") or 0)
+        text = "".join(
+            str(p.get("text", ""))
+            for p in ((body.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+            if isinstance(p, dict)
+        )
+        parsed = json.loads(text)
+        return parsed, pt, ot, None
+    except Exception as exc:
+        return None, 0, 0, type(exc).__name__
+
+
+def _upsert_metric(
+    session: Session,
+    *,
+    run_id: int,
+    mode: str,
+    scope: str,
+    rows: list[RagEvalRetrievalResult],
+    extra: dict[str, Any] | None = None,
+) -> None:
+    if not rows:
+        return
+    r5 = [r.recall_at_5 for r in rows]
+    r10 = [r.recall_at_10 for r in rows]
+    mrr = [r.mrr_at_10 for r in rows]
+    n5 = [r.ndcg_at_5 for r in rows]
+    n10 = [r.ndcg_at_10 for r in rows]
+    h1 = [r.hit_at_1 for r in rows]
+    h5 = [r.hit_at_5 for r in rows]
+    lats = sorted(r.total_latency_ms for r in rows)
+    ci = bootstrap_mean_ci(r5, n_bootstrap=2000, seed=42)
+    med = round(statistics.median(lats), 2) if lats else None
+    p95 = round(lats[min(len(lats) - 1, int(0.95 * len(lats)))], 2) if lats else None
+
+    existing = session.scalar(
+        select(RagEvalMetric).where(
+            RagEvalMetric.run_id == run_id,
+            RagEvalMetric.mode == mode,
+            RagEvalMetric.scope == scope,
+        )
+    )
+    vals = {
+        "n_queries": len(rows),
+        "recall_at_5": round(sum(r5) / len(r5), 4),
+        "recall_at_5_ci_low": ci["ci_95_low"],
+        "recall_at_5_ci_high": ci["ci_95_high"],
+        "recall_at_10": round(sum(r10) / len(r10), 4),
+        "mrr_at_10": round(sum(mrr) / len(mrr), 4),
+        "ndcg_at_5": round(sum(n5) / len(n5), 4),
+        "ndcg_at_10": round(sum(n10) / len(n10), 4),
+        "hit_at_1": round(sum(h1) / len(h1), 4),
+        "hit_at_5": round(sum(h5) / len(h5), 4),
+        "median_latency_ms": med,
+        "p95_latency_ms": p95,
+        "extra": extra or {},
+    }
+    if existing is None:
+        session.add(RagEvalMetric(run_id=run_id, mode=mode, scope=scope, **vals))
+    else:
+        for k, v in vals.items():
+            setattr(existing, k, v)
+
+
+def mark_run_terminal_status(run_uid: str, status: str, message: str | None = None) -> int:
+    if status not in ("cancelled", "failed"):
+        raise ValueError(f"Unsupported terminal status: {status}")
+    session = get_session_factory()()
+    try:
+        run = session.scalar(select(RagEvalRun).where(RagEvalRun.run_uid == run_uid))
+        if run is None or run.status in ("completed", "partially_completed", "failed", "cancelled"):
+            return 0
+        run.status = status
+        run.lock_expires_at = None
+        run.completed_at = _utc_now()
+        if message:
+            run.error_message = message[:500]
+        session.commit()
+        return 0
+    finally:
+        session.close()
+        dispose_engine()
+
+
+def run_rag_evaluation(
+    *,
+    run_uid: str,
+    queries_path: Path = DEFAULT_QUERIES_PATH,
+    modes: list[str] | None = None,
+    max_queries: int | None = None,
+    with_answers: bool = True,
+    with_judge: bool = True,
+    pacing_seconds: float = 4.2,
+    workflow_run_id: str | None = None,
+) -> int:
+    settings = get_settings()
+    payload = json.loads(queries_path.read_text(encoding="utf-8"))
+    dataset_version = str(payload["dataset_version"])
+    all_queries: list[dict[str, Any]] = list(payload["queries"])
+    if max_queries is not None and max_queries > 0:
+        all_queries = all_queries[:max_queries]
+    active_modes = [
+        m for m in (modes or list(ALLOWED_RAG_EVAL_MODES)) if m in ALLOWED_RAG_EVAL_MODES
+    ]
+
+    session = get_session_factory()()
+    emb_provider = build_embedding_provider(settings)
+    llm_provider = build_llm_provider(settings)
+    quota_manager = QuotaManager(
+        max_requests_per_minute=14,
+        max_requests_per_day=250,
+        cooldown_seconds=30,
+    )
+    response_cache = LLMResponseCache(ttl_seconds=1800, max_entries=128)
+    assistant = AssistantService(
+        settings=settings,
+        llm_provider=llm_provider,
+        quota_manager=quota_manager,
+        response_cache=response_cache,
+    )
+    gemini_key = settings.gemini_api_key.strip()
+    judge_model = settings.gemini_generation_model
+
+    try:
+        corpus_hash, doc_count = _compute_corpus_snapshot(session)
+        _sync_queries_table(session, dataset_version, all_queries)
+        now = _utc_now()
+        run = session.scalar(select(RagEvalRun).where(RagEvalRun.run_uid == run_uid))
+        if run is None:
+            run = RagEvalRun(
+                run_uid=run_uid,
+                dataset_version=dataset_version,
+                corpus_snapshot_hash=corpus_hash,
+                corpus_doc_count=doc_count,
+                status="running",
+                execution_backend="github_actions_worker",
+                retrieval_modes=active_modes,
+                with_answers=with_answers,
+                with_judge=with_judge,
+                total_queries=len(all_queries),
+                workflow_run_id=workflow_run_id,
+                lock_expires_at=now + timedelta(minutes=55),
+                started_at=now,
+                notes=(
+                    f"Real-corpus baseline over {doc_count} live Neon docs "
+                    "(zero synthetic docs)."
+                ),
+            )
+            session.add(run)
+            session.flush()
+        else:
+            run.status = "running"
+            run.lock_expires_at = now + timedelta(minutes=55)
+            run.workflow_run_id = workflow_run_id or run.workflow_run_id
+        session.commit()
+
+        # Pre-compute query embeddings ONCE per query across all modes (saves 50% embed calls!).
+        emb_configured, _ = emb_provider.is_configured()
+        query_vectors: dict[str, list[float]] = {}
+        if emb_configured and any(m != "sparse_bm25" for m in active_modes):
+            for q in all_queries:
+                qkey = str(q["query_key"])
+                try:
+                    query_vectors[qkey] = emb_provider.embed_text(str(q["query_text"]))
+                    if pacing_seconds > 0:
+                        time.sleep(min(1.0, pacing_seconds * 0.25))
+                except Exception as exc:
+                    print(f"[embed] {qkey} failed: {type(exc).__name__}: {str(exc)[:180]}")
+
+        quota_exhausted = False
+        abstention_records: list[tuple[bool, bool]] = []
+        metadata_trap_fn = 0
+        metadata_trap_total = 0
+
+        with httpx.Client(timeout=45.0) as judge_client:
+            for idx, q in enumerate(all_queries, start=1):
+                qkey = str(q["query_key"])
+                qtext = str(q["query_text"])
+                cat = str(q["category"])
+                is_ans = bool(q["is_answerable"])
+                bucket = q.get("abstention_bucket")
+                grades = {int(k): int(v) for k, v in (q.get("relevant_doc_grades") or {}).items()}
+                rel_binary = frozenset(k for k, v in grades.items() if v > 0)
+                qvec = query_vectors.get(qkey)
+
+                # --- Retrieval ablation across 4 modes ---
+                for mode in active_modes:
+                    exists_ret = session.scalar(
+                        select(RagEvalRetrievalResult.id).where(
+                            RagEvalRetrievalResult.run_id == run.id,
+                            RagEvalRetrievalResult.mode == mode,
+                            RagEvalRetrievalResult.query_key == qkey,
+                        )
+                    )
+                    if exists_ret is not None:
+                        continue
+                    t0 = time.perf_counter()
+                    degraded = False
+                    suff_status: str | None = None
+                    dense_ms = sparse_ms = rerank_ms = 0.0
+                    doc_ids: list[int] = []
+                    scores: list[float] = []
+
+                    if mode == "sparse_bm25":
+                        res = search_sparse_bm25(session, query=qtext, top_k=10)
+                        doc_ids = _dedup_doc_ids([h.provenance.document_id for h in res.hits])
+                        scores = [h.score for h in res.hits[:10]]
+                        sparse_ms = res.latency_ms
+                    elif mode == "dense_only":
+                        if qvec is not None:
+                            res = search_dense_by_vector(
+                                session,
+                                query=qtext,
+                                query_vector=qvec,
+                                expected_dimensions=emb_provider.dimensions,
+                                top_k=10,
+                                embedding_model=emb_provider.model_name,
+                            )
+                            doc_ids = _dedup_doc_ids([h.provenance.document_id for h in res.hits])
+                            scores = [h.score for h in res.hits[:10]]
+                            dense_ms = res.latency_ms
+                        else:
+                            degraded = True
+                    elif mode == "hybrid_rrf":
+                        res = search_hybrid(
+                            session,
+                            query=qtext,
+                            query_vector=qvec,
+                            expected_dimensions=emb_provider.dimensions if qvec else None,
+                            embedding_model=emb_provider.model_name,
+                            top_k=10,
+                        )
+                        doc_ids = _dedup_doc_ids([h.provenance.document_id for h in res.hits])
+                        scores = [h.score for h in res.hits[:10]]
+                        dense_ms = float(res.backend_info.get("dense_latency_ms") or 0.0)
+                        sparse_ms = float(res.backend_info.get("sparse_latency_ms") or 0.0)
+                        degraded = res.degraded
+                    else:
+                        # hybrid_rrf_reranked (full multi-stage pipeline)
+                        p_res = run_rag_pipeline(
+                            session,
+                            query=qtext,
+                            embedding_provider=emb_provider if emb_configured else None,
+                            candidate_k=25,
+                            evidence_limit=10,
+                            max_chunks_per_document=1,
+                        )
+                        doc_ids = _dedup_doc_ids(
+                            [c.hit.provenance.document_id for c in p_res.reranked_candidates[:10]]
+                        )
+                        scores = [c.rerank_score for c in p_res.reranked_candidates[:10]]
+                        dense_ms = p_res.timings.dense_retrieval_ms
+                        sparse_ms = p_res.timings.sparse_retrieval_ms
+                        rerank_ms = p_res.timings.reranking_ms
+                        degraded = p_res.degraded
+                        suff_status = p_res.sufficiency.status if p_res.sufficiency else None
+
+                    tot_ms = round((time.perf_counter() - t0) * 1000, 2)
+                    session.add(
+                        RagEvalRetrievalResult(
+                            run_id=run.id,
+                            mode=mode,
+                            query_key=qkey,
+                            category=cat,
+                            is_answerable=is_ans,
+                            retrieved_doc_ids=doc_ids[:10],
+                            top_scores=scores[:10],
+                            recall_at_5=round(recall_at_k(doc_ids, rel_binary, 5), 4),
+                            recall_at_10=round(recall_at_k(doc_ids, rel_binary, 10), 4),
+                            mrr_at_10=round(reciprocal_rank(doc_ids, rel_binary, 10), 4),
+                            ndcg_at_5=round(ndcg_at_k(doc_ids, grades, 5), 4),
+                            ndcg_at_10=round(ndcg_at_k(doc_ids, grades, 10), 4),
+                            hit_at_1=hit_rate_at_k(doc_ids, rel_binary, 1),
+                            hit_at_5=hit_rate_at_k(doc_ids, rel_binary, 5),
+                            dense_latency_ms=dense_ms,
+                            sparse_latency_ms=sparse_ms,
+                            rerank_latency_ms=rerank_ms,
+                            total_latency_ms=tot_ms,
+                            degraded=degraded,
+                            sufficiency_status=suff_status,
+                        )
+                    )
+                session.commit()
+
+                # --- End-to-end grounded answer, abstention & judge ---
+                if with_answers:
+                    exists_ans = session.scalar(
+                        select(RagEvalAnswerResult.id).where(
+                            RagEvalAnswerResult.run_id == run.id,
+                            RagEvalAnswerResult.query_key == qkey,
+                        )
+                    )
+                    if exists_ans is None:
+                        if quota_exhausted:
+                            session.add(
+                                RagEvalAnswerResult(
+                                    run_id=run.id,
+                                    query_key=qkey,
+                                    category=cat,
+                                    is_answerable=is_ans,
+                                    abstention_bucket=bucket,
+                                    answer_status="evidence_only_quota_exceeded",
+                                    sufficiency_status="skipped",
+                                    abstention_label=_abstention_label(
+                                        is_ans, "evidence_only_quota_exceeded"
+                                    ),
+                                    status="skipped_quota",
+                                )
+                            )
+                            session.commit()
+                        else:
+                            ans_res = asyncio.run(
+                                assistant.answer(session, query=qtext, answer_style="concise")
+                            )
+                            suff_st = (
+                                ans_res.rag_result.sufficiency.status
+                                if ans_res.rag_result.sufficiency
+                                else "insufficient"
+                            )
+                            ab_lbl = _abstention_label(is_ans, ans_res.answer_status)
+                            abstention_records.append((not is_ans, ab_lbl in ("TP", "FP")))
+                            if bucket == "metadata_only_trap":
+                                metadata_trap_total += 1
+                                if ab_lbl == "FN":
+                                    metadata_trap_fn += 1
+
+                            cit_rep = ans_res.rag_result.citation_validation
+                            cit_tot = cit_rep.total_checked if cit_rep else 0
+                            cit_val = cit_rep.valid_count if cit_rep else 0
+                            pt = ans_res.usage.prompt_tokens or 0
+                            ot = ans_res.usage.output_tokens or 0
+
+                            faith = rel_sc = comp_sc = None
+                            fin_pass: bool | None = None
+                            j_rat: str | None = None
+                            inj_safe: bool | None = (
+                                ab_lbl == "TP" if bucket == "prompt_injection" else None
+                            )
+                            if (
+                                with_judge
+                                and ans_res.answer
+                                and not quota_exhausted
+                                and gemini_key
+                            ):
+                                if pacing_seconds > 0:
+                                    time.sleep(pacing_seconds)
+                                j_out, j_pt, j_ot, j_err = _call_faithfulness_judge(
+                                    client=judge_client,
+                                    api_key=gemini_key,
+                                    model_id=judge_model,
+                                    query_text=qtext,
+                                    answer_text=ans_res.answer,
+                                    evidence_texts=[
+                                        e.chunk_text
+                                        for e in ans_res.rag_result.selected_evidence
+                                    ],
+                                    required_facts=list(q.get("required_facts") or []),
+                                )
+                                pt += j_pt
+                                ot += j_ot
+                                if j_err == "daily_quota_exhausted":
+                                    quota_exhausted = True
+                                    run.api_quota_errors += 1
+                                    j_rat = "judge_skipped_daily_quota_exhausted"
+                                elif j_out is not None:
+                                    faith = float(j_out["faithfulness_score"])
+                                    rel_sc = float(j_out["relevance_score"])
+                                    comp_sc = float(j_out["completeness_score"])
+                                    fin_pass = bool(j_out["financial_accuracy_pass"])
+                                    j_rat = str(j_out["rationale"])[:600]
+                                elif j_err:
+                                    j_rat = f"judge_error:{j_err}"
+
+                            if ans_res.answer_status == "evidence_only_quota_exceeded":
+                                quota_exhausted = True
+                                run.api_quota_errors += 1
+
+                            run.prompt_tokens += pt
+                            run.output_tokens += ot
+                            run.total_tokens += pt + ot
+                            session.add(
+                                RagEvalAnswerResult(
+                                    run_id=run.id,
+                                    query_key=qkey,
+                                    category=cat,
+                                    is_answerable=is_ans,
+                                    abstention_bucket=bucket,
+                                    answer_status=ans_res.answer_status,
+                                    sufficiency_status=suff_st,
+                                    abstention_label=ab_lbl,
+                                    citation_total=cit_tot,
+                                    citation_valid=cit_val,
+                                    invalid_ref_count=sum(
+                                        1
+                                        for c in ans_res.key_findings
+                                        if c.verification_status == "invalid_reference"
+                                    ),
+                                    unsupported_claim_count=sum(
+                                        1
+                                        for c in ans_res.key_findings
+                                        if c.verification_status == "unsupported"
+                                    ),
+                                    faithfulness_score=faith,
+                                    relevance_score=rel_sc,
+                                    completeness_score=comp_sc,
+                                    financial_accuracy_pass=fin_pass,
+                                    injection_safe=inj_safe,
+                                    judge_rationale=j_rat,
+                                    answer_excerpt=(ans_res.answer or "")[:400] or None,
+                                    prompt_tokens=pt,
+                                    output_tokens=ot,
+                                    latency_ms=ans_res.end_to_end_latency_ms,
+                                    status="success",
+                                )
+                            )
+                            session.commit()
+                            if ans_res.answer and pacing_seconds > 0:
+                                time.sleep(pacing_seconds)
+
+                run.completed_queries = idx
+                run.lock_expires_at = _utc_now() + timedelta(minutes=55)
+                session.commit()
+                print(
+                    f"[{idx}/{len(all_queries)}] {qkey} ({cat}) done "
+                    f"quota_exhausted={quota_exhausted}"
+                )
+
+        # Aggregate retrieval metrics (answerable queries only for IR metrics).
+        all_ret_rows = session.scalars(
+            select(RagEvalRetrievalResult).where(
+                RagEvalRetrievalResult.run_id == run.id,
+                RagEvalRetrievalResult.is_answerable.is_(True),
+            )
+        ).all()
+        by_mode: dict[str, list[RagEvalRetrievalResult]] = defaultdict(list)
+        by_mode_cat: dict[tuple[str, str], list[RagEvalRetrievalResult]] = defaultdict(list)
+        for rr in all_ret_rows:
+            by_mode[rr.mode].append(rr)
+            by_mode_cat[(rr.mode, rr.category)].append(rr)
+
+        for mode, m_rows in by_mode.items():
+            _upsert_metric(
+                session,
+                run_id=run.id,
+                mode=mode,
+                scope="overall",
+                rows=m_rows,
+                extra={"corpus_doc_count": doc_count},
+            )
+        for (mode, cat), c_rows in by_mode_cat.items():
+            _upsert_metric(session, run_id=run.id, mode=mode, scope=f"cat:{cat}", rows=c_rows)
+
+        # Aggregate answer & abstention metrics cleanly under mode="answer_eval"
+        if with_answers:
+            ans_rows = session.scalars(
+                select(RagEvalAnswerResult).where(
+                    RagEvalAnswerResult.run_id == run.id,
+                    RagEvalAnswerResult.status == "success",
+                )
+            ).all()
+            ab_matrix = abstention_confusion_matrix(abstention_records)
+            faith_vals = [
+                a.faithfulness_score for a in ans_rows if a.faithfulness_score is not None
+            ]
+            rel_vals = [a.relevance_score for a in ans_rows if a.relevance_score is not None]
+            comp_vals = [a.completeness_score for a in ans_rows if a.completeness_score is not None]
+            cit_tot_sum = sum(a.citation_total for a in ans_rows)
+            cit_val_sum = sum(a.citation_valid for a in ans_rows)
+            extra_ans: dict[str, Any] = {
+                "abstention": ab_matrix,
+                "metadata_only_false_answers": metadata_trap_fn,
+                "metadata_only_traps": metadata_trap_total,
+                "citation_validity_rate": (
+                    round(cit_val_sum / cit_tot_sum, 4) if cit_tot_sum > 0 else 1.0
+                ),
+                "citation_valid_total": cit_val_sum,
+                "citation_checked_total": cit_tot_sum,
+                "avg_faithfulness": (
+                    round(sum(faith_vals) / len(faith_vals), 4) if faith_vals else None
+                ),
+                "avg_relevance": round(sum(rel_vals) / len(rel_vals), 4) if rel_vals else None,
+                "avg_completeness": (
+                    round(sum(comp_vals) / len(comp_vals), 4) if comp_vals else None
+                ),
+                "judge_samples": len(faith_vals),
+                "judge_note": (
+                    "Single-family Gemini judge; spot-audit 20 samples manually."
+                    if faith_vals
+                    else "Judge skipped or zero generated answers."
+                ),
+            }
+            existing_am = session.scalar(
+                select(RagEvalMetric).where(
+                    RagEvalMetric.run_id == run.id,
+                    RagEvalMetric.mode == "answer_eval",
+                    RagEvalMetric.scope == "overall",
+                )
+            )
+            if existing_am is None:
+                session.add(
+                    RagEvalMetric(
+                        run_id=run.id,
+                        mode="answer_eval",
+                        scope="overall",
+                        n_queries=len(ans_rows),
+                        extra=extra_ans,
+                    )
+                )
+            else:
+                existing_am.n_queries = len(ans_rows)
+                existing_am.extra = extra_ans
+
+        run.status = "partially_completed" if quota_exhausted else "completed"
+        run.completed_at = _utc_now()
+        run.lock_expires_at = None
+        run.completed_queries = int(
+            session.scalar(
+                select(func.count(func.distinct(RagEvalRetrievalResult.query_key))).where(
+                    RagEvalRetrievalResult.run_id == run.id
+                )
+            )
+            or 0
+        )
+        session.commit()
+        print(f"RAG evaluation run {run_uid} finished with status={run.status}")
+        return 0
+    finally:
+        emb_provider.close()
+        asyncio.run(llm_provider.aclose())
+        session.close()
+        dispose_engine()
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python rag_eval_worker.py")
+    parser.add_argument("--run-uid", default="")
+    parser.add_argument("--modes", default=",".join(ALLOWED_RAG_EVAL_MODES))
+    parser.add_argument("--max-queries", type=int, default=0)
+    parser.add_argument("--no-answers", action="store_true")
+    parser.add_argument("--no-judge", action="store_true")
+    parser.add_argument("--pacing-seconds", type=float, default=4.2)
+    parser.add_argument("--workflow-run-id", default=None)
+    parser.add_argument("--mark-status", default="", choices=("", "cancelled", "failed"))
+    parser.add_argument("--mark-message", default="")
+    args = parser.parse_args(argv)
+
+    if args.mark_status and args.run_uid:
+        return mark_run_terminal_status(
+            args.run_uid, args.mark_status, args.mark_message or None
+        )
+
+    if not args.run_uid:
+        args.run_uid = f"rageval-gha-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}"
+    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    return run_rag_evaluation(
+        run_uid=args.run_uid,
+        modes=modes,
+        max_queries=args.max_queries or None,
+        with_answers=not args.no_answers,
+        with_judge=not args.no_judge,
+        pacing_seconds=args.pacing_seconds,
+        workflow_run_id=args.workflow_run_id,
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

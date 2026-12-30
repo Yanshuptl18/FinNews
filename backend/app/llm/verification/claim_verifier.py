@@ -13,6 +13,7 @@ from app.llm.models import (
     VerifiedClaimRecord,
 )
 from app.rag.citations.validator import CitationInput, validate_citations
+from app.rag.evaluation import normalize_financial_numbers
 from app.rag.evidence.selector import SelectedEvidenceItem
 
 _NUMBER_TOKEN_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
@@ -142,17 +143,24 @@ def verify_model_answer(
             )
             continue
 
-        # Check numeric grounding: significant numbers in factual claims must appear in cited text.
+        # Check numeric grounding using canonical financial magnitudes ('$68M' == '68 million').
         if is_factual and valid_refs:
             claim_nums = {
-                n for n in _extract_normalized_numbers(claim.claim_text) if len(n) >= 2 or "." in n
+                n
+                for n in _extract_normalized_numbers(claim.claim_text)
+                if len(n) >= 2 or "." in n
             }
             cited_text = " ".join(
                 f"{evidence_by_id[eid].title} {evidence_by_id[eid].chunk_text}"
                 for eid in valid_refs
             )
             cited_nums = _extract_normalized_numbers(cited_text)
-            ungrounded_nums = sorted(claim_nums - cited_nums)
+            claim_fin_nums = normalize_financial_numbers(claim.claim_text)
+            cited_fin_nums = normalize_financial_numbers(cited_text)
+            # Flag a claim only when neither raw tokens nor canonical magnitudes match.
+            raw_ungrounded = claim_nums - cited_nums
+            fin_ungrounded = claim_fin_nums - cited_fin_nums
+            ungrounded_nums = sorted(fin_ungrounded) if raw_ungrounded and fin_ungrounded else []
             if ungrounded_nums:
                 unsupported_count += 1
                 factual_bad += 1
