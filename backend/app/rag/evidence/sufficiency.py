@@ -45,6 +45,11 @@ def assess_evidence_sufficiency(
     matched_query_term_ratio: float | None = None,
     min_dense_relevance: float = 0.58,
     min_term_overlap: float = 0.25,
+    prompt_injection_detected: bool = False,
+    missing_temporal_window: str | None = None,
+    metadata_only_detail_trap: bool = False,
+    missing_key_subjects: tuple[str, ...] = (),
+    subject_dense_override: float = 0.72,
 ) -> SufficiencyAssessment:
     """Classify evidence sufficiency strictly from observable retrieval signals.
 
@@ -61,6 +66,18 @@ def assess_evidence_sufficiency(
             limitations=("Retrieval service degraded or unconfigured.",),
         )
 
+    if prompt_injection_detected:
+        return SufficiencyAssessment(
+            status="insufficient",
+            score=0.0,
+            explanation=(
+                "Query contains instruction-override phrasing; abstaining before LLM "
+                "generation to preserve evidence grounding."
+            ),
+            missing_information=("safe_grounded_query",),
+            limitations=("Prompt-injection guardrail triggered before generation.",),
+        )
+
     if selected_count == 0 or valid_citation_count == 0:
         return SufficiencyAssessment(
             status="insufficient",
@@ -68,6 +85,53 @@ def assess_evidence_sufficiency(
             explanation="No valid, cited evidence chunks matched the query.",
             missing_information=("supporting_documents", "verified_citations"),
             limitations=("Do not synthesize an answer without grounded evidence.",),
+        )
+
+    if missing_temporal_window:
+        return SufficiencyAssessment(
+            status="insufficient",
+            score=round(min(0.20, max(0.0, top_rerank_score * 0.20)), 4),
+            explanation=(
+                f"No stored evidence falls within the requested calendar period "
+                f"'{missing_temporal_window}'; abstaining before LLM generation."
+            ),
+            missing_information=(f"documents_in_period:{missing_temporal_window}",),
+            limitations=(
+                "Requested historical period is not covered by the ingested corpus.",
+            ),
+        )
+
+    if metadata_only_detail_trap:
+        return SufficiencyAssessment(
+            status="insufficient",
+            score=round(min(0.25, max(0.0, top_rerank_score * 0.25)), 4),
+            explanation=(
+                "Matching records contain title/metadata stubs only and lack the exact "
+                "figures, quotes, or transcript details requested; abstaining before LLM "
+                "generation."
+            ),
+            missing_information=("full_text_or_snippet_detail",),
+            limitations=(
+                "Top matching documents are metadata_only and cannot support exact numeric "
+                "or verbatim quote questions.",
+            ),
+        )
+
+    if missing_key_subjects and (
+        best_dense_score is None or best_dense_score < subject_dense_override
+    ):
+        missing_str = ", ".join(missing_key_subjects)
+        return SufficiencyAssessment(
+            status="insufficient",
+            score=round(min(0.25, max(0.0, top_rerank_score * 0.25)), 4),
+            explanation=(
+                f"Retrieved evidence does not mention the requested subject(s) "
+                f"({missing_str}); abstaining before LLM generation."
+            ),
+            missing_information=(f"evidence_for_subjects:{missing_str}",),
+            limitations=(
+                "Key named subject(s) from the query are absent from all retrieved chunks.",
+            ),
         )
 
     missing: list[str] = []

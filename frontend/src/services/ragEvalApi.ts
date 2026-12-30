@@ -67,6 +67,7 @@ export interface RagEvalAnswerItem {
   answer_status: string;
   sufficiency_status: string;
   abstention_label: string;
+  abstention_source?: string;
   citation_total: number;
   citation_valid: number;
   invalid_ref_count: number;

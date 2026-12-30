@@ -30,6 +30,10 @@ on:
         description: "Delay between Gemini API calls in seconds"
         required: false
         default: "4.2"
+      notes:
+        description: "Optional note stored on rag_eval_runs row"
+        required: false
+        default: ""
 
 concurrency:
   group: finnews-rag-evaluation
@@ -63,7 +67,7 @@ jobs:
       - name: Install backend dependencies
         run: pip install -r backend/requirements.txt
 
-      - name: Apply isolated Phase 20 Alembic migration (0007)
+      - name: Apply Alembic migrations (head)
         working-directory: backend
         run: |
           if [ -z "$DATABASE_URL" ]; then
@@ -80,6 +84,7 @@ jobs:
           INPUT_WITH_ANSWERS: ${{ inputs.with_answers }}
           INPUT_WITH_JUDGE: ${{ inputs.with_judge }}
           INPUT_PACING: ${{ inputs.pacing_seconds }}
+          INPUT_NOTES: ${{ inputs.notes }}
           GH_RUN_ID: ${{ github.run_id }}
         run: |
           RUN_ID="${INPUT_RUN_UID:-rageval-gha-${GH_RUN_ID}}"
@@ -90,13 +95,24 @@ jobs:
           if [ "$INPUT_WITH_JUDGE" = "false" ]; then
             EXTRA_FLAGS="$EXTRA_FLAGS --no-judge"
           fi
-          python backend/evaluation/rag/rag_eval_worker.py \
-            --run-uid "$RUN_ID" \
-            --modes "$INPUT_MODES" \
-            --max-queries "${INPUT_MAX_QUERIES:-0}" \
-            --pacing-seconds "${INPUT_PACING:-4.2}" \
-            --workflow-run-id "$GH_RUN_ID" \
-            $EXTRA_FLAGS
+          if [ -n "$INPUT_NOTES" ]; then
+            python backend/evaluation/rag/rag_eval_worker.py \
+              --run-uid "$RUN_ID" \
+              --modes "$INPUT_MODES" \
+              --max-queries "${INPUT_MAX_QUERIES:-0}" \
+              --pacing-seconds "${INPUT_PACING:-4.2}" \
+              --workflow-run-id "$GH_RUN_ID" \
+              --notes "$INPUT_NOTES" \
+              $EXTRA_FLAGS
+          else
+            python backend/evaluation/rag/rag_eval_worker.py \
+              --run-uid "$RUN_ID" \
+              --modes "$INPUT_MODES" \
+              --max-queries "${INPUT_MAX_QUERIES:-0}" \
+              --pacing-seconds "${INPUT_PACING:-4.2}" \
+              --workflow-run-id "$GH_RUN_ID" \
+              $EXTRA_FLAGS
+          fi
 
       - name: Mark RAG eval cancelled or failed in Neon
         if: cancelled() || failure()

@@ -40,13 +40,28 @@ const ABSTENTION_TONE: Record<string, BadgeTone> = {
   FN: "danger",
 };
 
+const SOURCE_TONE: Record<string, BadgeTone> = {
+  gate_abstained: "info",
+  llm_abstained: "warning",
+  rejected_verifier: "warning",
+  answered: "neutral",
+  skipped: "neutral",
+};
+
 function fmt(val: number | null | undefined, digits = 4): string {
   if (val === null || val === undefined || Number.isNaN(val)) return "N/A";
   return val.toFixed(digits);
 }
 
+function fmtDelta(curr: number | null | undefined, base: number | null | undefined, digits = 4): string {
+  if (curr === null || curr === undefined || base === null || base === undefined) return "N/A";
+  const d = curr - base;
+  return `${d >= 0 ? "+" : ""}${d.toFixed(digits)}`;
+}
+
 export function RagBenchmarkPage() {
   const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
+  const [compareRunId, setCompareRunId] = useState<number | null>(null);
   const [abFilter, setAbFilter] = useState("");
 
   const overviewQuery = useQuery({
@@ -67,6 +82,13 @@ export function RagBenchmarkPage() {
     queryKey: ["rag-eval", "run", activeRunId],
     queryFn: ({ signal }) => fetchRagEvalRunDetail(activeRunId as number, signal),
     enabled: activeRunId !== null,
+    retry: 0,
+  });
+
+  const compareQuery = useQuery({
+    queryKey: ["rag-eval", "run", compareRunId],
+    queryFn: ({ signal }) => fetchRagEvalRunDetail(compareRunId as number, signal),
+    enabled: compareRunId !== null && compareRunId !== activeRunId,
     retry: 0,
   });
 
@@ -118,10 +140,30 @@ export function RagBenchmarkPage() {
   const activeRun = detailQuery.data?.run ?? overviewQuery.data?.latest_run ?? null;
   const extraAns = (ansMetric?.extra ?? {}) as Record<string, unknown>;
   const abstention = (extraAns.abstention ?? {}) as Record<string, number>;
+  const effectiveAbstention = (extraAns.effective_abstention ?? {}) as Record<string, number>;
+  const gateAbstainedCount =
+    typeof extraAns.gate_abstained_count === "number"
+      ? extraAns.gate_abstained_count
+      : (abstention.tp ?? 0) + (abstention.fp ?? 0);
+  const llmAbstainedCount =
+    typeof extraAns.llm_abstained_count === "number"
+      ? extraAns.llm_abstained_count
+      : (queriesQuery.data?.answers ?? []).filter((a) => a.abstention_source === "llm_abstained")
+          .length;
   const bestMode =
     overallModes.length > 0
       ? [...overallModes].sort((a, b) => b.ndcg_at_10 - a.ndcg_at_10)[0]
       : null;
+
+  const baseModesMap = useMemo(() => {
+    const map = new Map<string, (typeof overallModes)[number]>();
+    for (const m of compareQuery.data?.metrics ?? []) {
+      if (m.scope === "overall" && m.mode !== "answer_eval") {
+        map.set(m.mode, m);
+      }
+    }
+    return map;
+  }, [compareQuery.data]);
 
   return (
     <div className="space-y-6">
@@ -217,6 +259,26 @@ export function RagBenchmarkPage() {
               {formatDateTime(activeRun.created_at)}
             </span>
           </div>
+          {(runsQuery.data?.items.length ?? 0) > 1 ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-2.5 text-xs">
+              <span className="text-ink-muted">Compare against baseline run:</span>
+              <select
+                aria-label="Compare against baseline run"
+                value={compareRunId ?? ""}
+                onChange={(e) => setCompareRunId(e.target.value ? Number(e.target.value) : null)}
+                className="rounded border border-border-subtle bg-surface-elevated px-2 py-1 text-xs"
+              >
+                <option value="">None</option>
+                {(runsQuery.data?.items ?? [])
+                  .filter((r) => r.id !== activeRun.id && r.status === "completed")
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      #{r.id} · {r.run_uid} (N={r.corpus_doc_count})
+                    </option>
+                  ))}
+              </select>
+            </div>
+          ) : null}
         </Card>
       ) : (
         <EmptyState
@@ -248,30 +310,69 @@ export function RagBenchmarkPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle">
-                  {overallModes.map((m) => (
-                    <tr key={m.mode}>
-                      <td className="py-2 pr-3 font-medium text-ink-primary">
-                        {humanizeToken(m.mode)}
-                      </td>
-                      <td className="py-2 pr-3 text-right font-mono">{m.n_queries}</td>
-                      <td className="py-2 pr-3 text-right font-mono font-semibold text-accent-strong">
-                        {fmt(m.recall_at_5)}
-                        {m.recall_at_5_ci_low !== null && m.recall_at_5_ci_high !== null
-                          ? ` (${m.recall_at_5_ci_low.toFixed(2)}–${m.recall_at_5_ci_high.toFixed(2)})`
-                          : ""}
-                      </td>
-                      <td className="py-2 pr-3 text-right font-mono">{fmt(m.recall_at_10)}</td>
-                      <td className="py-2 pr-3 text-right font-mono">{fmt(m.mrr_at_10)}</td>
-                      <td className="py-2 pr-3 text-right font-mono">{fmt(m.ndcg_at_5)}</td>
-                      <td className="py-2 pr-3 text-right font-mono">{fmt(m.ndcg_at_10)}</td>
-                      <td className="py-2 pr-3 text-right font-mono">
-                        {fmt(m.hit_at_1, 2)} / {fmt(m.hit_at_5, 2)}
-                      </td>
-                      <td className="py-2 text-right font-mono">
-                        {fmt(m.median_latency_ms, 1)} / {fmt(m.p95_latency_ms, 1)}
-                      </td>
-                    </tr>
-                  ))}
+                  {overallModes.map((m) => {
+                    const base = baseModesMap.get(m.mode);
+                    return (
+                      <tr key={m.mode}>
+                        <td className="py-2 pr-3 font-medium text-ink-primary">
+                          {humanizeToken(m.mode)}
+                        </td>
+                        <td className="py-2 pr-3 text-right font-mono">{m.n_queries}</td>
+                        <td className="py-2 pr-3 text-right font-mono font-semibold text-accent-strong">
+                          {fmt(m.recall_at_5)}
+                          {m.recall_at_5_ci_low !== null && m.recall_at_5_ci_high !== null
+                            ? ` (${m.recall_at_5_ci_low.toFixed(2)}–${m.recall_at_5_ci_high.toFixed(2)})`
+                            : ""}
+                          {base ? (
+                            <span className="block text-[10px] font-normal text-ink-muted">
+                              Δ {fmtDelta(m.recall_at_5, base.recall_at_5)}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 pr-3 text-right font-mono">
+                          {fmt(m.recall_at_10)}
+                          {base ? (
+                            <span className="block text-[10px] text-ink-muted">
+                              Δ {fmtDelta(m.recall_at_10, base.recall_at_10)}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 pr-3 text-right font-mono">
+                          {fmt(m.mrr_at_10)}
+                          {base ? (
+                            <span className="block text-[10px] text-ink-muted">
+                              Δ {fmtDelta(m.mrr_at_10, base.mrr_at_10)}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 pr-3 text-right font-mono">{fmt(m.ndcg_at_5)}</td>
+                        <td className="py-2 pr-3 text-right font-mono">
+                          {fmt(m.ndcg_at_10)}
+                          {base ? (
+                            <span className="block text-[10px] text-ink-muted">
+                              Δ {fmtDelta(m.ndcg_at_10, base.ndcg_at_10)}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 pr-3 text-right font-mono">
+                          {fmt(m.hit_at_1, 2)} / {fmt(m.hit_at_5, 2)}
+                          {base ? (
+                            <span className="block text-[10px] text-ink-muted">
+                              ΔH@1 {fmtDelta(m.hit_at_1, base.hit_at_1, 2)}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 text-right font-mono">
+                          {fmt(m.median_latency_ms, 1)} / {fmt(m.p95_latency_ms, 1)}
+                          {base ? (
+                            <span className="block text-[10px] text-ink-muted">
+                              Δ {fmtDelta(m.median_latency_ms, base.median_latency_ms, 1)} ms
+                            </span>
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -316,6 +417,20 @@ export function RagBenchmarkPage() {
                 ))}
               </div>
               <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-ink-muted">
+                <span>
+                  <strong className="text-ink-primary">gate_abstained:</strong>{" "}
+                  {gateAbstainedCount}
+                </span>
+                <span>
+                  <strong className="text-ink-primary">llm_abstained:</strong>{" "}
+                  {llmAbstainedCount}
+                </span>
+                {effectiveAbstention.recall !== undefined ? (
+                  <span>
+                    <strong className="text-ink-primary">Effective Recall:</strong>{" "}
+                    {(Number(effectiveAbstention.recall) * 100).toFixed(1)}%
+                  </span>
+                ) : null}
                 <span>
                   Faithfulness:{" "}
                   <strong className="text-ink-primary">
@@ -410,6 +525,7 @@ export function RagBenchmarkPage() {
                 <tr className="border-b border-border-subtle">
                   <th className="py-2 pr-2">Query</th>
                   <th className="py-2 pr-2">Result</th>
+                  <th className="py-2 pr-2">Source</th>
                   <th className="py-2 pr-2">Status</th>
                   <th className="py-2 pr-2 text-right">Cites</th>
                   <th className="py-2 pr-2 text-right">Faith</th>
@@ -423,6 +539,11 @@ export function RagBenchmarkPage() {
                     <td className="py-2 pr-2">
                       <Badge tone={ABSTENTION_TONE[a.abstention_label] ?? "neutral"}>
                         {a.abstention_label}
+                      </Badge>
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Badge tone={SOURCE_TONE[a.abstention_source ?? "answered"] ?? "neutral"}>
+                        {a.abstention_source ?? "answered"}
                       </Badge>
                     </td>
                     <td className="py-2 pr-2 font-mono text-[10px]">{a.answer_status}</td>

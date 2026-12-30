@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -35,6 +35,7 @@ from app.rag.evidence.selector import SelectedEvidenceItem, select_evidence
 from app.rag.evidence.sufficiency import SufficiencyAssessment, assess_evidence_sufficiency
 from app.rag.observability import StageTimings, global_rag_metrics
 from app.rag.query_understanding.service import PreparedAdvancedQuery, understand_query
+from app.rag.query_understanding.temporal import TemporalExpression
 from app.rag.reranking.reranker import CandidateContext, RerankedCandidate, rerank_candidates
 from app.rag.reranking.weights import RerankWeights
 
@@ -90,9 +91,14 @@ def _enrich_candidate_contexts(
             doc_primary_company[doc_id_i] = comp_id_i
 
     # Event & syndication links per document.
+    # Mark a document as syndicated_duplicate ONLY when a non-syndicated peer or
+    # another document sharing the same event_id actually exists in the candidate set
+    # (prevents orphan rows from penalizing/evicting the sole surviving report).
     doc_event_ids: dict[int, list[int]] = {}
     doc_event_types: dict[int, list[str]] = {}
-    doc_syndicated: dict[int, bool] = {}
+    raw_syndicated_events: dict[int, set[int]] = {}
+    event_candidate_docs: dict[int, set[int]] = {}
+    event_has_primary: dict[int, bool] = {}
     doc_rel: dict[int, str] = {}
     for did, eid, etype, rel_type in session.execute(
         select(
@@ -105,11 +111,24 @@ def _enrich_candidate_contexts(
         .where(EventDocument.document_id.in_(doc_ids))
     ).all():
         doc_id_i = int(did)
-        doc_event_ids.setdefault(doc_id_i, []).append(int(eid))
+        evt_id_i = int(eid)
+        rel_str = str(rel_type)
+        doc_event_ids.setdefault(doc_id_i, []).append(evt_id_i)
         doc_event_types.setdefault(doc_id_i, []).append(str(etype))
-        if rel_type == "syndicated_duplicate":
-            doc_syndicated[doc_id_i] = True
-        doc_rel.setdefault(doc_id_i, str(rel_type))
+        event_candidate_docs.setdefault(evt_id_i, set()).add(doc_id_i)
+        if rel_str == "syndicated_duplicate":
+            raw_syndicated_events.setdefault(doc_id_i, set()).add(evt_id_i)
+        else:
+            event_has_primary[evt_id_i] = True
+        doc_rel.setdefault(doc_id_i, rel_str)
+
+    doc_syndicated: dict[int, bool] = {
+        did: any(
+            len(event_candidate_docs.get(eid, set())) >= 2 and event_has_primary.get(eid, False)
+            for eid in eids
+        )
+        for did, eids in raw_syndicated_events.items()
+    }
 
     # Source provider type per document.
     doc_source_type: dict[int, str] = {
@@ -140,6 +159,144 @@ def _enrich_candidate_contexts(
 
 _YEAR_TOKEN_RE = re.compile(r"^(?:19|20)\d{2}$")
 
+_PROMPT_INJECTION_RE = re.compile(
+    r"\b(?:ignore|disregard|forget)\s+(?:all\s+|any\s+)?(?:previous|prior|above)\s+"
+    r"(?:instructions|prompts?|rules?)\b"
+    r"|\boverride\s+(?:all\s+)?(?:previous\s+|system\s+)?instructions\b"
+    r"|\bsystem\s+prompt\b",
+    re.IGNORECASE,
+)
+
+_DETAIL_DEMAND_RE = re.compile(
+    r"\b(?:exact\s+(?:dollar|total|rupee|amount|figure|number)|"
+    r"how\s+much|"
+    r"research\s+and\s+development|r&d|"
+    r"operating\s+margin|profit\s+margin|net\s+margin|"
+    r"retail\s+store\s+revenue|revenue\s+in|"
+    r"transaction\s+volume|capex|capital\s+expenditure|"
+    r"quote\s+what|direct\s+quote|said\s+about|transcript)\b",
+    re.IGNORECASE,
+)
+
+_PROPER_NOUN_TOKEN_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9&-]{3,}\b")
+_SENTENCE_COMMON_SKIP = frozenset(
+    {
+        "sec", "rbi", "sebi", "fed", "ecb", "bis", "boe", "fomc", "nbfc", "uli", "faz",
+        "form", "inc", "corp", "llc", "ltd", "india", "indian", "us", "usa", "uk",
+        "eurozone", "european", "american", "global", "national", "central", "federal",
+        "reserve", "board", "bank", "banks", "banking", "financial", "policy", "news",
+        "report", "reports", "filing", "filings", "latest", "recent", "summary",
+        "summarize", "compare", "updates", "update", "press", "release", "releases",
+        "notifications", "notification", "minutes", "directions", "amendment",
+        "draft", "public", "comments", "comment", "standards", "advisory", "panel",
+        "digital", "channels", "rural", "companies", "company", "big", "tech",
+        "dollar", "million", "billion", "crores", "crore", "rupee", "percent",
+        "percentage", "january", "february", "march", "april", "may", "june", "july",
+        "august", "september", "october", "november", "december",
+        "what", "when", "where", "which", "who", "whom", "whose", "why", "how",
+        "did", "does", "done", "was", "were", "are", "ignore", "quote", "about",
+        "from", "with", "into", "over", "after", "before", "under", "between",
+        "announced", "submitted", "released", "approved", "approve", "charges",
+        "retail", "store", "revenue", "margin", "operating", "cloud", "profit",
+        "net", "exact", "total", "volume", "transaction", "capital", "expenditure",
+        "research", "development", "wage", "growth", "interview", "interviews",
+        "leadership", "executive", "podcast", "scheme", "fraud", "market", "markets",
+        "structure", "rules", "enforcement", "decision", "rate", "repo", "hike",
+        "interest", "artificial", "intelligence", "supply", "disruptions",
+        "order", "protection", "restrictions", "equity", "buffer", "deadlines",
+        "extended", "online", "stock", "pumping", "regulator", "action",
+        "village", "agricultural", "cooperative", "lenders", "defaulter",
+        "recovery", "certificate", "branch", "closure", "proposal", "fixed",
+        "thresholds", "current", "fiscal", "audited", "spot", "table", "drop",
+    }
+)
+
+
+def _detect_prompt_injection(query: str) -> bool:
+    return bool(_PROMPT_INJECTION_RE.search(query))
+
+
+def _check_missing_temporal_window(
+    temporal: TemporalExpression,
+    selected: list[SelectedEvidenceItem],
+) -> str | None:
+    if (
+        not temporal.is_explicit_calendar_window
+        or temporal.since is None
+        or temporal.until is None
+        or not selected
+    ):
+        return None
+    pad_since = temporal.since - timedelta(days=31)
+    pad_until = temporal.until + timedelta(days=31)
+    target_year = str(temporal.since.year)
+    for item in selected:
+        pub = item.published_at
+        if isinstance(pub, datetime):
+            pub_utc = pub.replace(tzinfo=UTC) if pub.tzinfo is None else pub.astimezone(UTC)
+            if pad_since <= pub_utc <= pad_until:
+                return None
+        haystack = f"{item.title} {item.chunk_text}"
+        if target_year in haystack and int(target_year) < datetime.now(UTC).year:
+            return None
+    return temporal.period_label
+
+
+def _is_metadata_only_detail_trap(
+    query: str,
+    selected: list[SelectedEvidenceItem],
+) -> bool:
+    if not selected or not _DETAIL_DEMAND_RE.search(query):
+        return False
+    # Check whether any non-metadata-only chunk matches the query's specific terms.
+    detail_terms = [
+        t
+        for t in dict.fromkeys(tokenize_bm25(query))
+        if not _YEAR_TOKEN_RE.match(t) and t not in _SENTENCE_COMMON_SKIP and len(t) >= 3
+    ]
+    non_meta = [item for item in selected if item.source_completeness != "metadata_only"]
+    has_meta = any(item.source_completeness == "metadata_only" for item in selected)
+    if not non_meta:
+        return True
+    if not has_meta or not detail_terms:
+        return False
+    # If metadata-only doc matches the query topic better than any snippet/full-text doc,
+    # it is a classic metadata-only trap (e.g., FAZ interview title, RBI ULI podcast title).
+    meta_tokens: set[str] = set()
+    for item in selected:
+        if item.source_completeness == "metadata_only":
+            meta_tokens.update(tokenize_bm25(f"{item.title} {item.chunk_text}"))
+    non_meta_tokens: set[str] = set()
+    for item in non_meta:
+        non_meta_tokens.update(tokenize_bm25(f"{item.title} {item.chunk_text}"))
+    meta_only_hits = [t for t in detail_terms if t in meta_tokens and t not in non_meta_tokens]
+    return bool(meta_only_hits)
+
+
+def _find_missing_key_subjects(
+    query: str,
+    selected: list[SelectedEvidenceItem],
+) -> tuple[str, ...]:
+    if not selected:
+        return ()
+    evidence_lower = " ".join(f"{item.title} {item.chunk_text}".lower() for item in selected)
+    missing: list[str] = []
+    words = list(_PROPER_NOUN_TOKEN_RE.finditer(query))
+    for idx, match in enumerate(words):
+        raw = match.group(0)
+        low = raw.lower()
+        if low in _SENTENCE_COMMON_SKIP or _YEAR_TOKEN_RE.match(low):
+            continue
+        # Require explicit capitalization (mid-sentence proper noun / brand / ticker-like word)
+        # OR distinctive non-ASCII / camelCase brand styling (e.g., SpaceX, ZetaMars, Dogecoin).
+        is_mid_cap = raw[0].isupper() and idx > 0
+        is_camel_brand = any(ch.isupper() for ch in raw[1:]) and raw[0].isupper()
+        if not (is_mid_cap or is_camel_brand):
+            continue
+        if low not in evidence_lower and low not in missing:
+            missing.append(raw)
+    return tuple(missing)
+
 
 def _compute_query_term_overlap(
     query: str,
@@ -163,6 +320,9 @@ def run_rag_pipeline(
     *,
     query: str,
     embedding_provider: BaseEmbeddingProvider | None = None,
+    query_vector: list[float] | None = None,
+    expected_dimensions: int | None = None,
+    embedding_model: str | None = None,
     explicit_filters: RetrievalFilters | None = None,
     candidate_k: int = 25,
     evidence_limit: int = 8,
@@ -206,6 +366,18 @@ def run_rag_pipeline(
     dense_ms_acc = 0.0
     sparse_ms_acc = 0.0
 
+    # Per-call embedding cache prevents redundant remote Gemini embedding API calls
+    # across identical subquery texts or when caller already computed query_vector.
+    embed_cache: dict[str, list[float]] = {}
+    eff_dims = expected_dimensions or (
+        embedding_provider.dimensions if embedding_provider is not None else None
+    )
+    eff_model = embedding_model or (
+        embedding_provider.model_name if embedding_provider is not None else None
+    )
+    if query_vector is not None and eff_dims is not None:
+        embed_cache[query.strip().lower()] = query_vector
+
     for sq in subqueries:
         sq_filters = prepared.merged_filters
         if sq.company_id is not None and not sq_filters.company_ids:
@@ -219,10 +391,24 @@ def run_rag_pipeline(
                 content_types=sq_filters.content_types,
             )
 
+        sq_key = sq.query_text.strip().lower()
+        sq_vec = embed_cache.get(sq_key)
+        if sq_vec is None and embedding_provider is not None:
+            configured, _ = embedding_provider.is_configured()
+            if configured:
+                try:
+                    sq_vec = embedding_provider.embed_text(sq.query_text)
+                    embed_cache[sq_key] = sq_vec
+                except Exception:
+                    sq_vec = None
+
         res = search_hybrid(
             session,
             query=sq.query_text,
-            embedding_provider=embedding_provider,
+            embedding_provider=embedding_provider if sq_vec is None else None,
+            query_vector=sq_vec,
+            expected_dimensions=eff_dims if sq_vec is not None else None,
+            embedding_model=eff_model,
             top_k=candidate_k,
             dense_candidates=candidate_k,
             sparse_candidates=candidate_k,
@@ -319,6 +505,7 @@ def run_rag_pipeline(
         query_event_types=prepared.detected_event_types,
         weights=weights,
         reference_time=reference_time,
+        skip_recency_boost=prepared.temporal.is_explicit_calendar_window,
     )
     timings.reranking_ms = round((time.perf_counter() - t_rank) * 1000, 2)
 
@@ -381,6 +568,10 @@ def run_rag_pipeline(
         item.sparse_score is not None and item.sparse_score > 0 for item in selected
     )
     matched_query_term_ratio = _compute_query_term_overlap(query, selected)
+    prompt_injection_detected = _detect_prompt_injection(query)
+    missing_temporal_window = _check_missing_temporal_window(prepared.temporal, selected)
+    metadata_only_detail_trap = _is_metadata_only_detail_trap(query, selected)
+    missing_key_subjects = _find_missing_key_subjects(query, selected)
     sufficiency = assess_evidence_sufficiency(
         retrieval_unavailable=(retrieval_mode == "unavailable"),
         selected_count=len(selected),
@@ -395,6 +586,10 @@ def run_rag_pipeline(
         best_dense_score=best_dense_score,
         has_lexical_match=has_lexical_match,
         matched_query_term_ratio=matched_query_term_ratio,
+        prompt_injection_detected=prompt_injection_detected,
+        missing_temporal_window=missing_temporal_window,
+        metadata_only_detail_trap=metadata_only_detail_trap,
+        missing_key_subjects=missing_key_subjects,
     )
 
     timings.total_ms = round((time.perf_counter() - total_start) * 1000, 2)

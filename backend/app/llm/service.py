@@ -145,6 +145,9 @@ class AssistantService:
         candidate_k: int = 25,
         evidence_limit: int = 8,
         explicit_filters: RetrievalFilters | None = None,
+        query_vector: list[float] | None = None,
+        expected_dimensions: int | None = None,
+        embedding_model: str | None = None,
     ) -> AssistantAnswerResult:
         start_time = time.perf_counter()
 
@@ -155,6 +158,9 @@ class AssistantService:
                 session,
                 query=query,
                 embedding_provider=emb_provider,
+                query_vector=query_vector,
+                expected_dimensions=expected_dimensions,
+                embedding_model=embedding_model,
                 explicit_filters=explicit_filters,
                 candidate_k=candidate_k,
                 evidence_limit=evidence_limit,

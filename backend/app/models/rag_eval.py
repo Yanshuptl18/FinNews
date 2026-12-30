@@ -179,6 +179,9 @@ class RagEvalAnswerResult(Base):
     answer_status: Mapped[str] = mapped_column(String(48), nullable=False)
     sufficiency_status: Mapped[str] = mapped_column(String(32), nullable=False)
     abstention_label: Mapped[str] = mapped_column(String(8), nullable=False)  # TP/TN/FP/FN
+    abstention_source: Mapped[str | None] = mapped_column(
+        String(24), nullable=True
+    )  # gate_abstained | llm_abstained | rejected_verifier | answered | skipped
     citation_total: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     citation_valid: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     invalid_ref_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

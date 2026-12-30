@@ -52,6 +52,7 @@ def select_evidence(
 
     chosen: list[RerankedCandidate] = []
     chosen_chunk_ids: set[int] = set()
+    chosen_event_ids: set[int] = set()
     doc_counts: dict[int, int] = {}
     publisher_counts: dict[str, int] = {}
     contradictory_chunk_ids: set[int] = set()
@@ -70,6 +71,7 @@ def select_evidence(
             return False
         chosen.append(cand)
         chosen_chunk_ids.add(cid)
+        chosen_event_ids.update(cand.context.event_ids)
         doc_counts[did] = doc_counts.get(did, 0) + 1
         pub = cand.hit.provenance.publisher.strip().lower()
         publisher_counts[pub] = publisher_counts.get(pub, 0) + 1
@@ -87,12 +89,18 @@ def select_evidence(
             if cand.hit.provenance.chunk_id in contradictory_chunk_ids:
                 try_add(cand, enforce_doc_cap=False)
 
-    # Pass 3: Prefer diverse non-syndicated publishers for remaining slots.
+    # Pass 3: Prefer diverse non-syndicated publishers for remaining slots,
+    # but never skip an event cluster's sole/unrepresented candidate.
     for cand in candidates:
         if len(chosen) >= evidence_limit:
             break
         pub = cand.hit.provenance.publisher.strip().lower()
-        if publisher_counts.get(pub, 0) == 0 and not cand.context.is_likely_syndicated:
+        has_unrepresented_event = bool(cand.context.event_ids) and not any(
+            eid in chosen_event_ids for eid in cand.context.event_ids
+        )
+        if publisher_counts.get(pub, 0) == 0 and (
+            not cand.context.is_likely_syndicated or has_unrepresented_event
+        ):
             try_add(cand)
 
     # Pass 4: Fill remaining slots by reranked order respecting per-document cap.

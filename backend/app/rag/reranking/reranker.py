@@ -76,6 +76,7 @@ def rerank_candidates(
     query_event_types: tuple[str, ...] = (),
     weights: RerankWeights | None = None,
     reference_time: datetime | None = None,
+    skip_recency_boost: bool = False,
 ) -> list[RerankedCandidate]:
     """Rerank retrieved candidates deterministically without inventing missing signals."""
     if not hits:
@@ -142,9 +143,12 @@ def rerank_candidates(
             reasons.append("aligned event type")
 
         # Time decay recency (never equated with factual truth).
-        recency = _compute_recency_score(hit.provenance.published_at, reference_time=now)
-        if recency is not None:
-            components["recency"] = round(w.recency * recency, 6)
+        # Skip when query requests an explicit historical calendar month/year/date
+        # so newer unrelated documents cannot displace exact-period matches.
+        if not skip_recency_boost:
+            recency = _compute_recency_score(hit.provenance.published_at, reference_time=now)
+            if recency is not None:
+                components["recency"] = round(w.recency * recency, 6)
 
         # Source completeness signal.
         comp_val = COMPLETENESS_SCORE.get(hit.provenance.content_type)

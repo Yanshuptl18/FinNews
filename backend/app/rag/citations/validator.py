@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.document import Document
@@ -79,13 +80,27 @@ def validate_citations(
             results=(),
         )
 
+    # Batch-fetch all referenced documents and chunks in 2 queries (eliminates N+1 RTTs).
+    doc_ids = list({item.document_id for item in citations})
+    chunk_ids = list({item.chunk_id for item in citations})
+    docs_by_id = {
+        doc.id: doc
+        for doc in session.scalars(select(Document).where(Document.id.in_(doc_ids))).all()
+    }
+    chunks_by_id = {
+        chunk.id: chunk
+        for chunk in session.scalars(
+            select(DocumentChunk).where(DocumentChunk.id.in_(chunk_ids))
+        ).all()
+    }
+
     results: list[CitationValidationItem] = []
     valid_count = 0
 
     for item in citations:
         errors: list[str] = []
-        doc = session.get(Document, item.document_id)
-        chunk = session.get(DocumentChunk, item.chunk_id)
+        doc = docs_by_id.get(item.document_id)
+        chunk = chunks_by_id.get(item.chunk_id)
 
         if doc is None:
             errors.append(f"Document {item.document_id} does not exist.")

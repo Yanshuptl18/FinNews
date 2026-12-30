@@ -264,6 +264,33 @@ def get_rag_eval_run(run_id: str, db: Session = Depends(get_db)) -> dict[str, An
     return {"run": _serialize_run(run), "metrics": [_serialize_metric(m) for m in metrics]}
 
 
+def _derive_abstention_source(row: RagEvalAnswerResult) -> str:
+    if row.abstention_source:
+        return row.abstention_source
+    if row.status != "success":
+        return "skipped"
+    if row.answer_status.startswith("evidence_only_"):
+        return "gate_abstained"
+    if row.answer_status == "rejected_unverified_claims":
+        return "rejected_verifier"
+    rationale = (row.judge_rationale or "").lower()
+    if any(
+        phrase in rationale
+        for phrase in (
+            "correctly notes that",
+            "correctly identifies that",
+            "correctly points out that",
+            "correctly states that",
+            "no information regarding",
+            "does not contain",
+            "do not contain",
+            "refuses to hallucinate",
+        )
+    ):
+        return "llm_abstained"
+    return "answered"
+
+
 @router.get("/runs/{run_id}/queries", summary="Per-query retrieval and answer drilldown")
 def get_rag_eval_queries(
     run_id: str,
@@ -330,6 +357,7 @@ def get_rag_eval_queries(
                 "answer_status": a.answer_status,
                 "sufficiency_status": a.sufficiency_status,
                 "abstention_label": a.abstention_label,
+                "abstention_source": _derive_abstention_source(a),
                 "citation_total": a.citation_total,
                 "citation_valid": a.citation_valid,
                 "invalid_ref_count": a.invalid_ref_count,

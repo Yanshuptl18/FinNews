@@ -15,6 +15,44 @@ _BETWEEN_RE = re.compile(
 )
 _QUARTER_YEAR_RE = re.compile(r"\b(?:Q([1-4])\s+(20\d{2})|(20\d{2})\s+Q([1-4]))\b", re.IGNORECASE)
 _FY_YEAR_RE = re.compile(r"\bFY\s*(20\d{2})\b", re.IGNORECASE)
+_MONTH_MAP: dict[str, int] = {
+    "january": 1,
+    "jan": 1,
+    "february": 2,
+    "feb": 2,
+    "march": 3,
+    "mar": 3,
+    "april": 4,
+    "apr": 4,
+    "may": 5,
+    "june": 6,
+    "jun": 6,
+    "july": 7,
+    "jul": 7,
+    "august": 8,
+    "aug": 8,
+    "september": 9,
+    "sep": 9,
+    "sept": 9,
+    "october": 10,
+    "oct": 10,
+    "november": 11,
+    "nov": 11,
+    "december": 12,
+    "dec": 12,
+}
+_MONTH_NAMES_PATTERN = (
+    r"january|february|march|april|may|june|july|august|september|october|november|december"
+    r"|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec"
+)
+_MONTH_DAY_YEAR_RE = re.compile(
+    rf"\b({_MONTH_NAMES_PATTERN})\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(20\d{{2}})\b",
+    re.IGNORECASE,
+)
+_MONTH_YEAR_RE = re.compile(
+    rf"\b({_MONTH_NAMES_PATTERN}),?\s+(20\d{{2}})\b",
+    re.IGNORECASE,
+)
 _LAST_N_DAYS_RE = re.compile(r"\b(?:last|past)\s+(\d{1,3})\s+days?\b", re.IGNORECASE)
 
 
@@ -28,6 +66,8 @@ class TemporalExpression:
     raw_matches: tuple[str, ...]
     # True for fiscal periods (Q1-Q4/FY) whose earnings releases publish AFTER the period ends.
     is_reporting_period: bool = False
+    # True for explicit calendar month/date phrases (used for soft boost + missing-window checks).
+    is_explicit_calendar_window: bool = False
 
 
 def _start_of_day(year: int, month: int, day: int) -> datetime:
@@ -119,6 +159,34 @@ def parse_temporal_expression(
             period_label=f"FY{year}",
             raw_matches=(match.group(0),),
             is_reporting_period=True,
+        )
+
+    # 3b. Explicit calendar month + day + year (e.g. "December 29, 2026").
+    if match := _MONTH_DAY_YEAR_RE.search(query):
+        month = _MONTH_MAP[match.group(1).lower()]
+        day = int(match.group(2))
+        year = int(match.group(3))
+        max_day = calendar.monthrange(year, month)[1]
+        if 1 <= day <= max_day:
+            return TemporalExpression(
+                since=_start_of_day(year, month, day),
+                until=_end_of_day(year, month, day),
+                period_label=f"on_{year}_{month:02d}_{day:02d}",
+                raw_matches=(match.group(0),),
+                is_explicit_calendar_window=True,
+            )
+
+    # 3c. Explicit calendar month + year (e.g. "November 2026", "January 2020").
+    if match := _MONTH_YEAR_RE.search(query):
+        month = _MONTH_MAP[match.group(1).lower()]
+        year = int(match.group(2))
+        last_day = calendar.monthrange(year, month)[1]
+        return TemporalExpression(
+            since=_start_of_day(year, month, 1),
+            until=_end_of_day(year, month, last_day),
+            period_label=f"month_{year}_{month:02d}",
+            raw_matches=(match.group(0),),
+            is_explicit_calendar_window=True,
         )
 
     # 4. Relative expressions anchored strictly to reference_time (testable).

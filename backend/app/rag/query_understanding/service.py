@@ -100,8 +100,12 @@ def understand_query(
 
     # Reporting periods (Q1-Q4 / FY) describe the fiscal period reported, not publication date,
     # because earnings releases are published AFTER the quarter closes.
-    pub_since = base.since or (None if temporal.is_reporting_period else temporal.since)
-    pub_until = base.until or (None if temporal.is_reporting_period else temporal.until)
+    # Explicit calendar month/day phrases (e.g., "November 2026", "January 2020") are treated
+    # as soft temporal signals (skipping recency boost + missing-window abstention check) so
+    # documents with shifted publication timestamps are not silently excluded before ranking.
+    skip_hard_temporal_filter = temporal.is_reporting_period or temporal.is_explicit_calendar_window
+    pub_since = base.since or (None if skip_hard_temporal_filter else temporal.since)
+    pub_until = base.until or (None if skip_hard_temporal_filter else temporal.until)
 
     merged_filters = RetrievalFilters(
         company_ids=merged_company_ids,
