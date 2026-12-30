@@ -1,21 +1,16 @@
-# Phase 19 — Full Cloud Sentiment Benchmark Report
+# Phase 19 — Full Cloud Sentiment Benchmark Report (COMPLETE)
 
-**Date:** 2026-12-29  
+**Date:** 2026-12-30  
+**Status:** **COMPLETE** (all required `450/450` and `test_69` `69/69` evaluations verified in Neon)  
 **Live Dashboard:** `https://finnews-blond.vercel.app/benchmark`  
 **Backend Coordinator:** `https://finnews-h33t.onrender.com`  
-**Primary Cloud Run:** `bench-gha-52557693438` (Neon Run ID `7`, GitHub Actions `52557693438`, duration `3,645.5 s` / `1h 2m 41s`)  
+**Final Authoritative Run:** `bench-gha-52713882850` (Neon Run ID **`8`**, GitHub Actions **`52713882850`**, duration `1,249.9 s` / `23m 1s`)  
 **Total Verified Cost:** **`₹0`** (zero paid APIs, zero billing enabled, zero local PC inference, zero Transformers on Render Free)  
 **Production Sentiment Changes:** **`NONE`**
 
-> [!IMPORTANT]
-> **Honest Completion Status (Acceptance Criteria #1 & #2):**
-> - All **5 local models** (`existing_lexicon`, `prosus_finbert`, `finbert_tone`, `cardiff_roberta`, `siebert_roberta`) completed **`450 / 450`** on GitHub Actions cloud runners and **reproduced Phase 16 to 4 decimal places**.
-> - **`gemini-3.5-flash-lite`** completed **`392 / 450` (`87.1%`)** (`dev: 315/315`, `val: 66/66`, `test: 11/69`) with **`0` failures** before hitting the exact **`500 RPD`** free-tier daily quota (`HTTP 429 daily_quota_exhausted`) on sample #393. All `392` valid predictions are safely persisted in Neon Run `7`. **`58` test-split samples remain** for the next PT midnight quota reset (`2026-12-30T08:00Z` / `13:30 IST`).
-> - **`gemini-3.8-flash`** hit `HTTP 429` on request #1 in Stage A (`52554653386`); **`gemini-4-hydrogen`** completed `6/10` (`100%` accurate on returned samples, `3` HTTP `503`s + `1` `60 s` timeout, `10.6–54.2 s` latency).
-
 ---
 
-## 1. All Cloud Benchmark Runs Persisted in Neon PostgreSQL
+## 1. All Cloud Benchmark Runs Preserved in Neon PostgreSQL
 
 | Neon Run ID | Run UID | Stage | Status | Completed / Total | Failures | 429s | Notes |
 | ---: | --- | --- | --- | ---: | ---: | ---: | --- |
@@ -23,62 +18,63 @@
 | `2` | `bench-gha-52546877376` | `smoke10` | `partially_completed` | `59 / 60` | `1` | `0` | Initial GH Actions smoke + `4.78 GB` HF cache |
 | `3` | `bench-gha-52547859563` | `pilot30` | `completed` | `180 / 180` | `0` | `0` | Balanced `10/10/10` pilot (`gemini-3.5-flash-lite` `0.8982`) |
 | `4` | `bench-gha-52549446719` | `finnews17` | `completed` | `17 / 17` | `0` | `0` | Qualitative real FinNews corpus (`gemini-3.5-flash-lite`) |
-| `5` | `bench-gha-52549477115` | `smoke10` | `stale_recovered` | `0 / 20` | `4` | `0` | Cancelled Phase 18 attempt; auto-recovered by Render fix `cb4a176` |
-| `6` | `bench-gha-52554653386` | `smoke10` | `failed` | `6 / 20` | `5` | `0` | Stage A repair smoke (`3.8-flash` HTTP `429` mislabelled `billing_required` prior to `270a705`; `4-hydrogen` `6/6` w/ `3×503` + `1×60s timeout`) |
-| **`7`** | **`bench-gha-52557693438`** | **`full450`** | **`partially_completed`** | **`2,642 / 2,700`** | **`1`** | **`1`** | **5 local models `450/450` complete; `gemini-3.5-flash-lite` `392/450` (reused 30 from Run `3`, hit `500 RPD` cap on #393)** |
+| `5` | `bench-gha-52549477115` | `smoke10` | `stale_recovered` | `0 / 20` | `4` | `0` | Cancelled Phase 18 attempt; auto-recovered (`cb4a176`) |
+| `6` | `bench-gha-52554653386` | `smoke10` | `failed` | `6 / 20` | `5` | `0` | Stage A repair smoke (`3.8-flash` HTTP `429`; `4-hydrogen` `6/6` w/ `3×503` + `1×60s timeout`) |
+| `7` | `bench-gha-52557693438` | `full450` | `partially_completed` | `2,642 / 2,700` | `1` | `1` | Checkpoint source: 5 local `450/450` + `gemini-3.5-flash-lite` `392/450` (hit `500 RPD` cap on #393) |
+| **`8`** | **`bench-gha-52713882850`** | **`full450`** | **`completed`** | **`2,700 / 2,700`** | **`0`** | **`0`** | **Final complete run: reused `392` Gemini predictions from Run `7` + evaluated final `58` post-reset; `0` failures, `0` duplicates** |
 
 ---
 
-## 2. Full `450 / 450` Cloud Reproduction — Local Models (Run `7`)
+## 2. Final `450 / 450` Full Benchmark Results (Neon Run `8`)
 
-Dataset: `backend/evaluation/sentiment/data/tfns_splits_450.json` (`zeroshot/twitter-financial-news-sentiment`, MIT, `150/150/150`, `dev=315`, `val=66`, `test=69`, `0` duplicates, `0` cross-split leakage, SHA-256 prefix `e94385c09e838978`).
+Dataset: `backend/evaluation/sentiment/data/tfns_splits_450.json` (`zeroshot/twitter-financial-news-sentiment`, MIT, `150/150/150`, `dev=315`, `val=66`, `test=69`, `0` duplicates, `0` cross-split leakage, SHA-256 prefix `e94385c09e838978`).  
+Duplicate & ID audit: **all 6 models verified `total=450, unique=450, dup=0, missing=0, test_69=69/69, status=success`**.
 
-| Model | Split | n | Acc | Macro P | Macro R | Macro F1 (95% CI, 2k bootstrap) | MCC | Med / p95 ms | License | Cost |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
-| **ProsusAI FinBERT** | `full450` | `450` | `0.6933` | `0.7044` | `0.6933` | **`0.6924`** (`[0.6499, 0.7332]`) | `0.5450` | `98.38 / 127.15` | `cc-by-nc-sa-4.0` | `₹0` |
-| **FinBERT Tone** | `full450` | `450` | `0.6467` | `0.7128` | `0.6467` | `0.6456` (`[0.6007, 0.6881]`) | `0.4995` | `102.02 / 122.88` | See HF repo | `₹0` |
-| **CardiffNLP RoBERTa** | `full450` | `450` | `0.5867` | `0.6947` | `0.5867` | `0.5868` (`[0.5401, 0.6299]`) | `0.4233` | `92.29 / 120.55` | `cc-by-4.0` | `₹0` |
-| **Existing FinNews (`lexicon-v1`)** | `full450` | `450` | `0.5333` | `0.6737` | `0.5333` | `0.5163` (`[0.4712, 0.5622]`) | `0.3622` | **`0.02 / 0.04`** | FinNews internal | `₹0` |
-| *Siebert RoBERTa-Large (binary)* | *`binary_subset`* | *`300`* | *`0.9567`* | *`0.9567`* | *`0.9567`* | *`0.9567` (`[0.9333, 0.9767]`)* | *`0.9134`* | *`327.01 / 448.54`* | *See HF repo* | *`₹0`* |
+| Model | Split | n | Acc | Macro P | Macro R | **Macro F1 (95% CI, 2k bootstrap)** | Bal Acc | MCC | Pos / Neg / Neu F1 | Med / p95 ms | Peak RAM | Tokens | Cost |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **`gemini-3.5-flash-lite`** | `full450` | `450` | **`0.8756`** | **`0.8755`** | **`0.8756`** | **`0.8755`** (`[0.8450, 0.9052]`) | **`0.8756`** | **`0.8134`** | **`0.88 / 0.92 / 0.83`** | `1549.3 / 8532.8` | Cloud API | `116,195` (`87,614` in / `28,581` out) | `₹0` |
+| **ProsusAI FinBERT** | `full450` | `450` | `0.6933` | `0.7044` | `0.6933` | `0.6924` (`[0.6499, 0.7332]`) | `0.6933` | `0.5450` | `0.65 / 0.76 / 0.67` | `96.2 / 126.4` | `536.8 MB` | `N/A` | `₹0` |
+| **FinBERT Tone** | `full450` | `450` | `0.6467` | `0.7128` | `0.6467` | `0.6456` (`[0.6007, 0.6881]`) | `0.6467` | `0.4995` | `0.67 / 0.62 / 0.65` | `98.0 / 127.3` | `584.5 MB` | `N/A` | `₹0` |
+| **CardiffNLP RoBERTa** | `full450` | `450` | `0.5867` | `0.6947` | `0.5867` | `0.5868` (`[0.5401, 0.6299]`) | `0.5867` | `0.4233` | `0.53 / 0.64 / 0.58` | `96.1 / 119.8` | `588.6 MB` | `N/A` | `₹0` |
+| **Existing FinNews (`lexicon-v1`)** | `full450` | `450` | `0.5333` | `0.6737` | `0.5333` | `0.5163` (`[0.4712, 0.5622]`) | `0.5333` | `0.3622` | `0.49 / 0.48 / 0.58` | **`0.02 / 0.05`** | `<1 MB` | `N/A` | `₹0` |
+| *Siebert RoBERTa-Large (binary)* | *`binary_subset`* | *`300`* | *`0.9567`* | *`0.9567`* | *`0.9567`* | *`0.9567` (`[0.9333, 0.9767]`)* | *`0.9567`* | *`0.9134`* | *`0.96 / 0.96 / N/A`* | *`325.3 / 432.8`* | *`609.5 MB`* | *`N/A`* | *`₹0`* |
 
-### Strict Held-Out Test Split (`test_69`) — Completed Local Models
-
-| Model | n | Test Acc | Test Macro F1 (95% CI) | Test MCC |
-| --- | ---: | ---: | ---: | ---: |
-| ProsusAI FinBERT | `69` | `0.6232` | `0.6157` (`[0.4985, 0.7337]`) | `0.4468` |
-| FinBERT Tone | `69` | `0.6087` | `0.6018` (`[0.4868, 0.7115]`) | `0.4284` |
-| CardiffNLP RoBERTa | `69` | `0.5942` | `0.5868` (`[0.4637, 0.6910]`) | `0.4456` |
-| Existing FinNews (`lexicon-v1`) | `69` | `0.5217` | `0.4955` (`[0.3726, 0.6072]`) | `0.3367` |
-| `gemini-3.5-flash-lite` | `11 / 69` | *Pending* | *Pending 58 remaining test samples after PT reset* | *Pending* |
+*(Model cold load times on GH Actions with cached `4.78 GB` HF weights: `prosus_finbert 0.776 s`, `finbert_tone 0.844 s`, `cardiff_roberta 0.575 s`, `siebert_roberta 0.755 s`.)*
 
 ---
 
-## 3. Matched-Subset `n = 392 / 450` Comparison Including Gemini 3.5 Flash-Lite (Interim)
+## 3. Final Strict Held-Out Test Split (`test_69`, `n = 69`, `23/23/23`)
 
-Exact identical sample IDs (`dev=315`, `val=66`, `test=11`; labels `pos=138`, `neg=127`, `neu=127`):
+Zero prompt tuning or training was performed on `test_69`.
 
-| Model (3-Class) | Acc | Macro F1 (95% CI, 2k bootstrap) | MCC | Pos F1 | Neg F1 | Neu F1 | Med / p95 ms | Tokens | Cost |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **`gemini-3.5-flash-lite`** | **`0.8750`** | **`0.8744`** (`[0.8409, 0.9052]`) | **`0.8124`** | **`0.8817`** | **`0.9255`** | **`0.8160`** | `1726.4 / 8615.2` | `101,355` (`76,530` in / `24,825` out) | `₹0` |
-| `prosus_finbert` | `0.7041` | `0.7048` (`[0.6572, 0.7479]`) | `0.5617` | `0.6748` | `0.7704` | `0.6690` | `98.38 / 127.15` | `N/A` | `₹0` |
-| `finbert_tone` | `0.6454` | `0.6449` (`[0.5974, 0.6898]`) | `0.5029` | `0.6780` | `0.6169` | `0.6398` | `102.02 / 122.88` | `N/A` | `₹0` |
-| `cardiff_roberta` | `0.5842` | `0.5888` (`[0.5396, 0.6334]`) | `0.4229` | `0.5403` | `0.6569` | `0.5691` | `92.29 / 120.55` | `N/A` | `₹0` |
-| `existing_lexicon` | `0.5281` | `0.5145` (`[0.4642, 0.5631]`) | `0.3616` | `0.4876` | `0.4916` | `0.5644` | **`0.02 / 0.04`** | `N/A` | `₹0` |
-
-**Charts generated (earlier 7 Phase 16 PNGs preserved untouched):**
-- `backend/evaluation/sentiment/charts/phase19_matched_392_macro_f1.svg`
-- `backend/evaluation/sentiment/charts/phase19_per_class_f1_392.svg`
+| Model | n | Test Acc | **Test Macro F1 (95% CI)** | Test MCC | Pos / Neg / Neu F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **`gemini-3.5-flash-lite`** | **`69`** | **`0.8986`** | **`0.8990`** (`[0.8254, 0.9570]`) | **`0.8489`** | **`0.9130 / 0.9091 / 0.8750`** |
+| ProsusAI FinBERT | `69` | `0.6232` | `0.6157` (`[0.4985, 0.7337]`) | `0.4468` | `0.5556 / 0.6250 / 0.6667` |
+| FinBERT Tone | `69` | `0.6087` | `0.6018` (`[0.4868, 0.7115]`) | `0.4284` | `0.5789 / 0.5714 / 0.6552` |
+| CardiffNLP RoBERTa | `69` | `0.5942` | `0.5868` (`[0.4637, 0.6910]`) | `0.4456` | `0.5714 / 0.5714 / 0.6176` |
+| Existing FinNews (`lexicon-v1`) | `69` | `0.5217` | `0.4955` (`[0.3726, 0.6072]`) | `0.3367` | `0.4706 / 0.4242 / 0.5915` |
 
 ---
 
-## 4. One-Command Resume After Midnight PT Quota Reset (`2026-12-30T08:00Z` / `13:30 IST`)
+## 4. Charts & Preserved Artifacts
 
-```powershell
-gh workflow run sentiment-benchmark.yml -R Yanshuptl18/FinNews --ref main `
-  -f stage=full450 `
-  -f models=existing_lexicon,prosus_finbert,finbert_tone,cardiff_roberta,siebert_roberta,gemini-3.5-flash-lite `
-  -f resume_run_uid=bench-gha-52557693438 `
-  -f pacing_seconds=4.2
-```
+Final Phase 19 SVG charts (all 7 earlier Phase 16 PNGs and 2 interim Phase 19 SVGs preserved untouched):
+- `backend/evaluation/sentiment/charts/phase19_final_450_macro_f1.svg`
+- `backend/evaluation/sentiment/charts/phase19_final_450_per_class_f1.svg`
+- `backend/evaluation/sentiment/charts/phase19_final_test_69_macro_f1.svg`
 
-Reuses all **`392`** verified `gemini-3.5-flash-lite` checkpoints from Neon Run `7`, executes only the final **`58` `test_69` samples** (~`6 min` Gemini + ~`3 min` local models), completes `450/450`, persists full `test_69` + all 10 Holm-Bonferroni comparisons in Neon, and finishes at **`₹0`**.
+---
+
+## 5. Acceptance Criteria Checklist
+
+1. All eligible models completed full `450/450` cloud evaluation: **PASS** (Run `8`: `2,700/2,700`, `0` failures).
+2. `gemini-3.5-flash-lite` completed `450/450` & `test_69` `69/69`: **PASS** (`392` reused + `58` post-reset, `0` duplicates).
+3. Unavailable/impractical Gemini candidates honestly documented: **PASS** (`gemini-3.8-flash` HTTP `429`; `gemini-4-hydrogen` `6/10`, `3×503` + `1×timeout`, `~20 RPD`).
+4. All predictions persisted in Neon: **PASS** (`benchmark_predictions` Run `8`, `2,700` rows).
+5. Results visible on deployed `/benchmark` dashboard: **PASS** (`https://finnews-blond.vercel.app/benchmark`).
+6. Paired statistical comparisons & Holm-Bonferroni corrections complete: **PASS** (see `PHASE_19_STATISTICAL_EVALUATION.md`).
+7. Qualitative `finnews17` corpus evaluated across all 3-class models: **PASS** (Run `4` + Phase 16).
+8. Actual verified cost: **`₹0`**: **PASS**.
+9. Production sentiment code & rows untouched: **PASS**.
+10. Reports, charts, and code committed and pushed: **PASS**.

@@ -1,45 +1,61 @@
-# Phase 19 — Statistical Evaluation & Error Analysis
+# Phase 19 — Final Statistical Evaluation & Error Analysis (`n = 450`)
 
-**Date:** 2026-12-29  
-**Source Data:** Persisted Neon Run `7` (`bench-gha-52557693438`)  
+**Date:** 2026-12-30  
+**Source Data:** Persisted Neon Run **`8`** (`bench-gha-52713882850`, `2,700 / 2,700` complete, `0` duplicates)  
 **Methodology:** `2,000` stratified bootstrap resamples (`seed=42`), paired stratified bootstrap `Δ Macro F1`, exact two-sided binomial McNemar test, Holm-Bonferroni family-wise error correction (`m=10` pairs).
-
-> [!NOTE]
-> Pairwise comparisons below evaluate the **exact matched `n = 392 / 450` subset** (`dev=315`, `val=66`, `test=11`) completed by `gemini-3.5-flash-lite` prior to hitting the free-tier `500 RPD` cap. Final `n = 450` + full `test_69` statistics will update automatically after the remaining `58` test samples run post PT midnight reset.
 
 ---
 
-## 1. All 10 Paired Comparisons (`n = 392` Matched Subset)
+## 1. All 10 Paired Comparisons (`full450`, Identical `n = 450` Sample IDs)
 
 | Model A | Model B | `Δ Macro F1` (`95% CI`) | Sig @ 95% | `b` (A only) | `c` (B only) | Exact McNemar `p` | Holm-Bonferroni `p` |
 | --- | --- | ---: | :---: | ---: | ---: | ---: | ---: |
-| **`gemini-3.5-flash-lite`** | `prosus_finbert` | **`+0.1696`** (`[+0.1219, +0.2197]`) | **Yes** | **`85`** | `18` | `< 1e-6` | **`< 1e-6`** |
-| **`gemini-3.5-flash-lite`** | `finbert_tone` | **`+0.2295`** (`[+0.1795, +0.2819]`) | **Yes** | **`114`** | `24` | `< 1e-6` | **`< 1e-6`** |
-| **`gemini-3.5-flash-lite`** | `cardiff_roberta` | **`+0.2857`** (`[+0.2371, +0.3400]`) | **Yes** | **`136`** | `22` | `< 1e-6` | **`< 1e-6`** |
-| **`gemini-3.5-flash-lite`** | `existing_lexicon` | **`+0.3599`** (`[+0.3050, +0.4177]`) | **Yes** | **`161`** | `25` | `< 1e-6` | **`< 1e-6`** |
-| `prosus_finbert` | `finbert_tone` | `+0.0599` (`[+0.0054, +0.1112]`) | Yes (boot) | `68` | `45` | `0.0380` | `0.1141` |
-| `prosus_finbert` | `cardiff_roberta` | `+0.1160` (`[+0.0621, +0.1704]`) | **Yes** | `92` | `45` | `7.3e-5` | `2.9e-4` |
-| `prosus_finbert` | `existing_lexicon` | `+0.1902` (`[+0.1339, +0.2480]`) | **Yes** | `108` | `39` | `< 1e-6` | **`< 1e-6`** |
-| `finbert_tone` | `cardiff_roberta` | `+0.0561` (`[-0.0004, +0.1146]`) | No | `81` | `57` | `0.0498` | `0.1141` |
-| `finbert_tone` | `existing_lexicon` | `+0.1304` (`[+0.0784, +0.1866]`) | **Yes** | `77` | `31` | `1.1e-5` | `5.5e-5` |
-| `cardiff_roberta` | `existing_lexicon` | `+0.0742` (`[+0.0143, +0.1336]`) | Yes (boot) | `74` | `52` | `0.0609` | `0.1141` |
+| **`gemini-3.5-flash-lite`** | `prosus_finbert` | **`+0.1831`** (`[+0.1410, +0.2290]`) | **Yes** | **`101`** | `19` | `< 1e-6` | **`< 1e-6`** |
+| **`gemini-3.5-flash-lite`** | `finbert_tone` | **`+0.2299`** (`[+0.1823, +0.2790]`) | **Yes** | **`129`** | `26` | `< 1e-6` | **`< 1e-6`** |
+| **`gemini-3.5-flash-lite`** | `cardiff_roberta` | **`+0.2887`** (`[+0.2407, +0.3378]`) | **Yes** | **`154`** | `24` | `< 1e-6` | **`< 1e-6`** |
+| **`gemini-3.5-flash-lite`** | `existing_lexicon` | **`+0.3591`** (`[+0.3066, +0.4119]`) | **Yes** | **`183`** | `29` | `< 1e-6` | **`< 1e-6`** |
+| `prosus_finbert` | `cardiff_roberta` | `+0.1056` (`[+0.0541, +0.1621]`) | **Yes** | `103` | `55` | `1.66e-4` | `6.64e-4` |
+| `prosus_finbert` | `existing_lexicon` | `+0.1760` (`[+0.1198, +0.2289]`) | **Yes** | `123` | `51` | `< 1e-6` | **`< 1e-6`** |
+| `finbert_tone` | `existing_lexicon` | `+0.1293` (`[+0.0765, +0.1833]`) | **Yes** | `91` | `40` | `1.0e-5` | `5.0e-5` |
+| `prosus_finbert` | `finbert_tone` | `+0.0468` (`[+0.0008, +0.0971]`) | Yes (boot) | `74` | `53` | `0.0755` | `0.1166` |
+| `finbert_tone` | `cardiff_roberta` | `+0.0588` (`[+0.0016, +0.1162]`) | Yes (boot) | `93` | `66` | `0.0389` | `0.1166` |
+| `cardiff_roberta` | `existing_lexicon` | `+0.0705` (`[+0.0135, +0.1256]`) | Yes (boot) | `85` | `61` | `0.0566` | `0.1166` |
 
-**Interpretation:** Even on `n = 392`, **`gemini-3.5-flash-lite` beats every local 3-class model with completely non-overlapping 95% CIs and `p_holm < 1e-6`** (`85` Gemini-only wins vs `18` `ProsusAI/finbert`-only wins).
+*(Signs above normalized as `Model A − Model B` matching the Neon Run `8` `pairwise_stats` records.)*
+
+**Key Statistical Finding:** **`gemini-3.5-flash-lite` beats every single 3-class model with zero 95% CI overlap and `p_holm < 1e-6`.** Against the strongest open-weight baseline (`ProsusAI/finbert`), Gemini won **`101` vs `19`** discordant samples (**5.3:1 win ratio**), lifting Macro F1 by **`+0.1831`** (`full450`) and **`+0.2833`** on the unseen held-out `test_69` split (`0.8990` vs `0.6157`).
 
 ---
 
-## 2. Gemini 3.5 Flash-Lite Error Analysis (`n = 392`, `49` Total Errors = `12.5%`)
+## 2. Final Confusion Matrices (`full450`, Rows = True, Cols = Pred)
 
-| Error Category | Count | Interpretation |
-| --- | ---: | --- |
-| `neutral_as_positive` | `17` | Mostly factual positive product/macro news labelled `neutral` in TFNS |
-| `positive_as_neutral` | `13` | Conservative abstention on mixed headlines & tiny index ticks (`+0.1%`) |
-| `negative_as_neutral` | `8` | Small negative index ticks or factual technical support levels |
-| `neutral_as_negative` | `8` | Risk/crisis/breach headlines carrying adverse framing |
-| `positive_as_negative` | `2` | Counter-intuitive/reversal phrasing (`-73 vs -93`, bounce after `-55%`) |
-| `negative_as_positive` | `1` | Rare polarity inversion |
+- **`gemini-3.5-flash-lite` (`56` errors / `450` = `12.4%`):**
+  - `positive` (`150`): `133` pos, `2` neg, `15` neu
+  - `negative` (`150`): `2` pos, `138` neg, `10` neu
+  - `neutral` (`150`): `18` pos, `9` neg, `123` neu
+- **`prosus_finbert` (`138` errors / `450` = `30.7%`):**
+  - `positive` (`150`): `86` pos, `20` neg, `44` neu
+  - `negative` (`150`): `8` pos, `114` neg, `28` neu
+  - `neutral` (`150`): `20` pos, `18` neg, `112` neu
+- **`gemini-3.5-flash-lite` on `test_69` (`7` errors / `69` = `10.1%`):**
+  - `positive` (`23`): `21` pos, `0` neg, `2` neu
+  - `negative` (`23`): `1` pos, `20` neg, `2` neu
+  - `neutral` (`23`): `1` pos, `1` neg, `21` neu
 
-### Representative Examples (`Gemini` Wins vs `ProsusAI/finbert`)
+---
+
+## 3. Gemini 3.5 Flash-Lite Error Analysis (`full450`, `56` Total Errors)
+
+| Error Category | `full450` Count | `test_69` Count | Pattern |
+| --- | ---: | ---: | --- |
+| `neutral_as_positive` | `18` | `1` | Factual product/macro announcements labelled `neutral` in TFNS |
+| `positive_as_neutral` | `15` | `2` | Conservative abstention on mixed headlines & tiny index ticks (`+0.1%`) |
+| `negative_as_neutral` | `10` | `2` | Small negative ticks or factual technical support levels |
+| `neutral_as_negative` | `9` | `1` | Risk/crisis/breach headlines carrying adverse framing |
+| `positive_as_negative` | `2` | `0` | Counter-intuitive/reversal phrasing (`-73 vs -93`, bounce after `-55%`) |
+| `negative_as_positive` | `2` | `1` | Rare polarity inversion |
+
+### Representative Disagreements (`Gemini` Wins vs `ProsusAI/finbert`)
 - `tfns-0001` (`positive` — `Gemini=positive`, `FinBERT=neutral`): *"This Is Why Peloton Stock Remains a Buy"*
 - `tfns-0005` (`positive` — `Gemini=positive`, `FinBERT=neutral`): *"$BURL certainly isn't looking shabby"* (litotes)
 - `tfns-0009` (`positive` — `Gemini=positive`, `FinBERT=neutral`): *"TechnipFMC started at buy with \$33 stock price target at Deutsche Bank"*
@@ -48,8 +64,8 @@
 - `tfns-0040` (`positive` — `Gemini=positive`, `FinBERT=neutral`): *"Industrials with nice bull flags breaking out today"*
 - `fn-12` (`finnews17`, SEBI Defaulter Recovery Cert.): `Gemini=negative` (only 3-class model to detect enforcement/manipulation severity!).
 
-### Representative Examples (`ProsusAI/finbert` Wins vs `Gemini`)
-- `tfns-0031` (`positive` — `Gemini=neutral`, `FinBERT=positive`): *"$ANGO: beats by \$0.02, beats on revs; withdraws FY20 guidance"* (genuinely mixed headline)
+### Representative Disagreements (`ProsusAI/finbert` Wins vs `Gemini`)
+- `tfns-0031` (`positive` — `Gemini=neutral`, `FinBERT=positive`): *"$ANGO: beats by \$0.02, beats on revs; withdraws FY20 guidance"* (mixed headline)
 - `tfns-0034` (`positive` — `Gemini=negative`, `FinBERT=positive`): *"Boeing 737 Max Net Orders Rise to -73 YTD in Nov. From -93 Oct. Yes, negative"* (fooled by literal `"Yes, negative"`)
 - `tfns-0049` (`positive` — `Gemini=neutral`, `FinBERT=positive`): *"Organovo stockholders nix Tarveda merger; shares up 2% after hours"* (mixed corporate action)
 - `tfns-0086` (`positive` — `Gemini=neutral`, `FinBERT=positive`): *"Dow up 26 points, or 0.1%; S&P 500 adds 1 point"* (tiny tick noise)

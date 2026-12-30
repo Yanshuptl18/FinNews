@@ -284,7 +284,7 @@ export function BenchmarkPage() {
         ? `${labelOf(lowestMem.m.model_key)} (${(lowestMem.ram as number).toFixed(0)} MB)`
         : "Cloud API (0 MB Render RAM)",
       bestOverall: hasCloudGemini
-        ? "See Phase 19 recommendation (Macro F1 vs free-tier RPD quota & Render 512 MB)"
+        ? "Hybrid: gemini-3.5-flash-lite primary (₹0, 0 MB Render RAM) + lexicon-v1 fallback"
         : "Lexicon-v1 (current ₹0 Render-safe baseline pending Gemini full450)",
     };
   }, [full3Class, fullDetailQuery.data]);
