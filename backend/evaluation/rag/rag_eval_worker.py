@@ -309,21 +309,27 @@ def run_rag_evaluation(
 
     session = get_session_factory()()
     emb_provider = build_embedding_provider(settings)
-    llm_provider = build_llm_provider(settings)
     quota_manager = QuotaManager(
         max_requests_per_minute=14,
         max_requests_per_day=250,
         cooldown_seconds=30,
     )
     response_cache = LLMResponseCache(ttl_seconds=1800, max_entries=128)
-    assistant = AssistantService(
-        settings=settings,
-        llm_provider=llm_provider,
-        quota_manager=quota_manager,
-        response_cache=response_cache,
-    )
     gemini_key = settings.gemini_api_key.strip()
     judge_model = settings.gemini_generation_model
+
+    async def _run_assistant_once(qtext: str) -> Any:
+        provider = build_llm_provider(settings)
+        try:
+            service = AssistantService(
+                settings=settings,
+                llm_provider=provider,
+                quota_manager=quota_manager,
+                response_cache=response_cache,
+            )
+            return await service.answer(session, query=qtext, answer_style="concise")
+        finally:
+            await provider.aclose()
 
     try:
         corpus_hash, doc_count = _compute_corpus_snapshot(session)
@@ -513,9 +519,7 @@ def run_rag_evaluation(
                             )
                             session.commit()
                         else:
-                            ans_res = asyncio.run(
-                                assistant.answer(session, query=qtext, answer_style="concise")
-                            )
+                            ans_res = asyncio.run(_run_assistant_once(qtext))
                             suff_st = (
                                 ans_res.rag_result.sufficiency.status
                                 if ans_res.rag_result.sufficiency
@@ -730,7 +734,6 @@ def run_rag_evaluation(
         return 0
     finally:
         emb_provider.close()
-        asyncio.run(llm_provider.aclose())
         session.close()
         dispose_engine()
 
