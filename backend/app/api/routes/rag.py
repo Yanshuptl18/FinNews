@@ -223,6 +223,8 @@ def _execute_rag(
             evidence_limit=payload.evidence_limit,
             max_chunks_per_document=payload.max_chunks_per_document,
             rrf_k=payload.rrf_k or settings.rrf_k,
+            dense_weight=settings.rrf_dense_weight,
+            sparse_weight=settings.rrf_sparse_weight,
             bm25_k1=settings.bm25_k1,
             bm25_b=settings.bm25_b,
             max_subqueries=settings.rag_max_subqueries,

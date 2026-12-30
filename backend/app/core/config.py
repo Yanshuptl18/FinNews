@@ -99,7 +99,7 @@ class Settings(BaseSettings):
         "0000320193,0000789019,0001652044,0001045810,0001018724,0001326801,"
         "0000019617,0000070858,0000200406,0001067491,0001144967,0001123799"
     )
-    sec_edgar_form_types: str = "10-K,10-Q,8-K"
+    sec_edgar_form_types: str = "10-K,10-Q,8-K,20-F,6-K"
 
     # World Bank Open Data indicator codes and country codes.
     world_bank_indicators: str = "NY.GDP.MKTP.KD.ZG,FP.CPI.TOTL.ZG,SL.UEM.TOTL.ZS"
@@ -136,6 +136,8 @@ class Settings(BaseSettings):
     bm25_k1: float = Field(default=1.5, gt=0.0, le=5.0)
     bm25_b: float = Field(default=0.75, ge=0.0, le=1.0)
     rrf_k: int = Field(default=60, ge=1, le=500)
+    rrf_dense_weight: float = Field(default=1.0, gt=0.0, le=5.0)
+    rrf_sparse_weight: float = Field(default=1.0, gt=0.0, le=5.0)
 
     knowledge_index_rate_limit_per_minute: int = Field(default=3, ge=1, le=60)
     retrieval_rate_limit_per_minute: int = Field(default=30, ge=1, le=300)

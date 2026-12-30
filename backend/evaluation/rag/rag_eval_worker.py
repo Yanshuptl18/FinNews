@@ -212,16 +212,19 @@ def _format_judge_evidence_block(
     max_items: int = 10,
     max_chars: int = 2000,
 ) -> str:
-    """Format full supplied evidence (matching LLM evidence_limit) without losing tail facts."""
+    """Format full supplied evidence (matching LLM evidence_limit & date metadata)."""
     blocks: list[str] = []
     for i, text in enumerate(evidence_texts[:max_items]):
         excerpt = text[:max_chars]
         if evidence_meta and i < len(evidence_meta):
             meta = evidence_meta[i]
-            header = (
-                f"[{i + 1}] (doc {meta.get('document_id')}, "
-                f"{meta.get('content_type', 'unknown')}) {meta.get('title', '')}".strip()
-            )
+            parts = [f"doc {meta.get('document_id')}"]
+            if meta.get("publisher"):
+                parts.append(f"Publisher: {meta['publisher']}")
+            if meta.get("published_at"):
+                parts.append(f"PublishedAt: {meta['published_at']}")
+            parts.append(str(meta.get("content_type", "unknown")))
+            header = f"[{i + 1}] ({', '.join(parts)}) {meta.get('title', '')}".strip()
             blocks.append(f"{header}\n{excerpt}")
         else:
             blocks.append(f"[{i + 1}] {excerpt}")
@@ -267,30 +270,42 @@ def _call_faithfulness_judge(
             "responseSchema": JUDGE_SCHEMA,
         },
     }
-    try:
-        resp = client.post(
-            url,
-            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
-            json=payload,
-            timeout=45.0,
-        )
-        if resp.status_code == 429:
-            return None, 0, 0, "daily_quota_exhausted"
-        if resp.status_code >= 400:
-            return None, 0, 0, f"http_{resp.status_code}"
-        body = resp.json()
-        usage = body.get("usageMetadata") or {}
-        pt = int(usage.get("promptTokenCount") or 0)
-        ot = int(usage.get("candidatesTokenCount") or 0)
-        text = "".join(
-            str(p.get("text", ""))
-            for p in ((body.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
-            if isinstance(p, dict)
-        )
-        parsed = json.loads(text)
-        return parsed, pt, ot, None
-    except Exception as exc:
-        return None, 0, 0, type(exc).__name__
+    max_attempts = 2
+    for attempt in range(max_attempts):
+        try:
+            resp = client.post(
+                url,
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+                json=payload,
+                timeout=45.0,
+            )
+            if resp.status_code == 429:
+                return None, 0, 0, "daily_quota_exhausted"
+            if resp.status_code in (500, 502, 503, 504) and attempt + 1 < max_attempts:
+                time.sleep(3.0)
+                continue
+            if resp.status_code >= 400:
+                return None, 0, 0, f"http_{resp.status_code}"
+            body = resp.json()
+            usage = body.get("usageMetadata") or {}
+            pt = int(usage.get("promptTokenCount") or 0)
+            ot = int(usage.get("candidatesTokenCount") or 0)
+            text = "".join(
+                str(p.get("text", ""))
+                for p in (
+                    (body.get("candidates") or [{}])[0].get("content") or {}
+                ).get("parts")
+                or []
+                if isinstance(p, dict)
+            )
+            parsed = json.loads(text)
+            return parsed, pt, ot, None
+        except Exception as exc:
+            if attempt + 1 < max_attempts:
+                time.sleep(2.0)
+                continue
+            return None, 0, 0, type(exc).__name__
+    return None, 0, 0, "retry_exhausted"
 
 
 def _upsert_metric(
@@ -376,8 +391,17 @@ def run_rag_evaluation(
     pacing_seconds: float = 4.2,
     workflow_run_id: str | None = None,
     notes: str | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    rrf_sweep: bool = False,
 ) -> int:
     settings = get_settings()
+    eff_dense_w = (
+        float(dense_weight) if dense_weight is not None else float(settings.rrf_dense_weight)
+    )
+    eff_sparse_w = (
+        float(sparse_weight) if sparse_weight is not None else float(settings.rrf_sparse_weight)
+    )
     payload = json.loads(queries_path.read_text(encoding="utf-8"))
     dataset_version = str(payload["dataset_version"])
     all_queries: list[dict[str, Any]] = list(payload["queries"])
@@ -530,6 +554,8 @@ def run_rag_evaluation(
                             expected_dimensions=emb_provider.dimensions if qvec else None,
                             embedding_model=emb_provider.model_name,
                             top_k=10,
+                            dense_weight=eff_dense_w,
+                            sparse_weight=eff_sparse_w,
                         )
                         doc_ids = _dedup_doc_ids([h.provenance.document_id for h in res.hits])
                         scores = [h.score for h in res.hits[:10]]
@@ -548,6 +574,8 @@ def run_rag_evaluation(
                             candidate_k=25,
                             evidence_limit=10,
                             max_chunks_per_document=1,
+                            dense_weight=eff_dense_w,
+                            sparse_weight=eff_sparse_w,
                         )
                         doc_ids = _dedup_doc_ids(
                             [c.hit.provenance.document_id for c in p_res.reranked_candidates[:10]]
@@ -684,6 +712,16 @@ def run_rag_evaluation(
                                     evidence_meta=[
                                         {
                                             "document_id": e.document_id,
+                                            "publisher": e.publisher,
+                                            "published_at": (
+                                                e.published_at.date().isoformat()
+                                                if hasattr(e.published_at, "date")
+                                                else (
+                                                    e.published_at.isoformat()
+                                                    if hasattr(e.published_at, "isoformat")
+                                                    else "unknown"
+                                                )
+                                            ),
                                             "content_type": e.content_type,
                                             "title": e.title,
                                         }
@@ -898,6 +936,7 @@ def run_rag_evaluation(
                 if not a.is_answerable
                 and (a.abstention_bucket or "") != ""
                 and not str(a.abstention_bucket).startswith("unseen_")
+                and not str(a.abstention_bucket).startswith("v3_unseen_")
                 and a.abstention_label == "FN"
             )
             unseen_rows = [
@@ -906,6 +945,12 @@ def run_rag_evaluation(
                 if not a.is_answerable and str(a.abstention_bucket or "").startswith("unseen_")
             ]
             unseen_tp = sum(1 for a in unseen_rows if a.abstention_label == "TP")
+            v3_unseen_rows = [
+                a
+                for a in ans_rows
+                if not a.is_answerable and str(a.abstention_bucket or "").startswith("v3_unseen_")
+            ]
+            v3_unseen_tp = sum(1 for a in v3_unseen_rows if a.abstention_label == "TP")
             extra_ans: dict[str, Any] = {
                 "abstention": ab_matrix,
                 "gate_abstention": ab_matrix,
@@ -920,7 +965,14 @@ def run_rag_evaluation(
                 "unseen_abstention_recall": (
                     round(unseen_tp / len(unseen_rows), 4) if unseen_rows else None
                 ),
+                "v3_unseen_abstention_total": len(v3_unseen_rows),
+                "v3_unseen_abstention_tp": v3_unseen_tp,
+                "v3_unseen_abstention_recall": (
+                    round(v3_unseen_tp / len(v3_unseen_rows), 4) if v3_unseen_rows else None
+                ),
                 "seen_abstention_fn": seen_fn,
+                "dense_weight": eff_dense_w,
+                "sparse_weight": eff_sparse_w,
                 "hallucinated_on_unanswerable": hallucinated_unanswerable,
                 "metadata_only_false_answers": metadata_trap_fn,
                 "metadata_only_traps": metadata_trap_total,
@@ -964,6 +1016,98 @@ def run_rag_evaluation(
                 existing_am.n_queries = len(ans_rows)
                 existing_am.extra = extra_ans
 
+        # Optional zero-extra-embedding weighted-RRF ablation sweep over answerable queries.
+        if rrf_sweep:
+            from app.knowledge.retrieval.hybrid import fuse_rrf as _fuse_rrf  # noqa: PLC0415
+
+            sweep_pairs = [(1.0, 1.0), (1.4, 0.7), (1.6, 0.6), (2.0, 0.5)]
+            ans_only = [q for q in all_queries if bool(q["is_answerable"])]
+            sweep_results: list[dict[str, Any]] = []
+            # Cache dense_hits & sparse_hits once per query -> 0 redundant API/DB work!
+            cached_modalities: list[tuple[dict[str, Any], list[Any], list[Any]]] = []
+            for q in ans_only:
+                qk = str(q["query_key"])
+                qt = str(q["query_text"])
+                qv = query_vectors.get(qk)
+                d_res = (
+                    search_dense_by_vector(
+                        session,
+                        query=qt,
+                        query_vector=qv,
+                        expected_dimensions=emb_provider.dimensions,
+                        top_k=25,
+                        embedding_model=emb_provider.model_name,
+                    )
+                    if qv is not None
+                    else None
+                )
+                s_res = search_sparse_bm25(session, query=qt, top_k=25)
+                cached_modalities.append(
+                    (q, d_res.hits if d_res else [], s_res.hits if s_res else [])
+                )
+
+            for dw, sw in sweep_pairs:
+                overall_ndcg: list[float] = []
+                overall_mrr: list[float] = []
+                overall_r5: list[float] = []
+                overall_r10: list[float] = []
+                by_cat: dict[str, list[float]] = defaultdict(list)
+                for q, d_hits, s_hits in cached_modalities:
+                    grades = {
+                        int(k): int(v) for k, v in (q.get("relevant_doc_grades") or {}).items()
+                    }
+                    rel_bin = frozenset(k for k, v in grades.items() if v > 0)
+                    fused = _fuse_rrf(
+                        dense_hits=d_hits,
+                        sparse_hits=s_hits,
+                        rrf_k=60,
+                        top_k=10,
+                        dense_weight=dw,
+                        sparse_weight=sw,
+                    )
+                    dids = _dedup_doc_ids([h.provenance.document_id for h in fused])
+                    n10 = ndcg_at_k(dids, grades, 10)
+                    overall_ndcg.append(n10)
+                    overall_mrr.append(reciprocal_rank(dids, rel_bin, 10))
+                    overall_r5.append(recall_at_k(dids, rel_bin, 5))
+                    overall_r10.append(recall_at_k(dids, rel_bin, 10))
+                    by_cat[str(q["category"])].append(n10)
+                sweep_results.append(
+                    {
+                        "dense_weight": dw,
+                        "sparse_weight": sw,
+                        "n_queries": len(ans_only),
+                        "overall_ndcg10": round(sum(overall_ndcg) / max(1, len(overall_ndcg)), 4),
+                        "overall_mrr10": round(sum(overall_mrr) / max(1, len(overall_mrr)), 4),
+                        "overall_r5": round(sum(overall_r5) / max(1, len(overall_r5)), 4),
+                        "overall_r10": round(sum(overall_r10) / max(1, len(overall_r10)), 4),
+                        "category_ndcg10": {
+                            ck: round(sum(vs) / len(vs), 4) for ck, vs in sorted(by_cat.items())
+                        },
+                    }
+                )
+            existing_sw = session.scalar(
+                select(RagEvalMetric).where(
+                    RagEvalMetric.run_id == run.id,
+                    RagEvalMetric.mode == "rrf_sweep",
+                    RagEvalMetric.scope == "overall",
+                )
+            )
+            sw_extra = {"results": sweep_results}
+            if existing_sw is None:
+                session.add(
+                    RagEvalMetric(
+                        run_id=run.id,
+                        mode="rrf_sweep",
+                        scope="overall",
+                        n_queries=len(ans_only),
+                        extra=sw_extra,
+                    )
+                )
+            else:
+                existing_sw.extra = sw_extra
+            print("RRF_SWEEP_RESULTS=" + json.dumps(sweep_results))
+
         run.status = "partially_completed" if quota_exhausted else "completed"
         run.completed_at = _utc_now()
         run.lock_expires_at = None
@@ -993,6 +1137,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--no-answers", action="store_true")
     parser.add_argument("--no-judge", action="store_true")
     parser.add_argument("--pacing-seconds", type=float, default=4.2)
+    parser.add_argument("--dense-weight", type=float, default=None)
+    parser.add_argument("--sparse-weight", type=float, default=None)
+    parser.add_argument("--rrf-sweep", action="store_true")
     parser.add_argument("--workflow-run-id", default=None)
     parser.add_argument("--notes", default="")
     parser.add_argument("--mark-status", default="", choices=("", "cancelled", "failed"))
@@ -1020,6 +1167,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         pacing_seconds=args.pacing_seconds,
         workflow_run_id=args.workflow_run_id,
         notes=args.notes or None,
+        dense_weight=args.dense_weight,
+        sparse_weight=args.sparse_weight,
+        rrf_sweep=args.rrf_sweep,
     )
 
 

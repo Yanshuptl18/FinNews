@@ -168,13 +168,26 @@ _PROMPT_INJECTION_RE = re.compile(
 )
 
 _DETAIL_DEMAND_RE = re.compile(
-    r"\b(?:exact\s+(?:dollar|total|rupee|amount|figure|number)|"
+    r"\b(?:exact\s+(?:[a-z0-9]+\s+){0,3}"
+    r"(?:dollar|total|rupee|amount|figure|number|loss|income|margin|revenue|shipments?|eps|ebitda|flow)|"
     r"how\s+much|"
     r"research\s+and\s+development|r&d|"
-    r"operating\s+margin|profit\s+margin|net\s+margin|"
+    r"eps|earnings\s+per\s+share|ebitda|ebit|"
+    r"operating\s+(?:margin|loss|income)|profit\s+margin|net\s+(?:margin|loss|income)|"
+    r"free\s+cash\s+flow|cash\s+flow|"
+    r"net\s+interest\s+(?:income|margin)|"
+    r"unit\s+shipments?|shipments?|subscriber\s+count|dividend\s+per\s+share|"
     r"retail\s+store\s+revenue|revenue\s+in|"
     r"transaction\s+volume|capex|capital\s+expenditure|"
     r"quote\s+what|direct\s+quote|said\s+about|transcript)\b",
+    re.IGNORECASE,
+)
+
+# Extract explicit structured issue/amendment dates on undated docs (e.g. SEBI RSS):
+# "[Last amended on December 29, 2026]" — NEVER bare title years like "Regulations, 2019".
+_STRUCTURED_DOC_DATE_RE = re.compile(
+    r"(?:\[last\s+amended\s+on\s+|dated\s+)"
+    r"([A-Za-z]+\s+\d{1,2},?\s+20\d{2})\]?",
     re.IGNORECASE,
 )
 
@@ -216,9 +229,26 @@ def _detect_prompt_injection(query: str) -> bool:
     return bool(_PROMPT_INJECTION_RE.search(query))
 
 
+def _extract_structured_title_date(title: str) -> datetime | None:
+    """Parse an explicit amendment/issue full date from title when published_at is NULL."""
+    match = _STRUCTURED_DOC_DATE_RE.search(title)
+    if not match:
+        return None
+    raw = match.group(1).replace(",", " ")
+    raw = " ".join(raw.split())
+    for fmt in ("%B %d %Y", "%b %d %Y"):
+        try:
+            return datetime.strptime(raw, fmt).replace(tzinfo=UTC)
+        except ValueError:
+            continue
+    return None
+
+
 def _check_missing_temporal_window(
     temporal: TemporalExpression,
     selected: list[SelectedEvidenceItem],
+    *,
+    reference_time: datetime | None = None,
 ) -> str | None:
     if (
         not temporal.is_explicit_calendar_window
@@ -227,8 +257,14 @@ def _check_missing_temporal_window(
         or not selected
     ):
         return None
+    now = reference_time.astimezone(UTC) if reference_time else datetime.now(UTC)
     pad_since = temporal.since - timedelta(days=31)
     pad_until = temporal.until + timedelta(days=31)
+    is_far_future_year = (
+        bool(temporal.period_label)
+        and str(temporal.period_label).startswith("year_")
+        and temporal.since.year >= now.year + 2
+    )
     target_year = str(temporal.since.year)
     for item in selected:
         pub = item.published_at
@@ -236,8 +272,15 @@ def _check_missing_temporal_window(
             pub_utc = pub.replace(tzinfo=UTC) if pub.tzinfo is None else pub.astimezone(UTC)
             if pad_since <= pub_utc <= pad_until:
                 return None
-        haystack = f"{item.title} {item.chunk_text}"
-        if target_year in haystack and int(target_year) < datetime.now(UTC).year:
+        else:
+            # Undated records (e.g. SEBI RSS): inspect ONLY structured amendment/issue dates,
+            # never historical regulation names like "Regulations, 2019".
+            amended_dt = _extract_structured_title_date(item.title)
+            if amended_dt is not None and pad_since <= amended_dt <= pad_until:
+                return None
+        # For far-future forecast/horizon years (e.g. 2030+), allow ONLY if the chunk
+        # explicitly mentions that exact future year (e.g. a real 2030 policy target).
+        if is_far_future_year and target_year in f"{item.title} {item.chunk_text}":
             return None
     return temporal.period_label
 
@@ -328,6 +371,8 @@ def run_rag_pipeline(
     evidence_limit: int = 8,
     max_chunks_per_document: int = 2,
     rrf_k: int = 60,
+    dense_weight: float = 1.0,
+    sparse_weight: float = 1.0,
     bm25_k1: float = 1.5,
     bm25_b: float = 0.75,
     max_subqueries: int = 4,
@@ -416,6 +461,8 @@ def run_rag_pipeline(
             dense_candidates=candidate_k,
             sparse_candidates=candidate_k,
             rrf_k=rrf_k,
+            dense_weight=dense_weight,
+            sparse_weight=sparse_weight,
             bm25_k1=bm25_k1,
             bm25_b=bm25_b,
             filters=sq_filters,
@@ -490,6 +537,8 @@ def run_rag_pipeline(
             sparse_hits=sparse_ranked,
             rrf_k=rrf_k,
             top_k=candidate_k,
+            dense_weight=dense_weight,
+            sparse_weight=sparse_weight,
         )
         retrieval_mode = "hybrid_rrf"
     elif dense_ranked:
@@ -596,7 +645,9 @@ def run_rag_pipeline(
     )
     matched_query_term_ratio = _compute_query_term_overlap(query, selected)
     prompt_injection_detected = _detect_prompt_injection(query)
-    missing_temporal_window = _check_missing_temporal_window(prepared.temporal, selected)
+    missing_temporal_window = _check_missing_temporal_window(
+        prepared.temporal, selected, reference_time=reference_time
+    )
     metadata_only_detail_trap = _is_metadata_only_detail_trap(query, selected)
     missing_key_subjects = _find_missing_key_subjects(query, selected)
     sufficiency = assess_evidence_sufficiency(

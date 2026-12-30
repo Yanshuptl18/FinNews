@@ -34,8 +34,10 @@ def fuse_rrf(
     sparse_hits: list[RankedChunkHit],
     rrf_k: int = 60,
     top_k: int = 10,
+    dense_weight: float = 1.0,
+    sparse_weight: float = 1.0,
 ) -> list[RankedChunkHit]:
-    """Deterministically fuse dense and sparse rankings via Reciprocal Rank Fusion."""
+    """Deterministically fuse dense and sparse rankings via weighted Reciprocal Rank Fusion."""
     fused_scores: dict[int, float] = {}
     provenance_map: dict[int, ChunkProvenance] = {}
     dense_score_map: dict[int, float] = {}
@@ -50,7 +52,9 @@ def fuse_rrf(
         provenance_map[cid] = hit.provenance
         dense_score_map[cid] = hit.dense_score if hit.dense_score is not None else hit.score
         dense_rank_map[cid] = effective_rank
-        fused_scores[cid] = fused_scores.get(cid, 0.0) + (1.0 / (rrf_k + effective_rank))
+        fused_scores[cid] = fused_scores.get(cid, 0.0) + (
+            dense_weight / (rrf_k + effective_rank)
+        )
 
     for rank_idx, hit in enumerate(sparse_hits, start=1):
         cid = hit.provenance.chunk_id
@@ -59,7 +63,9 @@ def fuse_rrf(
         sparse_score_map[cid] = hit.sparse_score if hit.sparse_score is not None else hit.score
         sparse_rank_map[cid] = effective_rank
         terms_map[cid] = hit.matched_terms
-        fused_scores[cid] = fused_scores.get(cid, 0.0) + (1.0 / (rrf_k + effective_rank))
+        fused_scores[cid] = fused_scores.get(cid, 0.0) + (
+            sparse_weight / (rrf_k + effective_rank)
+        )
 
     ordered = sorted(fused_scores.items(), key=lambda pair: (-pair[1], pair[0]))[:top_k]
     return [
@@ -88,6 +94,8 @@ def search_hybrid(
     dense_candidates: int = 25,
     sparse_candidates: int = 25,
     rrf_k: int = 60,
+    dense_weight: float = 1.0,
+    sparse_weight: float = 1.0,
     bm25_k1: float = 1.5,
     bm25_b: float = 0.75,
     filters: RetrievalFilters | None = None,
@@ -150,6 +158,8 @@ def search_hybrid(
             sparse_hits=sparse_hits,
             rrf_k=rrf_k,
             top_k=top_k,
+            dense_weight=dense_weight,
+            sparse_weight=sparse_weight,
         )
         degraded = False
     elif dense_res is not None:
@@ -167,6 +177,8 @@ def search_hybrid(
 
     info: dict[str, Any] = {
         "rrf_k": rrf_k,
+        "dense_weight": dense_weight,
+        "sparse_weight": sparse_weight,
         "dense_candidates_returned": len(dense_hits),
         "sparse_candidates_returned": len(sparse_hits),
         "dense_latency_ms": dense_res.latency_ms if dense_res else 0.0,

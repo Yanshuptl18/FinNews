@@ -1,4 +1,4 @@
-"""Compliant SEC EDGAR submissions connector (10-K, 10-Q, 8-K metadata)."""
+"""Compliant SEC EDGAR submissions connector (10-K, 10-Q, 8-K, 20-F, 6-K metadata)."""
 
 from __future__ import annotations
 
@@ -184,7 +184,9 @@ class SecEdgarProvider(BaseProvider):
             name="sec_edgar",
             provider_type="sec_edgar",
             base_url="https://data.sec.gov/",
-            description="Official SEC EDGAR company submissions and 10-K/10-Q/8-K filing metadata.",
+            description=(
+                "Official SEC EDGAR company submissions and 10-K/10-Q/8-K/20-F/6-K filing metadata."
+            ),
             polling_interval_minutes=120,
             requires_api_key=False,
             license_notes=(

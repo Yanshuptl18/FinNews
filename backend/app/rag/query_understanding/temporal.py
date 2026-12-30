@@ -54,6 +54,7 @@ _MONTH_YEAR_RE = re.compile(
     re.IGNORECASE,
 )
 _LAST_N_DAYS_RE = re.compile(r"\b(?:last|past)\s+(\d{1,3})\s+days?\b", re.IGNORECASE)
+_BARE_YEAR_RE = re.compile(r"\b(20\d{2})\b")
 
 
 @dataclass(frozen=True)
@@ -249,5 +250,18 @@ def parse_temporal_expression(
             period_label=f"on_{match.group(1)}",
             raw_matches=(match.group(1),),
         )
+
+    # 6. Bare far-future year (>= current_year + 2) — e.g. "UK GDP growth in 2032".
+    # Next-year budgets/projections (current_year + 1, e.g. 2027) remain allowed.
+    for yr_match in _BARE_YEAR_RE.finditer(query):
+        yr = int(yr_match.group(1))
+        if yr >= now.year + 2:
+            return TemporalExpression(
+                since=_start_of_day(yr, 1, 1),
+                until=_end_of_day(yr, 12, 31),
+                period_label=f"year_{yr}",
+                raw_matches=(str(yr),),
+                is_explicit_calendar_window=True,
+            )
 
     return TemporalExpression(since=None, until=None, period_label=None, raw_matches=())

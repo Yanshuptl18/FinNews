@@ -38,6 +38,19 @@ on:
         description: "Optional note stored on rag_eval_runs row"
         required: false
         default: ""
+      dense_weight:
+        description: "Optional RRF dense modality weight"
+        required: false
+        default: ""
+      sparse_weight:
+        description: "Optional RRF sparse modality weight"
+        required: false
+        default: ""
+      rrf_sweep:
+        description: "Run weighted RRF ablation sweep ((1.0,1.0)..(2.0,0.5)) reusing cached vectors"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: finnews-rag-evaluation
@@ -90,6 +103,9 @@ jobs:
           INPUT_PACING: ${{ inputs.pacing_seconds }}
           INPUT_QUERIES_PATH: ${{ inputs.queries_path }}
           INPUT_NOTES: ${{ inputs.notes }}
+          INPUT_DENSE_WEIGHT: ${{ inputs.dense_weight }}
+          INPUT_SPARSE_WEIGHT: ${{ inputs.sparse_weight }}
+          INPUT_RRF_SWEEP: ${{ inputs.rrf_sweep }}
           GH_RUN_ID: ${{ github.run_id }}
         run: |
           RUN_ID="${INPUT_RUN_UID:-rageval-gha-${GH_RUN_ID}}"
@@ -102,6 +118,15 @@ jobs:
           fi
           if [ -n "$INPUT_QUERIES_PATH" ]; then
             EXTRA_FLAGS="$EXTRA_FLAGS --queries-path $INPUT_QUERIES_PATH"
+          fi
+          if [ -n "$INPUT_DENSE_WEIGHT" ]; then
+            EXTRA_FLAGS="$EXTRA_FLAGS --dense-weight $INPUT_DENSE_WEIGHT"
+          fi
+          if [ -n "$INPUT_SPARSE_WEIGHT" ]; then
+            EXTRA_FLAGS="$EXTRA_FLAGS --sparse-weight $INPUT_SPARSE_WEIGHT"
+          fi
+          if [ "$INPUT_RRF_SWEEP" = "true" ]; then
+            EXTRA_FLAGS="$EXTRA_FLAGS --rrf-sweep"
           fi
           if [ -n "$INPUT_NOTES" ]; then
             python backend/evaluation/rag/rag_eval_worker.py \

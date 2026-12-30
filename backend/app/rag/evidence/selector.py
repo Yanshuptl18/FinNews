@@ -55,6 +55,7 @@ def select_evidence(
     chosen_event_ids: set[int] = set()
     doc_counts: dict[int, int] = {}
     publisher_counts: dict[str, int] = {}
+    company_counts: dict[int, int] = {}
     contradictory_chunk_ids: set[int] = set()
 
     for c in contradictions or []:
@@ -75,6 +76,11 @@ def select_evidence(
         doc_counts[did] = doc_counts.get(did, 0) + 1
         pub = cand.hit.provenance.publisher.strip().lower()
         publisher_counts[pub] = publisher_counts.get(pub, 0) + 1
+        primary_comp = cand.context.primary_company_id or (
+            cand.context.company_ids[0] if cand.context.company_ids else None
+        )
+        if primary_comp is not None:
+            company_counts[primary_comp] = company_counts.get(primary_comp, 0) + 1
         return True
 
     # Pass 1: Guarantee company coverage for comparison/multi-company queries.
@@ -102,6 +108,23 @@ def select_evidence(
             not cand.context.is_likely_syndicated or has_unrepresented_event
         ):
             try_add(cand)
+
+    # Pass 3b: When multiple distinct companies share the same publisher (e.g., SEC EDGAR
+    # filings across AAPL/MSFT/GOOGL/NVDA/AMZN/META) and no explicit company filter was set,
+    # pick one filing per distinct issuer before adding duplicate filings for the same issuer.
+    if not required_company_ids:
+        for cand in candidates:
+            if len(chosen) >= evidence_limit:
+                break
+            primary_comp = cand.context.primary_company_id or (
+                cand.context.company_ids[0] if cand.context.company_ids else None
+            )
+            if (
+                primary_comp is not None
+                and company_counts.get(primary_comp, 0) == 0
+                and not cand.context.is_likely_syndicated
+            ):
+                try_add(cand)
 
     # Pass 4: Fill remaining slots by reranked order respecting per-document cap.
     for cand in candidates:
