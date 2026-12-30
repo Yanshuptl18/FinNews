@@ -51,6 +51,11 @@ on:
         type: boolean
         required: false
         default: false
+      retry_failed:
+        description: "Retry previously failed intelligence/embedding items"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: finnews-ingestion
@@ -70,6 +75,9 @@ jobs:
       SEC_EDGAR_USER_AGENT: ${{ secrets.SEC_EDGAR_USER_AGENT }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      # Keep batch embeddings safely below Gemini free-tier ~100 texts/min RPM limit.
+      EMBEDDING_BATCH_SIZE: "10"
+      EMBEDDING_REQUESTS_PER_SECOND: "0.12"
 
     steps:
       - name: Check out repository
@@ -111,6 +119,7 @@ jobs:
           INPUT_RUN_INDEXING: ${{ inputs.run_indexing }}
           INPUT_EMBED: ${{ inputs.embed }}
           INPUT_SEED_SEC_CIKS: ${{ inputs.seed_sec_ciks }}
+          INPUT_RETRY_FAILED: ${{ inputs.retry_failed }}
         run: |
           if [ "$EVENT_NAME" = "schedule" ]; then
             if [ "$SCHEDULE_EXPR" = "0 3 * * 1" ]; then
@@ -125,6 +134,7 @@ jobs:
             if [ "$INPUT_RUN_INDEXING" = "false" ]; then ARGS+=(--skip-indexing); fi
             if [ "$INPUT_EMBED" = "true" ]; then ARGS+=(--embed); fi
             if [ "$INPUT_SEED_SEC_CIKS" = "true" ]; then ARGS+=(--seed-sec-ciks); fi
+            if [ "$INPUT_RETRY_FAILED" = "true" ]; then ARGS+=(--retry-failed); fi
           fi
           python -m app.jobs.run_pipeline "${ARGS[@]}"
 
