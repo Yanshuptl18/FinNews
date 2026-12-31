@@ -49,7 +49,9 @@ def assess_evidence_sufficiency(
     missing_temporal_window: str | None = None,
     metadata_only_detail_trap: bool = False,
     missing_key_subjects: tuple[str, ...] = (),
+    missing_strict_entities: tuple[str, ...] = (),
     subject_dense_override: float = 0.72,
+    strict_entity_dense_override: float = 0.92,
 ) -> SufficiencyAssessment:
     """Classify evidence sufficiency strictly from observable retrieval signals.
 
@@ -101,19 +103,22 @@ def assess_evidence_sufficiency(
             ),
         )
 
-    if metadata_only_detail_trap:
+    # Check missing named entities BEFORE metadata-only detail traps so out-of-corpus
+    # entities (e.g., ICICI Bank Form 20-F) are cleanly distinguished from missing metrics.
+    if missing_strict_entities and (
+        best_dense_score is None or best_dense_score < strict_entity_dense_override
+    ):
+        missing_str = ", ".join(missing_strict_entities)
         return SufficiencyAssessment(
             status="insufficient",
             score=round(min(0.25, max(0.0, top_rerank_score * 0.25)), 4),
             explanation=(
-                "Matching records contain title/metadata stubs only and lack the exact "
-                "figures, quotes, or transcript details requested; abstaining before LLM "
-                "generation."
+                f"Retrieved evidence does not mention the requested entity/brand "
+                f"({missing_str}); abstaining before LLM generation."
             ),
-            missing_information=("full_text_or_snippet_detail",),
+            missing_information=(f"evidence_for_entity:{missing_str}",),
             limitations=(
-                "Top matching documents are metadata_only and cannot support exact numeric "
-                "or verbatim quote questions.",
+                "Named entity/brand from the query is absent from all retrieved chunks.",
             ),
         )
 
@@ -131,6 +136,22 @@ def assess_evidence_sufficiency(
             missing_information=(f"evidence_for_subjects:{missing_str}",),
             limitations=(
                 "Key named subject(s) from the query are absent from all retrieved chunks.",
+            ),
+        )
+
+    if metadata_only_detail_trap:
+        return SufficiencyAssessment(
+            status="insufficient",
+            score=round(min(0.25, max(0.0, top_rerank_score * 0.25)), 4),
+            explanation=(
+                "Matching records contain title/metadata stubs only and lack the exact "
+                "figures, quotes, or transcript details requested; abstaining before LLM "
+                "generation."
+            ),
+            missing_information=("full_text_or_snippet_detail",),
+            limitations=(
+                "Top matching documents are metadata_only and cannot support exact numeric "
+                "or verbatim quote questions.",
             ),
         )
 

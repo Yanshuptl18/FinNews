@@ -147,12 +147,15 @@ def _dedup_doc_ids(ids: list[int]) -> list[int]:
 
 _LLM_REFUSAL_RE = re.compile(
     r"\b(?:do(?:es)?\s+not\s+contain|did\s+not\s+contain|"
-    r"no\s+(?:information|details?|data|figures?|quotes?|mention|evidence)\s+(?:regarding|about|on|for|in|of)|"
-    r"not\s+(?:provided|present|included|available|mentioned|disclosed|specified)\s+in\s+the|"
-    r"cannot\s+(?:be\s+)?(?:answered|determined|verify|confirm)|"
+    r"no\s+(?:information|details?|data|documents?|figures?|quotes?|mention|evidence)"
+    r"(?:\s+or\s+(?:data|information|details?|figures?|evidence))?"
+    r"\s+(?:regarding|about|on|for|in|of|related\s+to)|"
+    r"not\s+(?:provided|present|included|available|mentioned|disclosed|specified)"
+    r"(?:\s+in\s+the\b|\s*[.,;]|$)|"
+    r"cannot\s+(?:be\s+)?(?:answered|determined|retrieved|verify|confirm)|"
     r"insufficient\s+(?:evidence|information|detail)|"
     r"lacks?\s+(?:content\s+details|any\s+(?:data|information|details?|figures?|evidence|mention)\s+(?:regarding|about|on|for|in)|(?:the\s+)?(?:specific|exact|detailed|actual)\s+(?:financial|data|figures?|text|quotes?))|"
-    r"only\s+contains?\s+(?:metadata|title|the\s+title))\b",
+    r"only\s+contains?\s+(?:metadata|title|the\s+title))(?:\b|[.,;]|$)",
     re.IGNORECASE,
 )
 
@@ -462,7 +465,9 @@ def _build_answer_eval_extra(
         for a in ans_rows
         if not a.is_answerable
         and (a.abstention_bucket or "") != ""
-        and not str(a.abstention_bucket).startswith(("unseen_", "v3_unseen_", "v4_unseen_"))
+        and not str(a.abstention_bucket).startswith(
+            ("unseen_", "v3_unseen_", "v4_unseen_", "v5_unseen_")
+        )
     ]
     seen_fn = sum(1 for a in seen_rows if a.abstention_label == "FN")
     seen_tp = sum(1 for a in seen_rows if a.abstention_label == "TP")
@@ -484,6 +489,12 @@ def _build_answer_eval_extra(
         if not a.is_answerable and str(a.abstention_bucket or "").startswith("v4_unseen_")
     ]
     v4_unseen_tp = sum(1 for a in v4_unseen_rows if a.abstention_label == "TP")
+    v5_unseen_rows = [
+        a
+        for a in ans_rows
+        if not a.is_answerable and str(a.abstention_bucket or "").startswith("v5_unseen_")
+    ]
+    v5_unseen_tp = sum(1 for a in v5_unseen_rows if a.abstention_label == "TP")
     extra_ans: dict[str, Any] = {
         "abstention": ab_matrix,
         "gate_abstention": ab_matrix,
@@ -514,6 +525,11 @@ def _build_answer_eval_extra(
         "v4_unseen_abstention_tp": v4_unseen_tp,
         "v4_unseen_abstention_recall": (
             round(v4_unseen_tp / len(v4_unseen_rows), 4) if v4_unseen_rows else None
+        ),
+        "v5_unseen_abstention_total": len(v5_unseen_rows),
+        "v5_unseen_abstention_tp": v5_unseen_tp,
+        "v5_unseen_abstention_recall": (
+            round(v5_unseen_tp / len(v5_unseen_rows), 4) if v5_unseen_rows else None
         ),
         "seen_abstention_fn": seen_fn,
         "dense_weight": dense_weight,
@@ -611,6 +627,7 @@ def run_rag_evaluation(
         corpus_hash, doc_count = _compute_corpus_snapshot(session)
         _sync_queries_table(session, dataset_version, all_queries)
         now = _utc_now()
+        corpus_drift_detected = False
         run = session.scalar(select(RagEvalRun).where(RagEvalRun.run_uid == run_uid))
         if run is None:
             run = RagEvalRun(
@@ -648,6 +665,15 @@ def run_rag_evaluation(
             run.status = "running"
             run.lock_expires_at = now + timedelta(minutes=55)
             run.workflow_run_id = workflow_run_id or run.workflow_run_id
+            corpus_drift_detected = (
+                run.corpus_snapshot_hash != corpus_hash or run.corpus_doc_count != doc_count
+            )
+            if corpus_drift_detected:
+                print(
+                    f"[corpus-drift] run={run.run_uid} "
+                    f"initial={run.corpus_snapshot_hash}({run.corpus_doc_count}) "
+                    f"current={corpus_hash}({doc_count})"
+                )
         session.commit()
 
         # When resuming, determine which query_keys actually still need retrieval or answers
@@ -1141,6 +1167,11 @@ def run_rag_evaluation(
                 dense_weight=eff_dense_w,
                 sparse_weight=eff_sparse_w,
             )
+            extra_ans["corpus_drift_detected"] = corpus_drift_detected
+            extra_ans["current_corpus_hash"] = corpus_hash
+            extra_ans["current_corpus_doc_count"] = doc_count
+            extra_ans["initial_corpus_hash"] = run.corpus_snapshot_hash
+            extra_ans["initial_corpus_doc_count"] = run.corpus_doc_count
             remaining_skipped_quota = int(extra_ans["skipped_quota_count"])
             existing_am = session.scalar(
                 select(RagEvalMetric).where(

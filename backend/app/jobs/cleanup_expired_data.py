@@ -24,6 +24,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, func, select
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -42,6 +43,7 @@ from app.models.intelligence import (
 )
 from app.models.knowledge import Bm25Posting, Bm25Term, DocumentChunk
 from app.models.lifecycle import CleanupRun
+from app.models.rag_eval import RagEvalRun
 from app.models.research import ResearchReport
 
 logger = logging.getLogger(__name__)
@@ -76,6 +78,22 @@ def _collect_protected_ids(session: Session) -> tuple[set[int], set[int]]:
         _walk(report.payload)
 
     return protected_docs, protected_events
+
+
+def _active_rag_eval_run_uid(session: Session, now: datetime) -> str | None:
+    """Return active running RAG eval run UID if one holds an unexpired lock."""
+    bind = session.get_bind()
+    if bind is None or not sa_inspect(bind).has_table("rag_eval_runs"):
+        return None
+    return session.scalar(
+        select(RagEvalRun.run_uid)
+        .where(
+            RagEvalRun.status == "running",
+            RagEvalRun.lock_expires_at.is_not(None),
+            RagEvalRun.lock_expires_at > now,
+        )
+        .limit(1)
+    )
 
 
 def run_retention_cleanup(
@@ -118,6 +136,33 @@ def run_retention_cleanup(
     }
 
     try:
+        active_eval_uid = _active_rag_eval_run_uid(session, current)
+        if active_eval_uid is not None:
+            details_deferred = {
+                "deferred_reason": "active_rag_eval_run",
+                "active_rag_eval_run_uid": active_eval_uid,
+                "news_cutoff": news_cutoff.isoformat(),
+                "sec_cutoff": sec_cutoff.isoformat(),
+                "events_cutoff": events_cutoff.isoformat(),
+                "ingestion_runs_cutoff": runs_cutoff.isoformat(),
+                "batch_size": batch_size,
+            }
+            if execute:
+                cleanup_row.status = "completed"
+                cleanup_row.completed_at = _utc_now()
+                for field_name, val in stats.items():
+                    setattr(cleanup_row, field_name, val)
+                cleanup_row.details = details_deferred
+                session.commit()
+            return {
+                "mode": mode,
+                "status": "completed",
+                "deferred_reason": "active_rag_eval_run",
+                "active_rag_eval_run_uid": active_eval_uid,
+                "cleanup_run_id": cleanup_row.id if execute else None,
+                **stats,
+            }
+
         protected_docs, protected_events = _collect_protected_ids(session)
 
         # Map data sources by provider type (SEC EDGAR gets 2-year retention; news gets 90-day).

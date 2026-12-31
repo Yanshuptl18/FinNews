@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -172,21 +173,45 @@ _PROMPT_INJECTION_RE = re.compile(
 
 _DETAIL_DEMAND_RE = re.compile(
     r"\b(?:exact\s+(?:[a-z0-9]+\s+){0,3}"
-    r"(?:dollar|total|rupee|amount|figure|number|loss|income|margin|revenue|shipments?|eps|ebitda|flow)|"
+    r"(?:dollar|total|rupee|amount|figure|number|loss|income|margin|revenue|profit|shipments?|eps|ebitda|flow)|"
     r"how\s+much|"
     r"research\s+and\s+development|r&d|"
     r"eps|earnings\s+per\s+share|ebitda|ebit|"
-    r"operating\s+(?:margin|loss|income)|profit\s+margin|net\s+(?:margin|loss|income)|"
+    r"operating\s+(?:margin|loss|income|cash\s+flow)|profit\s+margin|"
+    r"net\s+(?:margin|loss|income|profit)|gross\s+(?:margin|profit)|"
     r"free\s+cash\s+flow|cash\s+flow|"
-    r"net\s+interest\s+(?:income|margin)|"
+    r"net\s+interest\s+(?:income|margin)|nim|"
+    r"return\s+on\s+(?:equity|assets)|roe|roa|book\s+value|"
+    r"cet1\s+ratio|tier\s+1\s+capital|"
     r"unit\s+shipments?|shipments?|subscriber\s+count|dividend\s+per\s+share|"
     r"net\s+charge[\s-]?offs?(?:\s+rate)?|charge[\s-]?offs?(?:\s+rate)?|"
+    r"loan\s+loss\s+provisions?|credit\s+loss\s+provisions?|"
+    r"provisions?\s+for\s+(?:credit|loan)\s+losses?|"
     r"delinquency\s+rate|loss\s+ratio|credit\s+losses?|loan\s+losses?|"
+    r"attrition(?:\s+rate)?|employee\s+turnover|turnover\s+rate|"
+    r"headcount|employee\s+count|workforce\s+size|utilization\s+rate|churn\s+rate|"
     r"retail\s+store\s+revenue|revenue\s+in|"
     r"transaction\s+volume|capex|capital\s+expenditure|"
     r"quote\s+what|direct\s+quote|said\s+about|transcript)\b",
     re.IGNORECASE,
 )
+
+_FISCAL_TOKEN_RE = re.compile(
+    r"^(?:fy\s*(?:19|20)?\d{2}|q[1-4](?:\s*(?:19|20)?\d{2})?)$",
+    re.IGNORECASE,
+)
+_STRICT_ACRONYM_SKIP = frozenset(
+    {
+        "sec", "rbi", "sebi", "fed", "ecb", "bis", "boe", "fomc", "nbfc", "faz",
+        "llc", "ltd", "inc", "usa", "uk", "eu", "adr", "gdp", "cpi", "ipo",
+        "eps", "ebit", "ebitda", "roe", "roa", "nim", "cet1", "etf", "uli",
+        "pcaob", "msmes", "obpps", "pra", "fca", "sar", "aws",
+    }
+)
+
+
+def _fold_ascii(text: str) -> str:
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii").lower()
 
 # Extract explicit structured issue/amendment dates on undated docs (e.g. SEBI RSS):
 # "[Last amended on December 29, 2026]" — NEVER bare title years like "Regulations, 2019".
@@ -327,13 +352,20 @@ def _find_missing_key_subjects(
 ) -> tuple[str, ...]:
     if not selected:
         return ()
-    evidence_lower = " ".join(f"{item.title} {item.chunk_text}".lower() for item in selected)
+    evidence_folded = _fold_ascii(
+        " ".join(f"{item.title} {item.chunk_text}" for item in selected)
+    )
     missing: list[str] = []
+    seen_low: set[str] = set()
     words = list(_PROPER_NOUN_TOKEN_RE.finditer(query))
     for idx, match in enumerate(words):
         raw = match.group(0)
-        low = raw.lower()
-        if low in _SENTENCE_COMMON_SKIP or _YEAR_TOKEN_RE.match(low):
+        low = _fold_ascii(raw)
+        if (
+            low in _SENTENCE_COMMON_SKIP
+            or _YEAR_TOKEN_RE.match(low)
+            or _FISCAL_TOKEN_RE.match(low)
+        ):
             continue
         # Require explicit capitalization (mid-sentence proper noun / brand / ticker-like word)
         # OR distinctive non-ASCII / camelCase brand styling (e.g., SpaceX, ZetaMars, Dogecoin).
@@ -341,9 +373,29 @@ def _find_missing_key_subjects(
         is_camel_brand = any(ch.isupper() for ch in raw[1:]) and raw[0].isupper()
         if not (is_mid_cap or is_camel_brand):
             continue
-        if low not in evidence_lower and low not in missing:
+        if low not in evidence_folded and low not in seen_low:
+            seen_low.add(low)
             missing.append(raw)
     return tuple(missing)
+
+
+def _filter_strict_missing_entities(missing_subjects: tuple[str, ...]) -> tuple[str, ...]:
+    """Identify all-caps company acronyms (e.g. ICICI) or CamelCase brands (e.g. SpaceX)."""
+    strict: list[str] = []
+    for raw in missing_subjects:
+        low = _fold_ascii(raw)
+        if low in _STRICT_ACRONYM_SKIP:
+            continue
+        letters = [ch for ch in raw if ch.isalpha()]
+        is_all_caps_entity = len(letters) >= 3 and all(ch.isupper() for ch in letters)
+        is_camel_brand = (
+            raw[0].isupper()
+            and any(ch.islower() for ch in raw[1:])
+            and any(ch.isupper() for ch in raw[1:])
+        )
+        if is_all_caps_entity or is_camel_brand:
+            strict.append(raw)
+    return tuple(strict)
 
 
 def _compute_query_term_overlap(
@@ -674,6 +726,7 @@ def run_rag_pipeline(
     )
     metadata_only_detail_trap = _is_metadata_only_detail_trap(query, selected)
     missing_key_subjects = _find_missing_key_subjects(query, selected)
+    missing_strict_entities = _filter_strict_missing_entities(missing_key_subjects)
     sufficiency = assess_evidence_sufficiency(
         retrieval_unavailable=(retrieval_mode == "unavailable"),
         selected_count=len(selected),
@@ -692,6 +745,7 @@ def run_rag_pipeline(
         missing_temporal_window=missing_temporal_window,
         metadata_only_detail_trap=metadata_only_detail_trap,
         missing_key_subjects=missing_key_subjects,
+        missing_strict_entities=missing_strict_entities,
     )
 
     timings.total_ms = round((time.perf_counter() - total_start) * 1000, 2)

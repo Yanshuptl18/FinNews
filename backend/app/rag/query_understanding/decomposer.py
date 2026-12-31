@@ -2,7 +2,42 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+
+_FORM_CONSTRAINT_RE = re.compile(
+    r"\b(?:Form\s+)?(?:10-[KQ]|8-K|20-F|6-K|S-1|DEF\s*14A)(?:/A)?\b",
+    re.IGNORECASE,
+)
+_REPORT_QUALIFIER_RE = re.compile(
+    r"\b(?:annual|quarterly|current)\s+reports?\b",
+    re.IGNORECASE,
+)
+_PERIOD_CONSTRAINT_RE = re.compile(
+    r"\b(?:FY\s*20\d{2}|Q[1-4]\s*20\d{2}|20\d{2}\s*Q[1-4]|"
+    r"(?:january|february|march|april|may|june|july|august|september|october|november|december)"
+    r"\s+(?:\d{1,2},?\s+)?20\d{2}|20\d{2})\b",
+    re.IGNORECASE,
+)
+
+
+def extract_preserved_constraints(query: str) -> str:
+    """Extract filing-form, report-type, and period constraints to preserve in subqueries."""
+    parts: list[str] = []
+    seen: set[str] = set()
+    for pattern in (_FORM_CONSTRAINT_RE, _REPORT_QUALIFIER_RE, _PERIOD_CONSTRAINT_RE):
+        for match in pattern.finditer(query):
+            raw = " ".join(match.group(0).split())
+            key = raw.lower()
+            if key in seen:
+                continue
+            # Avoid duplicating a bare year already covered by an explicit month/quarter/FY token.
+            if re.fullmatch(r"20\d{2}", key) and any(key in s for s in seen):
+                continue
+            seen.add(key)
+            parts.append(raw)
+    return " ".join(parts)
+
 
 _ASPECT_KEYWORDS: tuple[tuple[str, str], ...] = (
     ("earnings_analysis", "earnings"),
@@ -75,17 +110,23 @@ def decompose_query(
             )
         )
 
+    constraint_tail = extract_preserved_constraints(clean_original)
+    suffix = f" {constraint_tail}" if constraint_tail else ""
+
     if len(resolved_companies) >= 2 and aspects:
         for comp_id, comp_label in resolved_companies:
             for aspect in aspects:
-                push(comp_id, comp_label, aspect, f"{comp_label} {aspect}")
+                push(comp_id, comp_label, aspect, f"{comp_label} {aspect}{suffix}")
     elif len(resolved_companies) >= 2:
         for comp_id, comp_label in resolved_companies:
-            push(comp_id, comp_label, None, f"{comp_label} financial developments")
+            if constraint_tail:
+                push(comp_id, comp_label, None, f"{comp_label} {constraint_tail}")
+            else:
+                push(comp_id, comp_label, None, f"{comp_label} financial developments")
     elif len(resolved_companies) == 1 and len(aspects) >= 2:
         comp_id, comp_label = resolved_companies[0]
         for aspect in aspects:
-            push(comp_id, comp_label, aspect, f"{comp_label} {aspect}")
+            push(comp_id, comp_label, aspect, f"{comp_label} {aspect}{suffix}")
     elif len(aspects) >= 2:
         # Preserve the original query wording first so form types, entities, and
         # domain context (e.g., "Big Tech Form 8-K 10-K SEC") are never discarded.
