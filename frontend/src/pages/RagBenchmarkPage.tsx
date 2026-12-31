@@ -105,8 +105,20 @@ export function RagBenchmarkPage() {
   const overallModes = useMemo(
     () =>
       (detailQuery.data?.metrics ?? []).filter(
-        (m) => m.scope === "overall" && m.mode !== "answer_eval" && m.mode !== "paired_stats"
+        (m) =>
+          m.scope === "overall" &&
+          m.mode !== "answer_eval" &&
+          m.mode !== "paired_stats" &&
+          m.mode !== "rrf_sweep"
       ),
+    [detailQuery.data]
+  );
+
+  const rrfSweepMetric = useMemo(
+    () =>
+      (detailQuery.data?.metrics ?? []).find(
+        (m) => m.scope === "overall" && m.mode === "rrf_sweep"
+      ) ?? null,
     [detailQuery.data]
   );
 
@@ -176,12 +188,30 @@ export function RagBenchmarkPage() {
   const baseModesMap = useMemo(() => {
     const map = new Map<string, (typeof overallModes)[number]>();
     for (const m of compareQuery.data?.metrics ?? []) {
-      if (m.scope === "overall" && m.mode !== "answer_eval" && m.mode !== "paired_stats") {
+      if (
+        m.scope === "overall" &&
+        m.mode !== "answer_eval" &&
+        m.mode !== "paired_stats" &&
+        m.mode !== "rrf_sweep"
+      ) {
         map.set(m.mode, m);
       }
     }
     return map;
   }, [compareQuery.data]);
+
+  const rrfSweepRows = (
+    ((rrfSweepMetric?.extra ?? {}) as Record<string, unknown>).results ?? []
+  ) as Array<{
+    dense_weight: number;
+    sparse_weight: number;
+    n_queries: number;
+    overall_ndcg10: number;
+    overall_mrr10: number;
+    overall_r5: number;
+    overall_r10: number;
+    category_ndcg10: Record<string, number>;
+  }>;
 
   const pairedComparisons = (
     ((pairedStatsMetric?.extra ?? {}) as Record<string, unknown>).comparisons ?? []
@@ -470,10 +500,18 @@ export function RagBenchmarkPage() {
                 ) : null}
                 {typeof extraAns.unseen_abstention_recall === "number" ? (
                   <span>
-                    <strong className="text-ink-primary">Unseen Trap Recall:</strong>{" "}
+                    <strong className="text-ink-primary">P22 Unseen Recall:</strong>{" "}
                     {(Number(extraAns.unseen_abstention_recall) * 100).toFixed(1)}% (
                     {String(extraAns.unseen_abstention_tp ?? 0)}/
                     {String(extraAns.unseen_abstention_total ?? 0)})
+                  </span>
+                ) : null}
+                {typeof extraAns.v3_unseen_abstention_recall === "number" ? (
+                  <span>
+                    <strong className="text-ink-primary">V3 Held-Out Recall:</strong>{" "}
+                    {(Number(extraAns.v3_unseen_abstention_recall) * 100).toFixed(1)}% (
+                    {String(extraAns.v3_unseen_abstention_tp ?? 0)}/
+                    {String(extraAns.v3_unseen_abstention_total ?? 0)})
                   </span>
                 ) : null}
                 <span>
@@ -502,6 +540,61 @@ export function RagBenchmarkPage() {
             </Card>
           </div>
         </>
+      ) : null}
+
+      {/* Weighted RRF Ablation Sweep (v3+) */}
+      {rrfSweepRows.length > 0 ? (
+        <Card>
+          <h3 className="mb-3 text-sm font-semibold text-ink-primary">
+            Weighted RRF Ablation Sweep (Dense vs Sparse Modality Weights)
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[740px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-border-subtle text-[10px] uppercase text-ink-muted">
+                  <th className="py-1.5 pr-3">Weights (D : S)</th>
+                  <th className="py-1.5 pr-3 text-right">nDCG@10</th>
+                  <th className="py-1.5 pr-3 text-right">MRR@10</th>
+                  <th className="py-1.5 pr-3 text-right">R@5 / R@10</th>
+                  <th className="py-1.5 pr-3 text-right">Paraphrase</th>
+                  <th className="py-1.5 pr-3 text-right">Temporal</th>
+                  <th className="py-1.5 text-right">Entity</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {rrfSweepRows.map((row) => (
+                  <tr key={`${row.dense_weight}-${row.sparse_weight}`}>
+                    <td className="py-1.5 pr-3 font-mono font-medium text-ink-primary">
+                      {row.dense_weight.toFixed(1)} : {row.sparse_weight.toFixed(1)}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">
+                      {fmt(row.overall_ndcg10)}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">
+                      {fmt(row.overall_mrr10)}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">
+                      {fmt(row.overall_r5)} / {fmt(row.overall_r10)}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">
+                      {fmt(row.category_ndcg10.semantic_paraphrase)}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right font-mono">
+                      {fmt(row.category_ndcg10.temporal_recency)}
+                    </td>
+                    <td className="py-1.5 text-right font-mono">
+                      {fmt(row.category_ndcg10.entity_lookup)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[10px] text-ink-muted">
+            Production default stays 1.0 : 1.0 when static dense-heavy weights trade paraphrase
+            gains for temporal or entity regressions (&gt; 0.015).
+          </p>
+        </Card>
       ) : null}
 
       {/* Paired Statistical Comparisons (v2+) */}
