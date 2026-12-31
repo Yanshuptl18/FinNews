@@ -85,7 +85,7 @@ export function Sidebar({
                     <li key={item.path}>
                       <NavLink
                         to={item.path}
-                        end={item.path === "/"}
+                        end={item.path === "/overview"}
                         onClick={onCloseMobile}
                         title={collapsed ? item.label : undefined}
                         className={({ isActive }) =>
@@ -127,7 +127,7 @@ export function Sidebar({
 
       <div className="shrink-0 space-y-1 border-t border-chrome-border p-2.5">
         <NavLink
-          to="/about"
+          to="/"
           onClick={onCloseMobile}
           title={collapsed ? "About FinNews" : undefined}
           className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-chrome-muted hover:bg-chrome-surface hover:text-chrome-ink ${

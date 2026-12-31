@@ -9,7 +9,7 @@ export function NotFoundPage() {
         description="The page you requested does not exist in FinNews."
         action={
           <Link
-            to="/"
+            to="/overview"
             className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accent-strong"
           >
             Return to Overview

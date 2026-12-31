@@ -66,7 +66,15 @@ function RouteShell({ title, children }: { title: string; children: React.ReactN
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<RouteShell title="Overview"><DashboardPage /></RouteShell>} />
+      <Route
+        path="/"
+        element={
+          <Suspense fallback={<div className="min-h-screen bg-chrome" />}>
+            <AboutPage />
+          </Suspense>
+        }
+      />
+      <Route path="/overview" element={<RouteShell title="Overview"><DashboardPage /></RouteShell>} />
       <Route path="/news" element={<RouteShell title="Financial News"><NewsPage /></RouteShell>} />
       <Route path="/news/:id" element={<RouteShell title="Article Provenance"><NewsDetailPage /></RouteShell>} />
       <Route path="/companies" element={<RouteShell title="Companies"><CompaniesPage /></RouteShell>} />

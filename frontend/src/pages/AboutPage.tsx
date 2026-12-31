@@ -124,43 +124,43 @@ export function AboutPage() {
   const [heroTilt, setHeroTilt] = useState({ rx: 0, ry: 0 });
 
   const heroParallax = reduced ? 0 : scrollY;
-  const heroOpacity = reduced ? 1 : Math.max(0.2, 1 - heroParallax / 760);
+  const heroOpacity = reduced ? 1 : Math.max(0.28, 1 - heroParallax / 840);
 
   const handleHeroMove = (e: MouseEvent<HTMLElement>) => {
     if (reduced || !canHover) return;
     const x = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
     const y = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
-    setHeroTilt({ rx: -y * 7, ry: x * 9 });
+    setHeroTilt({ rx: -y * 6, ry: x * 8 });
   };
 
   return (
     <div className="min-h-screen overflow-x-clip bg-chrome text-chrome-ink">
-      {/* Minimal Floating Top Navigation */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-chrome-border/70 bg-chrome/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between px-5 sm:px-8">
-          <Link to="/" className="flex items-center gap-2.5">
+      {/* Minimal Fixed Top Navigation */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-chrome-border/80 bg-chrome/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
+          <a href="#top" className="flex shrink-0 items-center gap-2.5">
             <FinNewsEmblem />
             <span className="text-[15px] font-semibold tracking-tight text-chrome-ink">
               FinNews
             </span>
-          </Link>
+          </a>
 
           <nav aria-label="About page navigation" className="hidden items-center gap-6 text-xs md:flex">
-            <a href="#why" className="text-chrome-muted hover:text-chrome-ink">
+            <a href="#why" className="text-chrome-muted transition-colors hover:text-chrome-ink">
               Why FinNews
             </a>
-            <a href="#architecture" className="text-chrome-muted hover:text-chrome-ink">
+            <a href="#architecture" className="text-chrome-muted transition-colors hover:text-chrome-ink">
               Architecture
             </a>
-            <a href="#capabilities" className="text-chrome-muted hover:text-chrome-ink">
+            <a href="#capabilities" className="text-chrome-muted transition-colors hover:text-chrome-ink">
               Capabilities
             </a>
-            <a href="#stack" className="text-chrome-muted hover:text-chrome-ink">
+            <a href="#stack" className="text-chrome-muted transition-colors hover:text-chrome-ink">
               Technology
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               to="/assistant"
               className="hidden h-8 items-center rounded-lg border border-chrome-border bg-chrome-surface px-3 text-xs font-medium text-chrome-ink hover:border-[#415048] sm:inline-flex"
@@ -168,80 +168,80 @@ export function AboutPage() {
               Assistant
             </Link>
             <Link
-              to="/"
+              to="/overview"
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-medium text-white hover:bg-accent-strong"
             >
-              Open App
+              Explore FinNews
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
         </div>
       </header>
 
-      <main>
-        {/* 1. Full-Bleed Low-Key 3D Hero */}
+      <main id="top">
+        {/* 1. Full-Bleed Low-Key 3D Hero — normal flex flow so Scroll cue can NEVER overlap copy */}
         <section
           onMouseMove={handleHeroMove}
-          className="relative flex min-h-[100svh] items-center justify-center overflow-hidden border-b border-chrome-border bg-chrome px-5 pt-20 sm:px-8"
+          className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden border-b border-chrome-border bg-chrome px-5 pb-8 pt-24 sm:px-8 sm:pt-28"
         >
-          {/* Distant blurred depth-of-field ambient planes */}
+          {/* Ambient blurred depth-of-field layers */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
-              transform: `translate3d(0, ${(heroParallax * 0.14).toFixed(1)}px, 0)`,
+              transform: `translate3d(0, ${(heroParallax * 0.12).toFixed(1)}px, 0)`,
             }}
           >
-            <div className="absolute -left-24 top-1/4 h-[380px] w-[380px] rounded-full bg-[#176b50]/18 blur-[120px]" />
-            <div className="absolute -right-28 bottom-12 h-[340px] w-[420px] rounded-full bg-[#176b50]/12 blur-[120px]" />
+            <div className="absolute -left-24 top-1/4 h-[360px] w-[360px] rounded-full bg-[#176b50]/18 blur-[120px]" />
+            <div className="absolute -right-28 bottom-12 h-[320px] w-[400px] rounded-full bg-[#176b50]/12 blur-[120px]" />
           </div>
 
           {/* Perspective architectural hairline floor */}
           <div
             aria-hidden="true"
-            className="fn-scene-grid pointer-events-none absolute inset-x-0 bottom-[-140px] h-[520px] opacity-35"
+            className="fn-scene-grid pointer-events-none absolute inset-x-0 bottom-[-160px] h-[480px] opacity-30"
             style={{
-              transform: `perspective(900px) rotateX(68deg) translate3d(0, ${(heroParallax * 0.2).toFixed(1)}px, 0)`,
+              transform: `perspective(900px) rotateX(68deg) translate3d(0, ${(heroParallax * 0.18).toFixed(1)}px, 0)`,
               maskImage: "linear-gradient(to top, rgba(0,0,0,0.9), transparent 85%)",
               WebkitMaskImage: "linear-gradient(to top, rgba(0,0,0,0.9), transparent 85%)",
             }}
           />
 
-          {/* Subtle oversized background typography integrated into the scene */}
+          {/* Subtle oversized background wordmark */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none text-center font-semibold tracking-[-0.06em] text-chrome-ink/[0.03]"
+            className="pointer-events-none absolute inset-x-0 top-1/2 select-none overflow-hidden text-center font-semibold tracking-[-0.06em] text-chrome-ink/[0.03]"
             style={{
-              fontSize: "clamp(5.5rem, 20vw, 18rem)",
-              transform: `translate3d(0, calc(-50% + ${(heroParallax * 0.22).toFixed(1)}px), 0)`,
+              fontSize: "clamp(4.5rem, 18vw, 17rem)",
+              transform: `translate3d(0, calc(-50% + ${(heroParallax * 0.16).toFixed(1)}px), 0)`,
             }}
           >
             FINNEWS
           </div>
 
-          {/* Foreground sharp content + 3D architectural glass emblem */}
-          <div
-            className="relative z-10 mx-auto grid w-full max-w-[1240px] grid-cols-1 items-center gap-12 lg:grid-cols-12"
-            style={{
-              opacity: heroOpacity,
-              transform: `translate3d(0, ${(heroParallax * -0.06).toFixed(1)}px, 0)`,
-            }}
-          >
-            <div className="space-y-6 lg:col-span-7">
-              <p className="inline-flex items-center gap-2 rounded-full border border-chrome-border bg-chrome-surface/80 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6cd0ad]">
+          {/* Main hero grid — vertically centered inside available space */}
+          <div className="relative z-10 mx-auto my-auto grid w-full max-w-[1240px] grid-cols-1 items-center gap-12 py-6 lg:grid-cols-12 xl:gap-16">
+            <div
+              className="space-y-6 lg:col-span-7"
+              style={{
+                opacity: heroOpacity,
+                transform: `translate3d(0, ${(heroParallax * -0.04).toFixed(1)}px, 0)`,
+              }}
+            >
+              <p className="inline-flex items-center rounded-full border border-chrome-border bg-chrome-surface/85 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6cd0ad]">
                 Global Financial Intelligence
               </p>
 
               <h1
-                className="font-semibold leading-[1.04] tracking-[-0.035em] text-chrome-ink"
-                style={{ fontSize: "clamp(2.5rem, 5.8vw, 4.75rem)" }}
+                className="font-semibold leading-[1.05] tracking-[-0.035em] text-chrome-ink"
+                style={{ fontSize: "clamp(2.35rem, 5.4vw, 4.5rem)" }}
               >
                 Evidence before
                 <br />
                 every conclusion.
               </h1>
 
-              <p className="max-w-xl text-base leading-relaxed text-chrome-muted sm:text-[17px]">
+              <p className="max-w-xl text-[15px] leading-relaxed text-chrome-muted sm:text-[17px]">
                 FinNews brings together official regulatory filings, global financial news, and
                 economic series into one calm research platform backed by verifiable citations.
               </p>
@@ -249,10 +249,10 @@ export function AboutPage() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <MagneticWrapper>
                   <Link
-                    to="/"
+                    to="/overview"
                     className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-6 text-sm font-medium text-white shadow-card hover:bg-accent-strong"
                   >
-                    Open Platform
+                    Explore FinNews
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </MagneticWrapper>
@@ -260,42 +260,39 @@ export function AboutPage() {
                   href="#architecture"
                   className="inline-flex h-11 items-center gap-2 rounded-lg border border-chrome-border bg-chrome-surface px-5 text-sm font-medium text-chrome-ink hover:border-[#415048]"
                 >
-                  Explore Architecture
+                  See How It Works
                 </a>
               </div>
             </div>
 
-            {/* Subtle 3D Layered Glass Monolith */}
-            <div className="hidden lg:col-span-5 lg:flex lg:justify-center">
+            {/* 3D Layered Glass Monolith — safely padded so planes never touch text column */}
+            <div className="hidden lg:col-span-5 lg:flex lg:items-center lg:justify-center">
               <div
-                className="relative h-[340px] w-[300px]"
+                className="flex h-[360px] w-[320px] items-center justify-center p-6"
                 style={{ perspective: "1200px" }}
                 aria-hidden="true"
               >
                 <div
-                  className="relative h-full w-full"
+                  className="relative h-[280px] w-[240px]"
                   style={{
                     transformStyle: "preserve-3d",
-                    transform: `rotateX(${(12 + heroTilt.rx).toFixed(2)}deg) rotateY(${(-18 + heroTilt.ry).toFixed(2)}deg)`,
+                    transform: `rotateX(${(10 + heroTilt.rx).toFixed(2)}deg) rotateY(${(-15 + heroTilt.ry).toFixed(2)}deg)`,
                     transition: reduced ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
                   }}
                 >
-                  {/* Back soft plane */}
                   <div
                     className="absolute inset-0 rounded-2xl border border-chrome-border/50 bg-[#18221e]/55 backdrop-blur-[2px]"
-                    style={{ transform: "translateZ(-56px) translate(-22px, 20px)" }}
+                    style={{ transform: "translateZ(-44px) translate(-16px, 16px)" }}
                   />
-                  {/* Mid plane */}
                   <div
-                    className="absolute inset-0 rounded-2xl border border-chrome-border bg-chrome-surface/80 p-6"
-                    style={{ transform: "translateZ(-18px) translate(-8px, 8px)" }}
+                    className="absolute inset-0 rounded-2xl border border-chrome-border bg-chrome-surface/80"
+                    style={{ transform: "translateZ(-16px) translate(-6px, 6px)" }}
                   />
-                  {/* Front glass card */}
                   <div
-                    className="absolute inset-0 flex flex-col justify-between rounded-2xl border border-[#2e8b6c]/45 bg-chrome/95 p-6 shadow-modal"
-                    style={{ transform: "translateZ(26px)" }}
+                    className="absolute inset-0 flex flex-col justify-between rounded-2xl border border-[#2e8b6c]/50 bg-chrome/95 p-5 shadow-modal"
+                    style={{ transform: "translateZ(20px)" }}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <FinNewsEmblem />
                       <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6cd0ad]">
                         Cited Research
@@ -303,30 +300,30 @@ export function AboutPage() {
                     </div>
 
                     <div className="space-y-3">
-                      <div className="h-2 w-24 rounded-full bg-[#176b50]" />
+                      <div className="h-2 w-20 rounded-full bg-[#176b50]" />
                       <div className="space-y-1.5">
                         <div className="h-2 w-full rounded bg-chrome-surface" />
                         <div className="h-2 w-5/6 rounded bg-chrome-surface" />
                         <div className="h-2 w-2/3 rounded bg-chrome-surface" />
                       </div>
-                      <div className="grid grid-cols-3 gap-2 pt-2">
-                        <div className="rounded-lg border border-chrome-border bg-chrome-surface/80 p-2.5">
-                          <span className="block h-1.5 w-8 rounded bg-[#4aa988]" />
-                          <span className="mt-2 block h-3 w-10 rounded bg-chrome-border" />
+                      <div className="grid grid-cols-3 gap-2 pt-1">
+                        <div className="rounded-lg border border-chrome-border bg-chrome-surface/80 p-2">
+                          <span className="block h-1.5 w-6 rounded bg-[#4aa988]" />
+                          <span className="mt-2 block h-2.5 w-8 rounded bg-chrome-border" />
                         </div>
-                        <div className="rounded-lg border border-chrome-border bg-chrome-surface/80 p-2.5">
-                          <span className="block h-1.5 w-8 rounded bg-[#68756d]" />
-                          <span className="mt-2 block h-3 w-10 rounded bg-chrome-border" />
+                        <div className="rounded-lg border border-chrome-border bg-chrome-surface/80 p-2">
+                          <span className="block h-1.5 w-6 rounded bg-[#68756d]" />
+                          <span className="mt-2 block h-2.5 w-8 rounded bg-chrome-border" />
                         </div>
-                        <div className="rounded-lg border border-chrome-border bg-chrome-surface/80 p-2.5">
-                          <span className="block h-1.5 w-8 rounded bg-[#4aa988]" />
-                          <span className="mt-2 block h-3 w-10 rounded bg-chrome-border" />
+                        <div className="rounded-lg border border-chrome-border bg-chrome-surface/80 p-2">
+                          <span className="block h-1.5 w-6 rounded bg-[#4aa988]" />
+                          <span className="mt-2 block h-2.5 w-8 rounded bg-chrome-border" />
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between border-t border-chrome-border pt-3 font-mono text-[10px] text-chrome-muted">
-                      <span>SEC / RBI / World Bank</span>
+                      <span>SEC · RBI · WB</span>
                       <span className="text-[#6cd0ad]">Verified</span>
                     </div>
                   </div>
@@ -335,38 +332,40 @@ export function AboutPage() {
             </div>
           </div>
 
-          {/* Tasteful Scroll Indicator */}
-          <a
-            href="#why"
-            aria-label="Scroll to learn more about FinNews"
-            className="absolute bottom-7 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-[10px] font-medium uppercase tracking-[0.16em] text-chrome-muted hover:text-chrome-ink"
-          >
-            <span>Scroll</span>
-            <ArrowDown className="fn-scroll-cue h-3.5 w-3.5 text-[#4aa988]" aria-hidden="true" />
-          </a>
+          {/* Scroll indicator sits in normal flow below content — zero overlap possible */}
+          <div className="relative z-10 mt-8 flex justify-center">
+            <a
+              href="#why"
+              aria-label="Scroll to learn more about FinNews"
+              className="inline-flex flex-col items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-chrome-muted transition-colors hover:text-chrome-ink"
+            >
+              <span>Scroll</span>
+              <ArrowDown className="fn-scroll-cue h-3.5 w-3.5 text-[#4aa988]" aria-hidden="true" />
+            </a>
+          </div>
         </section>
 
-        {/* 2. Soft White Editorial Contrast Band: What / Why / Problems Solved */}
+        {/* 2. Soft White Contrast Section: What Is FinNews */}
         <section
           id="why"
           ref={narrativeRef}
-          className="relative overflow-hidden bg-canvas px-5 py-24 text-ink-primary sm:px-8 lg:py-32"
+          className="relative scroll-mt-14 overflow-hidden bg-canvas px-5 py-20 text-ink-primary sm:px-8 sm:py-24 lg:py-28"
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-10 top-10 select-none font-semibold tracking-[-0.06em] text-ink-primary/[0.035]"
+            className="pointer-events-none absolute -right-8 top-6 select-none font-semibold tracking-[-0.06em] text-ink-primary/[0.035]"
             style={{
-              fontSize: "clamp(4rem, 13vw, 11rem)",
+              fontSize: "clamp(3.75rem, 12vw, 10rem)",
               transform: reduced
                 ? undefined
-                : `translate3d(${((narrativeProgress - 0.5) * -40).toFixed(1)}px, 0, 0)`,
+                : `translate3d(${((narrativeProgress - 0.5) * -32).toFixed(1)}px, 0, 0)`,
             }}
           >
             EVIDENCE
           </div>
 
-          <div className="relative mx-auto max-w-[1240px] space-y-16">
-            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div className="relative mx-auto max-w-[1240px] space-y-14">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
               <div className="lg:col-span-5">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-accent-soft">
                   What Is FinNews
@@ -389,16 +388,16 @@ export function AboutPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 border-t border-border-subtle pt-12 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-8 border-t border-border-subtle pt-12 md:grid-cols-3">
               {PROBLEMS.map((item, idx) => (
-                <div key={item.before} className="space-y-2.5">
+                <div key={item.before} className="space-y-2">
                   <span className="font-mono text-xs font-semibold text-accent-soft">
                     0{idx + 1}
                   </span>
                   <p className="text-xs font-medium text-ink-muted line-through decoration-border-strong">
                     {item.before}
                   </p>
-                  <p className="text-base font-medium leading-snug text-ink-primary">
+                  <p className="text-[15px] font-medium leading-snug text-ink-primary">
                     {item.after}
                   </p>
                 </div>
@@ -410,7 +409,7 @@ export function AboutPage() {
         {/* 3. Low-Key Dark Exploded 3D Architecture Section */}
         <section
           id="architecture"
-          className="fn-lowkey-panel border-y border-chrome-border px-5 py-24 sm:px-8 lg:py-32"
+          className="fn-lowkey-panel scroll-mt-14 border-y border-chrome-border px-5 py-20 sm:px-8 sm:py-24 lg:py-28"
         >
           <div className="mx-auto max-w-[1240px]">
             <ExplodedArchitecture3D />
@@ -420,9 +419,9 @@ export function AboutPage() {
         {/* 4. Capabilities Grid (Soft White Workspace) */}
         <section
           id="capabilities"
-          className="bg-canvas px-5 py-24 text-ink-primary sm:px-8 lg:py-28"
+          className="scroll-mt-14 bg-canvas px-5 py-20 text-ink-primary sm:px-8 sm:py-24 lg:py-28"
         >
-          <div className="mx-auto max-w-[1240px] space-y-12">
+          <div className="mx-auto max-w-[1240px] space-y-10">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-accent-soft">
@@ -433,7 +432,7 @@ export function AboutPage() {
                 </h2>
               </div>
               <Link
-                to="/"
+                to="/overview"
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:underline"
               >
                 Open Overview <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -471,12 +470,12 @@ export function AboutPage() {
           </div>
         </section>
 
-        {/* 5. How the Research System Works + Tech Stack */}
+        {/* 5. How the Research System Works + Technology Stack + Live CTA */}
         <section
           id="stack"
-          className="border-t border-chrome-border bg-chrome px-5 py-24 text-chrome-ink sm:px-8 lg:py-28"
+          className="scroll-mt-14 border-t border-chrome-border bg-chrome px-5 py-20 text-chrome-ink sm:px-8 sm:py-24 lg:py-28"
         >
-          <div className="mx-auto max-w-[1240px] space-y-20">
+          <div className="mx-auto max-w-[1240px] space-y-16">
             <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
               <div className="space-y-3 lg:col-span-4">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4aa988]">
@@ -553,8 +552,7 @@ export function AboutPage() {
               </dl>
             </div>
 
-            {/* Closing Live CTA */}
-            <div className="fn-lowkey-panel flex flex-col items-start justify-between gap-6 rounded-2xl border border-chrome-border p-8 sm:flex-row sm:items-center sm:p-10">
+            <div className="fn-lowkey-panel flex flex-col items-start justify-between gap-6 rounded-2xl border border-chrome-border p-7 sm:flex-row sm:items-center sm:p-10">
               <div className="space-y-2">
                 <h2 className="text-2xl font-semibold tracking-tight text-chrome-ink">
                   Start exploring real financial intelligence.
@@ -567,10 +565,10 @@ export function AboutPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <MagneticWrapper>
                   <Link
-                    to="/"
+                    to="/overview"
                     className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-5 text-xs font-medium text-white hover:bg-accent-strong"
                   >
-                    Launch FinNews
+                    Explore FinNews
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </MagneticWrapper>
@@ -592,10 +590,7 @@ export function AboutPage() {
       <footer className="border-t border-chrome-border bg-chrome px-5 py-6 text-xs text-chrome-muted sm:px-8">
         <div className="mx-auto flex max-w-[1240px] flex-col items-center justify-between gap-2 sm:flex-row">
           <span>FinNews — Informational financial research platform, not investment advice.</span>
-          <a
-            href="https://finnews-blond.vercel.app"
-            className="text-[#4aa988] hover:underline"
-          >
+          <a href="https://finnews-blond.vercel.app" className="text-[#4aa988] hover:underline">
             finnews-blond.vercel.app
           </a>
         </div>

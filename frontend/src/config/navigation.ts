@@ -32,7 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         label: "Overview",
-        path: "/",
+        path: "/overview",
         icon: LayoutDashboard,
         description: "Global financial intelligence overview",
       },

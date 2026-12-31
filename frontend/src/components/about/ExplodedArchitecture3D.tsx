@@ -86,25 +86,29 @@ export function ExplodedArchitecture3D() {
   const [selectedId, setSelectedId] = useState<string>("retrieval");
   const [viewMode, setViewMode] = useState<ViewMode>("auto");
 
-  // Map scroll progress cleanly into a smooth 0..1 explode factor
-  const scrollExplode = Math.max(0, Math.min(1, (progress - 0.14) / 0.45));
+  // Clamp auto mode to a clean minimum separation (0.34..1.0) so layers never mash into a blob
+  const rawScroll = Math.max(0, Math.min(1, (progress - 0.16) / 0.42));
+  const scrollExplode = 0.34 + rawScroll * 0.66;
   const explodeFactor =
-    viewMode === "exploded" ? 1 : viewMode === "assembled" ? 0.12 : reduced ? 1 : scrollExplode;
+    viewMode === "exploded" ? 1 : viewMode === "assembled" ? 0.24 : reduced ? 1 : scrollExplode;
 
   const activeLayer = LAYERS.find((layer) => layer.id === selectedId) ?? LAYERS[0];
   const ActiveIcon = activeLayer.icon;
 
+  // Vertical spacing in px between stacked isometric plates (calibrated so all 6 fit inside the 560px stage)
+  const plateGapPx = 20 + explodeFactor * 36;
+
   return (
-    <div ref={sectionRef} className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+    <div ref={sectionRef} className="space-y-12">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-xl">
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4aa988]">
             System Architecture
           </p>
           <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-chrome-ink sm:text-4xl">
             Six layers. One grounded answer.
           </h2>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-chrome-muted">
+          <p className="mt-2.5 text-sm leading-relaxed text-chrome-muted">
             Scroll to separate the stack or select any layer to inspect how FinNews turns raw
             financial disclosures into cited research.
           </p>
@@ -123,113 +127,100 @@ export function ExplodedArchitecture3D() {
         />
       </div>
 
-      <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-        {/* Desktop 3D Isometric Exploded Stack */}
-        <div className="hidden lg:col-span-7 lg:flex lg:min-h-[540px] lg:items-center lg:justify-center">
-          <div
-            className="relative h-[440px] w-full max-w-[520px]"
-            style={{ perspective: "1500px" }}
-          >
-            {/* Subtle ambient floor light beneath the 3D stack */}
+      <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        {/* Desktop 3D Isometric Stack — cleanly bounded inside its own stage with zero overlap */}
+        <div className="hidden lg:col-span-7 lg:flex lg:items-center lg:justify-center">
+          <div className="relative flex h-[560px] w-full max-w-[560px] items-center justify-center rounded-2xl border border-chrome-border/60 bg-[#0d1312]/60 px-6 py-8">
+            {/* Soft ambient light beneath the stack */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-10 bottom-6 h-24 rounded-full bg-[#176b50]/20 blur-3xl"
+              className="pointer-events-none absolute inset-x-16 bottom-8 h-28 rounded-full bg-[#176b50]/20 blur-3xl"
+            />
+
+            {/* Subtle vertical guide rail behind stack */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-12 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[#2e8b6c]/35 to-transparent"
             />
 
             <div
-              className="relative h-full w-full"
-              style={{
-                transformStyle: "preserve-3d",
-                transform: `rotateX(${(54 - explodeFactor * 4).toFixed(1)}deg) rotateZ(${(-34 + explodeFactor * 2).toFixed(1)}deg) translateZ(${(-20 * explodeFactor).toFixed(1)}px)`,
-                transition: reduced ? "none" : "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)",
-              }}
+              className="relative h-[460px] w-full max-w-[440px] origin-center scale-[0.9] xl:scale-100"
+              style={{ perspective: "1400px" }}
             >
-              {/* Connecting vertical emerald axis */}
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 h-px w-px"
+                className="relative h-full w-full"
                 style={{
                   transformStyle: "preserve-3d",
                 }}
               >
-                <div
-                  style={{
-                    position: "absolute",
-                    width: "2px",
-                    height: `${Math.round(80 + explodeFactor * 290)}px`,
-                    background:
-                      "linear-gradient(180deg, rgba(74, 169, 136, 0.75) 0%, rgba(74, 169, 136, 0.08) 100%)",
-                    transform: `translate(-50%, -50%) rotateX(90deg) translateY(${Math.round(explodeFactor * 145)}px)`,
-                    transformOrigin: "center",
-                    transition: reduced ? "none" : "height 300ms ease-out",
-                  }}
-                />
+                {LAYERS.map((layer, idx) => {
+                  const LayerIcon = layer.icon;
+                  const isSelected = layer.id === selectedId;
+                  // Stack top-down visually: layer 06 (Answers) on top, layer 01 (Sources) at bottom
+                  const reversedIdx = LAYERS.length - 1 - idx;
+                  const yOffset = (reversedIdx - 2.5) * plateGapPx;
+
+                  return (
+                    <button
+                      key={layer.id}
+                      type="button"
+                      onClick={() => setSelectedId(layer.id)}
+                      onFocus={() => setSelectedId(layer.id)}
+                      aria-pressed={isSelected}
+                      aria-label={`Inspect layer ${layer.index}: ${layer.title}`}
+                      className="absolute left-1/2 top-1/2 flex h-[156px] w-[280px] flex-col justify-between rounded-xl border px-5 py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#4aa988]"
+                      style={{
+                        zIndex: isSelected ? 20 : idx + 1,
+                        transform: `translate(-50%, calc(-50% + ${yOffset.toFixed(1)}px)) rotateX(56deg) rotateZ(-28deg)`,
+                        background: isSelected
+                          ? "linear-gradient(135deg, rgba(23, 107, 80, 0.42) 0%, rgba(17, 24, 23, 0.98) 72%)"
+                          : "linear-gradient(135deg, rgba(32, 41, 37, 0.95) 0%, rgba(17, 24, 23, 0.95) 100%)",
+                        borderColor: isSelected
+                          ? "rgba(74, 169, 136, 0.9)"
+                          : "rgba(48, 59, 53, 0.95)",
+                        boxShadow: isSelected
+                          ? "0 18px 36px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(74, 169, 136, 0.3)"
+                          : "0 10px 24px rgba(0, 0, 0, 0.45)",
+                        transition: reduced
+                          ? "none"
+                          : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background 180ms ease, box-shadow 220ms ease",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`font-mono text-xs font-semibold ${
+                            isSelected ? "text-[#6cd0ad]" : "text-chrome-muted"
+                          }`}
+                        >
+                          {layer.index}
+                        </span>
+                        <span className="truncate text-[13px] font-semibold text-chrome-ink">
+                          {layer.shortTitle}
+                        </span>
+                        <LayerIcon
+                          className={`h-4 w-4 shrink-0 ${
+                            isSelected ? "text-[#6cd0ad]" : "text-chrome-muted"
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <div className="h-px w-full bg-gradient-to-r from-[#2e8b6c]/60 via-[#303b35] to-transparent" />
+                        <p className="truncate font-mono text-[10px] text-chrome-muted">
+                          {layer.components.slice(0, 3).join(" · ")}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-
-              {LAYERS.map((layer, idx) => {
-                const LayerIcon = layer.icon;
-                const isSelected = layer.id === selectedId;
-                const spacing = 14 + explodeFactor * 54;
-                const zOffset = (idx - 2.5) * spacing + (isSelected ? 10 : 0);
-
-                return (
-                  <button
-                    key={layer.id}
-                    type="button"
-                    onClick={() => setSelectedId(layer.id)}
-                    onMouseEnter={() => setSelectedId(layer.id)}
-                    aria-pressed={isSelected}
-                    className="group absolute left-1/2 top-1/2 flex h-[210px] w-[300px] flex-col justify-between rounded-xl border p-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#4aa988]"
-                    style={{
-                      transform: `translate(-50%, -50%) translateZ(${zOffset.toFixed(1)}px)`,
-                      background: isSelected
-                        ? "linear-gradient(135deg, rgba(23, 107, 80, 0.34) 0%, rgba(17, 24, 23, 0.96) 72%)"
-                        : "linear-gradient(135deg, rgba(32, 41, 37, 0.92) 0%, rgba(17, 24, 23, 0.92) 100%)",
-                      borderColor: isSelected
-                        ? "rgba(74, 169, 136, 0.78)"
-                        : "rgba(48, 59, 53, 0.9)",
-                      boxShadow: isSelected
-                        ? "0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(74, 169, 136, 0.25)"
-                        : "0 12px 30px rgba(0, 0, 0, 0.42)",
-                      transition: reduced
-                        ? "none"
-                        : "transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background 180ms ease, box-shadow 220ms ease",
-                    }}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`font-mono text-xs font-semibold ${
-                          isSelected ? "text-[#6cd0ad]" : "text-chrome-muted"
-                        }`}
-                      >
-                        {layer.index}
-                      </span>
-                      <LayerIcon
-                        className={`h-4 w-4 ${
-                          isSelected ? "text-[#6cd0ad]" : "text-chrome-muted"
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold tracking-tight text-chrome-ink">
-                        {layer.shortTitle}
-                      </p>
-                      <div className="mt-2 h-px w-full bg-gradient-to-r from-[#2e8b6c]/60 via-[#303b35] to-transparent" />
-                      <p className="mt-2 font-mono text-[10px] text-chrome-muted">
-                        {layer.components.slice(0, 2).join(" / ")}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
             </div>
           </div>
         </div>
 
-        {/* Mobile/Tablet Layered Selector */}
-        <div className="space-y-2 lg:hidden">
-          {LAYERS.map((layer) => {
+        {/* Mobile/Tablet Clean Stacked Layer Cards */}
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:hidden">
+          {[...LAYERS].reverse().map((layer) => {
             const LayerIcon = layer.icon;
             const isSelected = layer.id === selectedId;
             return (
@@ -237,15 +228,18 @@ export function ExplodedArchitecture3D() {
                 key={layer.id}
                 type="button"
                 onClick={() => setSelectedId(layer.id)}
-                className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors ${
+                aria-pressed={isSelected}
+                className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors ${
                   isSelected
-                    ? "border-[#2e8b6c]/70 bg-[#176b50]/20 text-chrome-ink"
-                    : "border-chrome-border bg-chrome-surface/70 text-chrome-muted"
+                    ? "border-[#2e8b6c]/80 bg-[#176b50]/20 text-chrome-ink"
+                    : "border-chrome-border bg-chrome-surface/70 text-chrome-muted hover:text-chrome-ink"
                 }`}
               >
-                <span className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-[#4aa988]">{layer.index}</span>
-                  <span className="text-sm font-medium">{layer.shortTitle}</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="shrink-0 font-mono text-xs font-semibold text-[#4aa988]">
+                    {layer.index}
+                  </span>
+                  <span className="truncate text-sm font-medium">{layer.shortTitle}</span>
                 </span>
                 <LayerIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
@@ -255,7 +249,7 @@ export function ExplodedArchitecture3D() {
 
         {/* Sharp Foreground Layer Details Panel */}
         <div className="space-y-5 lg:col-span-5">
-          <div className="rounded-xl border border-chrome-border bg-chrome-surface/85 p-6 shadow-modal backdrop-blur-md">
+          <div className="rounded-xl border border-chrome-border bg-chrome-surface/90 p-6 shadow-modal backdrop-blur-md">
             <div className="flex items-center justify-between border-b border-chrome-border pb-4">
               <span className="font-mono text-xs font-semibold text-[#4aa988]">
                 Layer {activeLayer.index} of 06
@@ -268,7 +262,9 @@ export function ExplodedArchitecture3D() {
             <h3 className="mt-4 text-xl font-semibold tracking-tight text-chrome-ink">
               {activeLayer.title}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-chrome-muted">{activeLayer.summary}</p>
+            <p className="mt-2.5 text-sm leading-relaxed text-chrome-muted">
+              {activeLayer.summary}
+            </p>
 
             <div className="mt-5 border-t border-chrome-border pt-4">
               <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-chrome-muted">
@@ -287,7 +283,7 @@ export function ExplodedArchitecture3D() {
             </div>
           </div>
 
-          <div className="hidden grid-cols-3 gap-2 lg:grid">
+          <div className="hidden grid-cols-2 gap-2 lg:grid xl:grid-cols-3">
             {LAYERS.map((layer) => {
               const isSelected = layer.id === selectedId;
               return (
@@ -295,13 +291,13 @@ export function ExplodedArchitecture3D() {
                   key={layer.id}
                   type="button"
                   onClick={() => setSelectedId(layer.id)}
-                  className={`rounded-lg border px-2.5 py-2 text-left text-[11px] transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-[11px] transition-colors ${
                     isSelected
-                      ? "border-[#2e8b6c]/70 bg-[#176b50]/20 font-semibold text-chrome-ink"
+                      ? "border-[#2e8b6c]/75 bg-[#176b50]/25 font-semibold text-chrome-ink"
                       : "border-chrome-border bg-chrome-surface/50 text-chrome-muted hover:text-chrome-ink"
                   }`}
                 >
-                  <span className="mr-1.5 font-mono text-[10px] text-[#4aa988]">
+                  <span className="shrink-0 font-mono text-[10px] text-[#4aa988]">
                     {layer.index}
                   </span>
                   <span className="truncate">{layer.shortTitle}</span>

@@ -412,7 +412,7 @@ describe("FinNews Phase 8 Frontend", () => {
   });
 
   it("opens directly to the Overview dashboard without any login screen", async () => {
-    renderAt("/");
+    renderAt("/overview");
     expect(
       await screen.findByText("Global Financial Intelligence Overview", {}, { timeout: 4000 })
     ).toBeInTheDocument();
@@ -423,7 +423,7 @@ describe("FinNews Phase 8 Frontend", () => {
   });
 
   it("toggles dark/light theme and persists preference in localStorage", async () => {
-    renderAt("/");
+    renderAt("/overview");
     const toggle = screen.getByRole("button", { name: /switch to dark mode/i });
     fireEvent.click(toggle);
     await waitFor(() => {
@@ -494,10 +494,17 @@ describe("FinNews Phase 8 Frontend", () => {
     expect(safeExternalUrl("data:text/html,hi")).toBeNull();
   });
 
-  it("renders the full-bleed About FinNews page with its 6-layer architecture view", async () => {
-    renderAt("/about");
+  it("renders the About FinNews page as the first landing experience and enters the app", async () => {
+    renderAt("/");
     expect(await screen.findByText(/evidence before/i)).toBeInTheDocument();
     expect(await screen.findByText(/six layers\. one grounded answer\./i)).toBeInTheDocument();
     expect(screen.getByText(/layer 04 of 06/i)).toBeInTheDocument();
+
+    const exploreLinks = screen.getAllByRole("link", { name: /explore finnews/i });
+    expect(exploreLinks.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(exploreLinks[0]);
+    expect(
+      await screen.findByText("Global Financial Intelligence Overview", {}, { timeout: 4000 })
+    ).toBeInTheDocument();
   });
 });
