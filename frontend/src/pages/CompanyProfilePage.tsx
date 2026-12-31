@@ -87,7 +87,7 @@ export function CompanyProfilePage() {
         <ArrowLeft className="h-3.5 w-3.5" /> Back to Companies
       </Link>
 
-      <section className="rounded-xl border border-chrome-border bg-chrome text-chrome-ink shadow-card">
+      <section className="fn-lowkey-panel rounded-xl border border-chrome-border text-chrome-ink shadow-card">
         <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-start sm:justify-between sm:px-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">

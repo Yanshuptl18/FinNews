@@ -62,7 +62,7 @@ export function EventDetailPage() {
         <ArrowLeft className="h-3.5 w-3.5" /> Back to Events
       </Link>
 
-      <section className="rounded-xl border border-chrome-border bg-chrome px-5 py-6 text-chrome-ink shadow-card sm:px-6">
+      <section className="fn-lowkey-panel rounded-xl border border-chrome-border px-5 py-6 text-chrome-ink shadow-card sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">

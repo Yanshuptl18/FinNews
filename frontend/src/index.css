@@ -296,6 +296,38 @@
   animation: fn-progress-indeterminate 1.15s ease-in-out infinite;
 }
 
+/* Low-key ambient architectural surface used sparingly on charcoal headers & About scene */
+.fn-lowkey-panel {
+  position: relative;
+  background-color: var(--fn-chrome);
+  background-image:
+    radial-gradient(640px 260px at 88% -12%, rgba(23, 107, 80, 0.22), transparent 68%),
+    linear-gradient(180deg, rgba(245, 247, 245, 0.04) 0%, transparent 45%);
+}
+
+.fn-scene-grid {
+  background-image:
+    linear-gradient(to right, rgba(48, 59, 53, 0.42) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(48, 59, 53, 0.42) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@keyframes fn-scroll-pulse {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+}
+
+.fn-scroll-cue {
+  animation: fn-scroll-pulse 2.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

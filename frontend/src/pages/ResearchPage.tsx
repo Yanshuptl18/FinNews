@@ -336,7 +336,7 @@ export function ResearchPage() {
           {res ? (
             <>
               <Card flush className="overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-chrome-border bg-chrome px-5 py-3.5 text-chrome-ink">
+                <div className="fn-lowkey-panel flex flex-wrap items-center justify-between gap-2 border-b border-chrome-border px-5 py-3.5 text-chrome-ink">
                   <h3 className="text-sm font-semibold">Execution Plan</h3>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-md border border-[#2e8b6c]/50 bg-[#176b50]/30 px-2 py-0.5 text-[11px] font-medium text-[#6cd0ad]">

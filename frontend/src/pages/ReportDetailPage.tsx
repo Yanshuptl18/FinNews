@@ -96,7 +96,7 @@ export function ReportDetailPage() {
 
         <article className="space-y-5 lg:col-span-9">
           <Card flush className="overflow-hidden">
-            <div className="border-b border-chrome-border bg-chrome px-6 py-6 text-chrome-ink">
+            <div className="fn-lowkey-panel border-b border-chrome-border px-6 py-6 text-chrome-ink">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-md border border-[#2e8b6c]/50 bg-[#176b50]/30 px-2 py-0.5 text-[11px] font-medium text-[#6cd0ad]">
                   {payload.cover.brand}

@@ -51,6 +51,9 @@ const WatchlistPage = lazy(() =>
 const NotFoundPage = lazy(() =>
   import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage }))
 );
+const AboutPage = lazy(() =>
+  import("./pages/AboutPage").then((m) => ({ default: m.AboutPage }))
+);
 
 function RouteShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -79,6 +82,14 @@ export function App() {
       <Route path="/reports" element={<RouteShell title="Research Reports"><ReportsPage /></RouteShell>} />
       <Route path="/reports/:reportId" element={<RouteShell title="Report Viewer"><ReportDetailPage /></RouteShell>} />
       <Route path="/watchlist" element={<RouteShell title="Watchlist"><WatchlistPage /></RouteShell>} />
+      <Route
+        path="/about"
+        element={
+          <Suspense fallback={<div className="min-h-screen bg-chrome" />}>
+            <AboutPage />
+          </Suspense>
+        }
+      />
       <Route path="*" element={<RouteShell title="Not Found"><NotFoundPage /></RouteShell>} />
     </Routes>
   );

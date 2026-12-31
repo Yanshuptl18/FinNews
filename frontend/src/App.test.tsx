@@ -493,4 +493,11 @@ describe("FinNews Phase 8 Frontend", () => {
     expect(safeExternalUrl("javascript:alert(1)")).toBeNull();
     expect(safeExternalUrl("data:text/html,hi")).toBeNull();
   });
+
+  it("renders the full-bleed About FinNews page with its 6-layer architecture view", async () => {
+    renderAt("/about");
+    expect(await screen.findByText(/evidence before/i)).toBeInTheDocument();
+    expect(await screen.findByText(/six layers\. one grounded answer\./i)).toBeInTheDocument();
+    expect(screen.getByText(/layer 04 of 06/i)).toBeInTheDocument();
+  });
 });

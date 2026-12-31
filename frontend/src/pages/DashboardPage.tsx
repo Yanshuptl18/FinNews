@@ -131,7 +131,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <section className="overflow-hidden rounded-xl border border-chrome-border bg-chrome text-chrome-ink shadow-card">
+      <section className="fn-lowkey-panel overflow-hidden rounded-xl border border-chrome-border text-chrome-ink shadow-card">
         <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div className="max-w-2xl">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4aa988]">

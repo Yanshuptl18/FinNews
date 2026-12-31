@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Info, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { NAV_GROUPS } from "../../config/navigation";
 
 interface SidebarProps {
@@ -125,7 +125,18 @@ export function Sidebar({
         </div>
       </nav>
 
-      <div className="shrink-0 border-t border-chrome-border p-2.5">
+      <div className="shrink-0 space-y-1 border-t border-chrome-border p-2.5">
+        <NavLink
+          to="/about"
+          onClick={onCloseMobile}
+          title={collapsed ? "About FinNews" : undefined}
+          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-chrome-muted hover:bg-chrome-surface hover:text-chrome-ink ${
+            collapsed ? "justify-center px-2" : ""
+          }`}
+        >
+          <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {!collapsed ? <span className="truncate">About FinNews</span> : null}
+        </NavLink>
         <button
           type="button"
           onClick={onToggleCollapse}

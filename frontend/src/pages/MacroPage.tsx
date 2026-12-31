@@ -171,7 +171,7 @@ export function MacroPage() {
             ) : detailQuery.data ? (
               <ContentReveal className="space-y-6">
                 <Card flush className="overflow-hidden">
-                  <div className="flex flex-col gap-3 border-b border-chrome-border bg-chrome px-5 py-4 text-chrome-ink sm:flex-row sm:items-end sm:justify-between">
+                  <div className="fn-lowkey-panel flex flex-col gap-3 border-b border-chrome-border px-5 py-4 text-chrome-ink sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-[11px] font-semibold text-[#4aa988]">

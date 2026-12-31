@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { GlobalSearchModal } from "../common/GlobalSearchModal";
@@ -55,7 +56,12 @@ export function AppShell({ pageTitle, children }: AppShellProps) {
         <footer className="border-t border-border-subtle px-4 py-4 sm:px-7 lg:px-9">
           <div className="mx-auto flex max-w-[1380px] flex-col items-center justify-between gap-2 text-[11px] text-ink-muted sm:flex-row">
             <span>FinNews Financial Intelligence Platform</span>
-            <span>Informational research only. Not investment advice.</span>
+            <span className="flex items-center gap-4">
+              <Link to="/about" className="font-medium text-ink-secondary hover:text-accent-soft hover:underline">
+                About FinNews
+              </Link>
+              <span>Informational research only. Not investment advice.</span>
+            </span>
           </div>
         </footer>
       </div>
