@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 380" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+  <rect width="920" height="380" fill="#0f172a" rx="12"/>
+  <text x="28" y="34" fill="#f8fafc" font-size="16" font-weight="700">Phase 23 — Pre-LLM Abstention Gate Recall &amp; Per-Regulator nDCG@10 (N=194)</text>
+  <text x="28" y="53" fill="#94a3b8" font-size="11">36 unanswerable traps (12 seen + 12 P22 unseen + 12 fresh v3 held-out) · 7 official regulators · ₹0 cost</text>
+
+  <!-- Left Panel: Abstention Gate Recall -->
+  <rect x="28" y="72" width="415" height="282" fill="#1e293b" rx="8"/>
+  <text x="48" y="96" fill="#e2e8f0" font-size="13" font-weight="600">Pre-LLM Gate Recall (%)</text>
+  <g stroke="#334155" stroke-width="1" stroke-dasharray="3,3">
+    <line x1="78" y1="126" x2="418" y2="126"/>
+    <line x1="78" y1="171" x2="418" y2="171"/>
+    <line x1="78" y1="216" x2="418" y2="216"/>
+    <line x1="78" y1="261" x2="418" y2="261"/>
+    <line x1="78" y1="306" x2="418" y2="306"/>
+  </g>
+  <g fill="#94a3b8" font-size="10" text-anchor="end">
+    <text x="72" y="130">100%</text>
+    <text x="72" y="175">75%</text>
+    <text x="72" y="220">50%</text>
+    <text x="72" y="265">25%</text>
+    <text x="72" y="310">0%</text>
+  </g>
+  <!-- Seen: P22 91.7% vs P23 100% (1.8px per 1%) -->
+  <rect x="108" y="140.9" width="32" height="165.1" fill="#64748b" rx="3"/>
+  <rect x="144" y="126.0" width="32" height="180.0" fill="#10b981" rx="3"/>
+  <text x="142" y="324" fill="#cbd5e1" font-size="10" text-anchor="middle">Seen (12)</text>
+  <text x="160" y="120" fill="#10b981" font-size="10" font-weight="600" text-anchor="middle">100%</text>
+  <!-- P22 unseen: 66.7% vs 100% -->
+  <rect x="218" y="185.9" width="32" height="120.1" fill="#64748b" rx="3"/>
+  <rect x="254" y="126.0" width="32" height="180.0" fill="#38bdf8" rx="3"/>
+  <text x="252" y="324" fill="#cbd5e1" font-size="10" text-anchor="middle">P22 Unseen (12)</text>
+  <text x="270" y="120" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="middle">100%</text>
+  <!-- Fresh V3 Held-Out: 91.7% (11/12) -->
+  <rect x="336" y="140.9" width="44" height="165.1" fill="#a78bfa" rx="3"/>
+  <text x="358" y="324" fill="#cbd5e1" font-size="10" text-anchor="middle">V3 Held-Out (12)</text>
+  <text x="358" y="135" fill="#a78bfa" font-size="10" font-weight="600" text-anchor="middle">91.7%</text>
+  <text x="235" y="344" fill="#94a3b8" font-size="9.5" text-anchor="middle">Grey = Phase 22 baseline · Color = Phase 23 (Run 6 Stage A)</text>
+
+  <!-- Right Panel: Per-Regulator nDCG@10 -->
+  <rect x="462" y="72" width="430" height="282" fill="#1e293b" rx="8"/>
+  <text x="482" y="96" fill="#e2e8f0" font-size="13" font-weight="600">Per-Regulator nDCG@10 (Hybrid RRF + Reranked)</text>
+  <!-- Horizontal bars: x=546 to x=846 (width 300 = 1.00) -->
+  <g fill="#cbd5e1" font-size="10.5" text-anchor="end">
+    <text x="536" y="134">ECB (7)</text>
+    <text x="536" y="164">SEC (30)</text>
+    <text x="536" y="194">SEBI (6)</text>
+    <text x="536" y="224">BOE (10)</text>
+    <text x="536" y="254">FED (8)</text>
+    <text x="536" y="284">BIS (7)</text>
+    <text x="536" y="314">RBI (11)</text>
+  </g>
+  <rect x="546" y="121" width="294.5" height="18" fill="#10b981" rx="3"/><text x="847" y="134" fill="#f8fafc" font-size="10">0.982</text>
+  <rect x="546" y="151" width="282.4" height="18" fill="#38bdf8" rx="3"/><text x="835" y="164" fill="#f8fafc" font-size="10">0.941</text>
+  <rect x="546" y="181" width="269.3" height="18" fill="#a78bfa" rx="3"/><text x="822" y="194" fill="#f8fafc" font-size="10">0.898</text>
+  <rect x="546" y="211" width="265.9" height="18" fill="#f59e0b" rx="3"/><text x="819" y="224" fill="#f8fafc" font-size="10">0.886</text>
+  <rect x="546" y="241" width="255.4" height="18" fill="#38bdf8" rx="3"/><text x="808" y="254" fill="#f8fafc" font-size="10">0.851</text>
+  <rect x="546" y="271" width="254.6" height="18" fill="#10b981" rx="3"/><text x="808" y="284" fill="#f8fafc" font-size="10">0.849</text>
+  <rect x="546" y="301" width="252.2" height="18" fill="#a78bfa" rx="3"/><text x="805" y="314" fill="#f8fafc" font-size="10">0.841</text>
+  <text x="676" y="344" fill="#94a3b8" font-size="9.5" text-anchor="middle">SEC includes newly ingested INFY/HDB/WIT Form 6-K filings</text>
+</svg>
