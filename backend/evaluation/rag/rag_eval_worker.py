@@ -151,7 +151,7 @@ _LLM_REFUSAL_RE = re.compile(
     r"not\s+(?:provided|present|included|available|mentioned|disclosed|specified)\s+in\s+the|"
     r"cannot\s+(?:be\s+)?(?:answered|determined|verify|confirm)|"
     r"insufficient\s+(?:evidence|information|detail)|"
-    r"lacks?\s+(?:content\s+details|(?:the\s+)?(?:specific|exact|detailed|actual)\s+(?:financial|data|figures?|text|quotes?))|"
+    r"lacks?\s+(?:content\s+details|any\s+(?:data|information|details?|figures?|evidence|mention)\s+(?:regarding|about|on|for|in)|(?:the\s+)?(?:specific|exact|detailed|actual)\s+(?:financial|data|figures?|text|quotes?))|"
     r"only\s+contains?\s+(?:metadata|title|the\s+title))\b",
     re.IGNORECASE,
 )
@@ -1156,12 +1156,19 @@ def run_rag_evaluation(
         # Optional zero-extra-embedding weighted-RRF ablation sweep over answerable queries.
         if rrf_sweep:
             from app.knowledge.retrieval.hybrid import fuse_rrf as _fuse_rrf  # noqa: PLC0415
+            from app.rag.query_understanding.rrf_weights import (  # noqa: PLC0415
+                select_dynamic_rrf_weights as _select_rrf,
+            )
+            from app.rag.query_understanding.service import (  # noqa: PLC0415
+                understand_query as _understand_q,
+            )
 
             sweep_pairs = [(1.0, 1.0), (1.4, 0.7), (1.6, 0.6), (2.0, 0.5)]
             ans_only = [q for q in all_queries if bool(q["is_answerable"])]
             sweep_results: list[dict[str, Any]] = []
             # Cache dense_hits & sparse_hits once per query -> 0 redundant API/DB work!
-            cached_modalities: list[tuple[dict[str, Any], list[Any], list[Any]]] = []
+            cached_modalities: list[tuple[dict[str, Any], list[Any], list[Any], Any]] = []
+            adaptive_weights_log: list[dict[str, Any]] = []
             for q in ans_only:
                 qk = str(q["query_key"])
                 qt = str(q["query_text"])
@@ -1179,17 +1186,43 @@ def run_rag_evaluation(
                     else None
                 )
                 s_res = search_sparse_bm25(session, query=qt, top_k=25)
+                prep = _understand_q(session, qt)
+                w_dec = _select_rrf(
+                    qt,
+                    resolved_company_ids=prep.resolved_company_ids,
+                    resolved_tickers=prep.resolved_tickers,
+                    temporal=prep.temporal,
+                )
+                adaptive_weights_log.append(
+                    {
+                        "query_key": qk,
+                        "category": str(q["category"]),
+                        "dense_weight": w_dec.dense_weight,
+                        "sparse_weight": w_dec.sparse_weight,
+                        "reason": w_dec.reason,
+                        "is_adaptive": w_dec.is_adaptive,
+                        "signals": list(w_dec.signals),
+                    }
+                )
                 cached_modalities.append(
-                    (q, d_res.hits if d_res else [], s_res.hits if s_res else [])
+                    (q, d_res.hits if d_res else [], s_res.hits if s_res else [], w_dec)
                 )
 
-            for dw, sw in sweep_pairs:
+            def _eval_sweep_config(
+                label: str,
+                dw_val: float | None,
+                sw_val: float | None,
+                *,
+                adaptive: bool = False,
+            ) -> dict[str, Any]:
                 overall_ndcg: list[float] = []
                 overall_mrr: list[float] = []
                 overall_r5: list[float] = []
                 overall_r10: list[float] = []
                 by_cat: dict[str, list[float]] = defaultdict(list)
-                for q, d_hits, s_hits in cached_modalities:
+                for q, d_hits, s_hits, w_dec in cached_modalities:
+                    eff_d = w_dec.dense_weight if adaptive else float(dw_val or 1.0)
+                    eff_s = w_dec.sparse_weight if adaptive else float(sw_val or 1.0)
                     grades = {
                         int(k): int(v) for k, v in (q.get("relevant_doc_grades") or {}).items()
                     }
@@ -1199,8 +1232,8 @@ def run_rag_evaluation(
                         sparse_hits=s_hits,
                         rrf_k=60,
                         top_k=10,
-                        dense_weight=dw,
-                        sparse_weight=sw,
+                        dense_weight=eff_d,
+                        sparse_weight=eff_s,
                     )
                     dids = _dedup_doc_ids([h.provenance.document_id for h in fused])
                     n10 = ndcg_at_k(dids, grades, 10)
@@ -1209,20 +1242,26 @@ def run_rag_evaluation(
                     overall_r5.append(recall_at_k(dids, rel_bin, 5))
                     overall_r10.append(recall_at_k(dids, rel_bin, 10))
                     by_cat[str(q["category"])].append(n10)
-                sweep_results.append(
-                    {
-                        "dense_weight": dw,
-                        "sparse_weight": sw,
-                        "n_queries": len(ans_only),
-                        "overall_ndcg10": round(sum(overall_ndcg) / max(1, len(overall_ndcg)), 4),
-                        "overall_mrr10": round(sum(overall_mrr) / max(1, len(overall_mrr)), 4),
-                        "overall_r5": round(sum(overall_r5) / max(1, len(overall_r5)), 4),
-                        "overall_r10": round(sum(overall_r10) / max(1, len(overall_r10)), 4),
-                        "category_ndcg10": {
-                            ck: round(sum(vs) / len(vs), 4) for ck, vs in sorted(by_cat.items())
-                        },
-                    }
-                )
+                return {
+                    "label": label,
+                    "dense_weight": 0.0 if adaptive else float(dw_val or 1.0),
+                    "sparse_weight": 0.0 if adaptive else float(sw_val or 1.0),
+                    "is_adaptive": adaptive,
+                    "n_queries": len(ans_only),
+                    "overall_ndcg10": round(sum(overall_ndcg) / max(1, len(overall_ndcg)), 4),
+                    "overall_mrr10": round(sum(overall_mrr) / max(1, len(overall_mrr)), 4),
+                    "overall_r5": round(sum(overall_r5) / max(1, len(overall_r5)), 4),
+                    "overall_r10": round(sum(overall_r10) / max(1, len(overall_r10)), 4),
+                    "category_ndcg10": {
+                        ck: round(sum(vs) / len(vs), 4) for ck, vs in sorted(by_cat.items())
+                    },
+                }
+
+            for dw, sw in sweep_pairs:
+                sweep_results.append(_eval_sweep_config(f"{dw:.1f}:{sw:.1f}", dw, sw))
+            sweep_results.append(
+                _eval_sweep_config("adaptive_dynamic", None, None, adaptive=True)
+            )
             existing_sw = session.scalar(
                 select(RagEvalMetric).where(
                     RagEvalMetric.run_id == run.id,
@@ -1230,7 +1269,13 @@ def run_rag_evaluation(
                     RagEvalMetric.scope == "overall",
                 )
             )
-            sw_extra = {"results": sweep_results}
+            adaptive_count = sum(1 for item in adaptive_weights_log if item["is_adaptive"])
+            sw_extra = {
+                "results": sweep_results,
+                "adaptive_queries_count": adaptive_count,
+                "balanced_queries_count": len(adaptive_weights_log) - adaptive_count,
+                "adaptive_weights_by_query": adaptive_weights_log,
+            }
             if existing_sw is None:
                 session.add(
                     RagEvalMetric(

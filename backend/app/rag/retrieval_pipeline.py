@@ -34,6 +34,7 @@ from app.rag.evidence.corroboration import CorroborationAssessment, assess_corro
 from app.rag.evidence.selector import SelectedEvidenceItem, select_evidence
 from app.rag.evidence.sufficiency import SufficiencyAssessment, assess_evidence_sufficiency
 from app.rag.observability import StageTimings, global_rag_metrics
+from app.rag.query_understanding.rrf_weights import select_dynamic_rrf_weights
 from app.rag.query_understanding.service import PreparedAdvancedQuery, understand_query
 from app.rag.query_understanding.temporal import TemporalExpression
 from app.rag.reranking.reranker import CandidateContext, RerankedCandidate, rerank_candidates
@@ -56,6 +57,8 @@ class RagPipelineResult:
     citation_validation: CitationValidationReport | None = None
     sufficiency: SufficiencyAssessment | None = None
     timings: StageTimings = field(default_factory=StageTimings)
+    selected_rrf_weights: tuple[float, float] = (1.0, 1.0)
+    rrf_weight_reason: str = "balanced_default"
 
 
 def _enrich_candidate_contexts(
@@ -177,6 +180,8 @@ _DETAIL_DEMAND_RE = re.compile(
     r"free\s+cash\s+flow|cash\s+flow|"
     r"net\s+interest\s+(?:income|margin)|"
     r"unit\s+shipments?|shipments?|subscriber\s+count|dividend\s+per\s+share|"
+    r"net\s+charge[\s-]?offs?(?:\s+rate)?|charge[\s-]?offs?(?:\s+rate)?|"
+    r"delinquency\s+rate|loss\s+ratio|credit\s+losses?|loan\s+losses?|"
     r"retail\s+store\s+revenue|revenue\s+in|"
     r"transaction\s+volume|capex|capital\s+expenditure|"
     r"quote\s+what|direct\s+quote|said\s+about|transcript)\b",
@@ -373,6 +378,7 @@ def run_rag_pipeline(
     rrf_k: int = 60,
     dense_weight: float = 1.0,
     sparse_weight: float = 1.0,
+    dynamic_rrf: bool = False,
     bm25_k1: float = 1.5,
     bm25_b: float = 0.75,
     max_subqueries: int = 4,
@@ -397,6 +403,23 @@ def run_rag_pipeline(
         apply_inferred_company_filter=apply_inferred_company_filter,
     )
     timings.query_preparation_ms = round((time.perf_counter() - t0) * 1000, 2)
+
+    if dynamic_rrf:
+        rrf_decision = select_dynamic_rrf_weights(
+            query,
+            resolved_company_ids=prepared.resolved_company_ids,
+            resolved_tickers=prepared.resolved_tickers,
+            temporal=prepared.temporal,
+            base_dense_weight=dense_weight,
+            base_sparse_weight=sparse_weight,
+        )
+        eff_dense_w = rrf_decision.dense_weight
+        eff_sparse_w = rrf_decision.sparse_weight
+        rrf_reason = rrf_decision.reason
+    else:
+        eff_dense_w = dense_weight
+        eff_sparse_w = sparse_weight
+        rrf_reason = "static_configured"
 
     # Stages 2–5: Multi-subquery hybrid retrieval + cross-subquery RRF fusion.
     t_ret = time.perf_counter()
@@ -461,8 +484,8 @@ def run_rag_pipeline(
             dense_candidates=candidate_k,
             sparse_candidates=candidate_k,
             rrf_k=rrf_k,
-            dense_weight=dense_weight,
-            sparse_weight=sparse_weight,
+            dense_weight=eff_dense_w,
+            sparse_weight=eff_sparse_w,
             bm25_k1=bm25_k1,
             bm25_b=bm25_b,
             filters=sq_filters,
@@ -537,8 +560,8 @@ def run_rag_pipeline(
             sparse_hits=sparse_ranked,
             rrf_k=rrf_k,
             top_k=candidate_k,
-            dense_weight=dense_weight,
-            sparse_weight=sparse_weight,
+            dense_weight=eff_dense_w,
+            sparse_weight=eff_sparse_w,
         )
         retrieval_mode = "hybrid_rrf"
     elif dense_ranked:
@@ -581,6 +604,7 @@ def run_rag_pipeline(
         weights=weights,
         reference_time=reference_time,
         skip_recency_boost=prepared.temporal.is_explicit_calendar_window,
+        soft_recency_boost=prepared.temporal.is_soft_recency,
         explicit_temporal_bounds=explicit_bounds,
     )
     timings.reranking_ms = round((time.perf_counter() - t_rank) * 1000, 2)
@@ -692,4 +716,6 @@ def run_rag_pipeline(
         citation_validation=citation_report,
         sufficiency=sufficiency,
         timings=timings,
+        selected_rrf_weights=(eff_dense_w, eff_sparse_w),
+        rrf_weight_reason=rrf_reason,
     )

@@ -138,6 +138,8 @@ class Settings(BaseSettings):
     rrf_k: int = Field(default=60, ge=1, le=500)
     rrf_dense_weight: float = Field(default=1.0, gt=0.0, le=5.0)
     rrf_sparse_weight: float = Field(default=1.0, gt=0.0, le=5.0)
+    # Kept False until Phase 24 Stage A confirms zero category regressions (> 0.015).
+    rrf_dynamic_enabled: bool = False
 
     knowledge_index_rate_limit_per_minute: int = Field(default=3, ge=1, le=60)
     retrieval_rate_limit_per_minute: int = Field(default=30, ge=1, le=300)

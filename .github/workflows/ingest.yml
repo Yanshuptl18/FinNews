@@ -56,6 +56,14 @@ on:
         type: boolean
         required: false
         default: false
+      sec_form_types:
+        description: "Optional SEC_EDGAR_FORM_TYPES override (e.g. 20-F)"
+        required: false
+        default: ""
+      sec_ciks:
+        description: "Optional SEC_EDGAR_DEFAULT_CIKS override (comma-separated CIKs)"
+        required: false
+        default: ""
 
 concurrency:
   group: finnews-ingestion
@@ -120,7 +128,15 @@ jobs:
           INPUT_EMBED: ${{ inputs.embed }}
           INPUT_SEED_SEC_CIKS: ${{ inputs.seed_sec_ciks }}
           INPUT_RETRY_FAILED: ${{ inputs.retry_failed }}
+          INPUT_SEC_FORM_TYPES: ${{ inputs.sec_form_types }}
+          INPUT_SEC_CIKS: ${{ inputs.sec_ciks }}
         run: |
+          if [ -n "$INPUT_SEC_FORM_TYPES" ]; then
+            export SEC_EDGAR_FORM_TYPES="$INPUT_SEC_FORM_TYPES"
+          fi
+          if [ -n "$INPUT_SEC_CIKS" ]; then
+            export SEC_EDGAR_DEFAULT_CIKS="$INPUT_SEC_CIKS"
+          fi
           if [ "$EVENT_NAME" = "schedule" ]; then
             if [ "$SCHEDULE_EXPR" = "0 3 * * 1" ]; then
               ARGS=(--source "world_bank" --max-records "10" --skip-processing --skip-indexing --json)

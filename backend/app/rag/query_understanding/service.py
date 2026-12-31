@@ -100,10 +100,15 @@ def understand_query(
 
     # Reporting periods (Q1-Q4 / FY) describe the fiscal period reported, not publication date,
     # because earnings releases are published AFTER the quarter closes.
-    # Explicit calendar month/day phrases (e.g., "November 2026", "January 2020") are treated
-    # as soft temporal signals (skipping recency boost + missing-window abstention check) so
-    # documents with shifted publication timestamps are not silently excluded before ranking.
-    skip_hard_temporal_filter = temporal.is_reporting_period or temporal.is_explicit_calendar_window
+    # Explicit calendar month/day phrases (e.g., "November 2026", "January 2020") and
+    # soft recency cues ("recent", "recently", "latest") are treated as soft temporal signals
+    # so relevant documents slightly older than 14 days (e.g., JPM 2026-12-15) are ranked
+    # via reranker recency boost rather than silently excluded by SQL.
+    skip_hard_temporal_filter = (
+        temporal.is_reporting_period
+        or temporal.is_explicit_calendar_window
+        or temporal.is_soft_recency
+    )
     pub_since = base.since or (None if skip_hard_temporal_filter else temporal.since)
     pub_until = base.until or (None if skip_hard_temporal_filter else temporal.until)
 

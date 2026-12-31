@@ -69,6 +69,8 @@ class TemporalExpression:
     is_reporting_period: bool = False
     # True for explicit calendar month/date phrases (used for soft boost + missing-window checks).
     is_explicit_calendar_window: bool = False
+    # True for soft recency words ("recent"/"recently"/"latest"): rerank boost, no hard cutoff.
+    is_soft_recency: bool = False
 
 
 def _start_of_day(year: int, month: int, day: int) -> datetime:
@@ -238,6 +240,7 @@ def parse_temporal_expression(
             until=now,
             period_label=f"recent_{recent_days}_days",
             raw_matches=("recent",),
+            is_soft_recency=True,
         )
 
     # 5. Single bare ISO date fallback.

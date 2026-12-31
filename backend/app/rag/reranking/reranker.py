@@ -77,6 +77,7 @@ def rerank_candidates(
     weights: RerankWeights | None = None,
     reference_time: datetime | None = None,
     skip_recency_boost: bool = False,
+    soft_recency_boost: bool = False,
     explicit_temporal_bounds: tuple[datetime, datetime] | None = None,
 ) -> list[RerankedCandidate]:
     """Rerank retrieved candidates deterministically without inventing missing signals."""
@@ -161,7 +162,10 @@ def rerank_candidates(
         if not skip_recency_boost:
             recency = _compute_recency_score(hit.provenance.published_at, reference_time=now)
             if recency is not None:
-                components["recency"] = round(w.recency * recency, 6)
+                eff_recency_w = w.recency * 2.5 if soft_recency_boost else w.recency
+                components["recency"] = round(eff_recency_w * recency, 6)
+                if soft_recency_boost and recency >= 0.4:
+                    reasons.append("soft recency boost")
 
         # Source completeness signal.
         comp_val = COMPLETENESS_SCORE.get(hit.provenance.content_type)
