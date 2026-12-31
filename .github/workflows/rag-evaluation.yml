@@ -51,6 +51,16 @@ on:
         type: boolean
         required: false
         default: false
+      resume_skipped:
+        description: "Resume only missing or skipped_quota answer rows on an existing run_uid"
+        type: boolean
+        required: false
+        default: false
+      probe_quota:
+        description: "Probe Gemini free-tier quota before resuming (exits cleanly on 429)"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: finnews-rag-evaluation
@@ -106,6 +116,8 @@ jobs:
           INPUT_DENSE_WEIGHT: ${{ inputs.dense_weight }}
           INPUT_SPARSE_WEIGHT: ${{ inputs.sparse_weight }}
           INPUT_RRF_SWEEP: ${{ inputs.rrf_sweep }}
+          INPUT_RESUME_SKIPPED: ${{ inputs.resume_skipped }}
+          INPUT_PROBE_QUOTA: ${{ inputs.probe_quota }}
           GH_RUN_ID: ${{ github.run_id }}
         run: |
           RUN_ID="${INPUT_RUN_UID:-rageval-gha-${GH_RUN_ID}}"
@@ -127,6 +139,12 @@ jobs:
           fi
           if [ "$INPUT_RRF_SWEEP" = "true" ]; then
             EXTRA_FLAGS="$EXTRA_FLAGS --rrf-sweep"
+          fi
+          if [ "$INPUT_RESUME_SKIPPED" = "true" ]; then
+            EXTRA_FLAGS="$EXTRA_FLAGS --resume-skipped"
+          fi
+          if [ "$INPUT_PROBE_QUOTA" = "true" ]; then
+            EXTRA_FLAGS="$EXTRA_FLAGS --probe-quota"
           fi
           if [ -n "$INPUT_NOTES" ]; then
             python backend/evaluation/rag/rag_eval_worker.py \

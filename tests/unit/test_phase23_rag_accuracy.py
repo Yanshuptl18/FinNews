@@ -23,8 +23,11 @@ if str(EVAL_RAG_DIR) not in sys.path:
     sys.path.insert(0, str(EVAL_RAG_DIR))
 
 from rag_eval_worker import (  # noqa: E402
+    _build_answer_eval_extra,
     _format_judge_evidence_block,
 )
+
+from app.models.rag_eval import RagEvalAnswerResult  # noqa: E402
 
 
 def _ev_item(
@@ -263,3 +266,90 @@ def test_judge_evidence_block_includes_publisher_and_published_at() -> None:
     )
     assert "Publisher: Speeches and Statements" in block
     assert "PublishedAt: 2026-12-16" in block
+
+
+def test_build_answer_eval_extra_recomputes_from_db_rows_and_separates_statuses() -> None:
+    rows = [
+        RagEvalAnswerResult(
+            run_id=6,
+            query_key="ent-1",
+            category="entity_lookup",
+            is_answerable=True,
+            answer_status="grounded_with_limitations",
+            sufficiency_status="sufficient",
+            abstention_label="TN",
+            abstention_source="answered",
+            citation_total=8,
+            citation_valid=8,
+            faithfulness_score=1.0,
+            relevance_score=1.0,
+            completeness_score=1.0,
+            status="success",
+        ),
+        RagEvalAnswerResult(
+            run_id=6,
+            query_key="u-abs-01",
+            category="abstention",
+            is_answerable=False,
+            abstention_bucket="unseen_out_of_corpus",
+            answer_status="evidence_only_insufficient",
+            sufficiency_status="insufficient",
+            abstention_label="TP",
+            abstention_source="gate_abstained",
+            citation_total=8,
+            citation_valid=8,
+            status="success",
+        ),
+        RagEvalAnswerResult(
+            run_id=6,
+            query_key="v3-abs-08",
+            category="abstention",
+            is_answerable=False,
+            abstention_bucket="v3_unseen_near_miss_entity",
+            answer_status="grounded_with_limitations",
+            sufficiency_status="sufficient",
+            abstention_label="FN",
+            abstention_source="llm_abstained",
+            citation_total=8,
+            citation_valid=8,
+            status="success",
+        ),
+        RagEvalAnswerResult(
+            run_id=6,
+            query_key="mac-err",
+            category="macro_policy",
+            is_answerable=True,
+            answer_status="evidence_only_provider_error",
+            sufficiency_status="sufficient",
+            abstention_label="FP",
+            abstention_source="provider_error",
+            citation_total=0,
+            citation_valid=0,
+            status="success",
+        ),
+        RagEvalAnswerResult(
+            run_id=6,
+            query_key="mac-skip",
+            category="macro_policy",
+            is_answerable=True,
+            answer_status="evidence_only_quota_exceeded",
+            sufficiency_status="skipped",
+            abstention_label="FP",
+            abstention_source="skipped",
+            citation_total=0,
+            citation_valid=0,
+            status="skipped_quota",
+        ),
+    ]
+    n_ok, extra = _build_answer_eval_extra(rows, dense_weight=1.0, sparse_weight=1.0)
+    assert n_ok == 4
+    assert extra["gate_abstained_count"] == 1
+    assert extra["llm_abstained_count"] == 1
+    assert extra["provider_error_count"] == 1
+    assert extra["skipped_quota_count"] == 1
+    assert extra["unseen_abstention_recall"] == 1.0
+    assert extra["v3_unseen_abstention_recall"] == 0.0
+    assert extra["effective_abstention"]["tp"] == 2
+    assert extra["gate_abstention"]["fp"] == 0
+    assert extra["citation_validity_rate"] == 1.0
+    assert extra["avg_faithfulness"] == 1.0

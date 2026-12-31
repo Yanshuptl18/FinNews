@@ -380,6 +380,159 @@ def mark_run_terminal_status(run_uid: str, status: str, message: str | None = No
         dispose_engine()
 
 
+def _probe_gemini_free_quota(api_key: str, model_id: str) -> tuple[bool, str]:
+    """Send 1 minimal Gemini free-tier probe before resuming skipped_quota rows."""
+    if not api_key:
+        return False, "missing_api_key"
+    url = f"{GEMINI_API_BASE}/models/{model_id}:generateContent"
+    payload = {
+        "contents": [{"parts": [{"text": "Reply OK."}]}],
+        "generationConfig": {"temperature": 0.0, "maxOutputTokens": 4},
+    }
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            resp = client.post(
+                url,
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+                json=payload,
+            )
+        if resp.status_code == 429:
+            return False, "daily_quota_exhausted"
+        if resp.status_code >= 400:
+            return False, f"http_{resp.status_code}"
+        return True, "ok"
+    except Exception as exc:
+        return False, type(exc).__name__
+
+
+def _build_answer_eval_extra(
+    all_ans_rows: Sequence[RagEvalAnswerResult],
+    *,
+    dense_weight: float,
+    sparse_weight: float,
+) -> tuple[int, dict[str, Any]]:
+    """Recompute ALL answer/abstention metrics strictly from persisted DB rows."""
+    ans_rows = [a for a in all_ans_rows if a.status == "success"]
+    skipped_quota_count = sum(1 for a in all_ans_rows if a.status == "skipped_quota")
+    provider_error_count = sum(1 for a in ans_rows if a.abstention_source == "provider_error")
+
+    abstention_records: list[tuple[bool, bool]] = []
+    effective_abstention_records: list[tuple[bool, bool]] = []
+    gate_abstained_count = 0
+    llm_abstained_count = 0
+    hallucinated_unanswerable = 0
+    metadata_trap_fn = 0
+    metadata_trap_total = 0
+
+    for a in ans_rows:
+        ab_src = a.abstention_source or "answered"
+        did_gate_abstain = ab_src in ("gate_abstained", "rejected_verifier")
+        did_effective_abstain = did_gate_abstain or ab_src == "llm_abstained"
+        if ab_src != "provider_error":
+            abstention_records.append((not a.is_answerable, did_gate_abstain))
+            effective_abstention_records.append((not a.is_answerable, did_effective_abstain))
+        if did_gate_abstain:
+            gate_abstained_count += 1
+        elif ab_src == "llm_abstained":
+            llm_abstained_count += 1
+        if not a.is_answerable and not did_effective_abstain:
+            hallucinated_unanswerable += 1
+        if a.abstention_bucket == "metadata_only_trap":
+            metadata_trap_total += 1
+            if a.abstention_label == "FN":
+                metadata_trap_fn += 1
+
+    ab_matrix = abstention_confusion_matrix(abstention_records)
+    eff_ab_matrix = abstention_confusion_matrix(effective_abstention_records)
+    gate_fn_count = int(ab_matrix["fn"])
+    llm_refuse_on_fn = sum(
+        1
+        for a in ans_rows
+        if not a.is_answerable
+        and a.abstention_label == "FN"
+        and a.abstention_source == "llm_abstained"
+    )
+    faith_vals = [a.faithfulness_score for a in ans_rows if a.faithfulness_score is not None]
+    rel_vals = [a.relevance_score for a in ans_rows if a.relevance_score is not None]
+    comp_vals = [a.completeness_score for a in ans_rows if a.completeness_score is not None]
+    cit_tot_sum = sum(a.citation_total for a in ans_rows)
+    cit_val_sum = sum(a.citation_valid for a in ans_rows)
+    seen_rows = [
+        a
+        for a in ans_rows
+        if not a.is_answerable
+        and (a.abstention_bucket or "") != ""
+        and not str(a.abstention_bucket).startswith("unseen_")
+        and not str(a.abstention_bucket).startswith("v3_unseen_")
+    ]
+    seen_fn = sum(1 for a in seen_rows if a.abstention_label == "FN")
+    seen_tp = sum(1 for a in seen_rows if a.abstention_label == "TP")
+    unseen_rows = [
+        a
+        for a in ans_rows
+        if not a.is_answerable and str(a.abstention_bucket or "").startswith("unseen_")
+    ]
+    unseen_tp = sum(1 for a in unseen_rows if a.abstention_label == "TP")
+    v3_unseen_rows = [
+        a
+        for a in ans_rows
+        if not a.is_answerable and str(a.abstention_bucket or "").startswith("v3_unseen_")
+    ]
+    v3_unseen_tp = sum(1 for a in v3_unseen_rows if a.abstention_label == "TP")
+    extra_ans: dict[str, Any] = {
+        "abstention": ab_matrix,
+        "gate_abstention": ab_matrix,
+        "effective_abstention": eff_ab_matrix,
+        "gate_abstained_count": gate_abstained_count,
+        "llm_abstained_count": llm_abstained_count,
+        "provider_error_count": provider_error_count,
+        "skipped_quota_count": skipped_quota_count,
+        "llm_abstention_rate_on_gate_fn": (
+            round(llm_refuse_on_fn / gate_fn_count, 4) if gate_fn_count > 0 else 1.0
+        ),
+        "seen_abstention_total": len(seen_rows),
+        "seen_abstention_tp": seen_tp,
+        "seen_abstention_recall": (
+            round(seen_tp / len(seen_rows), 4) if seen_rows else None
+        ),
+        "unseen_abstention_total": len(unseen_rows),
+        "unseen_abstention_tp": unseen_tp,
+        "unseen_abstention_recall": (
+            round(unseen_tp / len(unseen_rows), 4) if unseen_rows else None
+        ),
+        "v3_unseen_abstention_total": len(v3_unseen_rows),
+        "v3_unseen_abstention_tp": v3_unseen_tp,
+        "v3_unseen_abstention_recall": (
+            round(v3_unseen_tp / len(v3_unseen_rows), 4) if v3_unseen_rows else None
+        ),
+        "seen_abstention_fn": seen_fn,
+        "dense_weight": dense_weight,
+        "sparse_weight": sparse_weight,
+        "hallucinated_on_unanswerable": hallucinated_unanswerable,
+        "metadata_only_false_answers": metadata_trap_fn,
+        "metadata_only_traps": metadata_trap_total,
+        "citation_validity_rate": (
+            round(cit_val_sum / cit_tot_sum, 4) if cit_tot_sum > 0 else 1.0
+        ),
+        "citation_valid_total": cit_val_sum,
+        "citation_checked_total": cit_tot_sum,
+        "avg_faithfulness": (
+            round(sum(faith_vals) / len(faith_vals), 4) if faith_vals else None
+        ),
+        "avg_relevance": round(sum(rel_vals) / len(rel_vals), 4) if rel_vals else None,
+        "avg_completeness": (
+            round(sum(comp_vals) / len(comp_vals), 4) if comp_vals else None
+        ),
+        "judge_samples": len(faith_vals),
+        "judge_note": (
+            "Single-family Gemini judge; spot-audit 20 samples manually."
+            if faith_vals
+            else "Judge skipped or zero generated answers."
+        ),
+    }
+    return len(ans_rows), extra_ans
+
+
 def run_rag_evaluation(
     *,
     run_uid: str,
@@ -394,6 +547,8 @@ def run_rag_evaluation(
     dense_weight: float | None = None,
     sparse_weight: float | None = None,
     rrf_sweep: bool = False,
+    resume_skipped: bool = False,
+    probe_quota: bool = False,
 ) -> int:
     settings = get_settings()
     eff_dense_w = (
@@ -470,17 +625,62 @@ def run_rag_evaluation(
             session.add(run)
             session.flush()
         else:
+            prev_status = run.status
+            if probe_quota and with_answers and resume_skipped:
+                probe_ok, probe_reason = _probe_gemini_free_quota(gemini_key, judge_model)
+                if not probe_ok:
+                    print(f"QUOTA_PROBE_FAILED: {probe_reason}")
+                    run.status = prev_status
+                    run.lock_expires_at = None
+                    session.commit()
+                    return 0
+                print("QUOTA_PROBE_OK")
             run.status = "running"
             run.lock_expires_at = now + timedelta(minutes=55)
             run.workflow_run_id = workflow_run_id or run.workflow_run_id
         session.commit()
 
-        # Pre-compute query embeddings ONCE per query across all modes (saves 50% embed calls!).
+        # When resuming, determine which query_keys actually still need retrieval or answers
+        # so completed rows are NEVER re-embedded or regenerated.
+        existing_ret_counts: dict[str, int] = defaultdict(int)
+        for rk in session.scalars(
+            select(RagEvalRetrievalResult.query_key).where(
+                RagEvalRetrievalResult.run_id == run.id,
+                RagEvalRetrievalResult.mode.in_(active_modes),
+            )
+        ).all():
+            existing_ret_counts[str(rk)] += 1
+        existing_ans_by_key: dict[str, RagEvalAnswerResult] = {
+            str(a.query_key): a
+            for a in session.scalars(
+                select(RagEvalAnswerResult).where(RagEvalAnswerResult.run_id == run.id)
+            ).all()
+        }
+        needed_keys: set[str] = set()
+        for q in all_queries:
+            qk = str(q["query_key"])
+            needs_ret = existing_ret_counts.get(qk, 0) < len(active_modes)
+            ex_ans = existing_ans_by_key.get(qk)
+            needs_ans = with_answers and (
+                ex_ans is None or (resume_skipped and ex_ans.status == "skipped_quota")
+            )
+            if needs_ret or needs_ans:
+                needed_keys.add(qk)
+
+        if resume_skipped:
+            print(
+                f"[resume] run={run.run_uid} total={len(all_queries)} "
+                f"needed={len(needed_keys)} reusing={len(all_queries) - len(needed_keys)}"
+            )
+
+        # Pre-compute query embeddings ONCE per needed query across all modes.
         emb_configured, _ = emb_provider.is_configured()
         query_vectors: dict[str, list[float]] = {}
         if emb_configured and any(m != "sparse_bm25" for m in active_modes):
             for q in all_queries:
                 qkey = str(q["query_key"])
+                if qkey not in needed_keys and not rrf_sweep:
+                    continue
                 try:
                     query_vectors[qkey] = emb_provider.embed_text(str(q["query_text"]))
                     if pacing_seconds > 0:
@@ -489,13 +689,6 @@ def run_rag_evaluation(
                     print(f"[embed] {qkey} failed: {type(exc).__name__}: {str(exc)[:180]}")
 
         quota_exhausted = False
-        abstention_records: list[tuple[bool, bool]] = []
-        effective_abstention_records: list[tuple[bool, bool]] = []
-        gate_abstained_count = 0
-        llm_abstained_count = 0
-        hallucinated_unanswerable = 0
-        metadata_trap_fn = 0
-        metadata_trap_total = 0
 
         with httpx.Client(timeout=45.0) as judge_client:
             for idx, q in enumerate(all_queries, start=1):
@@ -616,33 +809,59 @@ def run_rag_evaluation(
 
                 # --- End-to-end grounded answer, abstention & judge ---
                 if with_answers:
-                    exists_ans = session.scalar(
-                        select(RagEvalAnswerResult.id).where(
+                    existing_ans = session.scalar(
+                        select(RagEvalAnswerResult).where(
                             RagEvalAnswerResult.run_id == run.id,
                             RagEvalAnswerResult.query_key == qkey,
                         )
                     )
-                    if exists_ans is None:
+                    should_run_ans = existing_ans is None or (
+                        resume_skipped and existing_ans.status == "skipped_quota"
+                    )
+                    if should_run_ans:
                         if quota_exhausted:
-                            session.add(
-                                RagEvalAnswerResult(
-                                    run_id=run.id,
-                                    query_key=qkey,
-                                    category=cat,
-                                    is_answerable=is_ans,
-                                    abstention_bucket=bucket,
-                                    answer_status="evidence_only_quota_exceeded",
-                                    sufficiency_status="skipped",
-                                    abstention_label=_abstention_label(
-                                        is_ans, "evidence_only_quota_exceeded"
-                                    ),
-                                    abstention_source="skipped",
-                                    status="skipped_quota",
+                            if existing_ans is None:
+                                session.add(
+                                    RagEvalAnswerResult(
+                                        run_id=run.id,
+                                        query_key=qkey,
+                                        category=cat,
+                                        is_answerable=is_ans,
+                                        abstention_bucket=bucket,
+                                        answer_status="evidence_only_quota_exceeded",
+                                        sufficiency_status="skipped",
+                                        abstention_label=_abstention_label(
+                                            is_ans, "evidence_only_quota_exceeded"
+                                        ),
+                                        abstention_source="skipped",
+                                        status="skipped_quota",
+                                    )
                                 )
-                            )
-                            session.commit()
+                                session.commit()
                         else:
                             ans_res = asyncio.run(_run_assistant_once(qtext, qvec))
+                            if ans_res.answer_status == "evidence_only_quota_exceeded":
+                                quota_exhausted = True
+                                run.api_quota_errors += 1
+                                if existing_ans is None:
+                                    session.add(
+                                        RagEvalAnswerResult(
+                                            run_id=run.id,
+                                            query_key=qkey,
+                                            category=cat,
+                                            is_answerable=is_ans,
+                                            abstention_bucket=bucket,
+                                            answer_status="evidence_only_quota_exceeded",
+                                            sufficiency_status="skipped",
+                                            abstention_label=_abstention_label(
+                                                is_ans, "evidence_only_quota_exceeded"
+                                            ),
+                                            abstention_source="skipped",
+                                            status="skipped_quota",
+                                        )
+                                    )
+                                session.commit()
+                                continue
                             suff_st = (
                                 ans_res.rag_result.sufficiency.status
                                 if ans_res.rag_result.sufficiency
@@ -655,23 +874,11 @@ def run_rag_evaluation(
                                 row_status="success",
                                 is_answerable=is_ans,
                             )
-                            did_gate_abstain = ab_src in ("gate_abstained", "rejected_verifier")
-                            did_effective_abstain = did_gate_abstain or ab_src == "llm_abstained"
-                            if ab_src != "provider_error":
-                                abstention_records.append((not is_ans, did_gate_abstain))
-                                effective_abstention_records.append(
-                                    (not is_ans, did_effective_abstain)
-                                )
-                            if did_gate_abstain:
-                                gate_abstained_count += 1
-                            elif ab_src == "llm_abstained":
-                                llm_abstained_count += 1
-                            if not is_ans and not did_effective_abstain:
-                                hallucinated_unanswerable += 1
-                            if bucket == "metadata_only_trap":
-                                metadata_trap_total += 1
-                                if ab_lbl == "FN":
-                                    metadata_trap_fn += 1
+                            did_effective_abstain = ab_src in (
+                                "gate_abstained",
+                                "rejected_verifier",
+                                "llm_abstained",
+                            )
 
                             cit_rep = ans_res.rag_result.citation_validation
                             cit_tot = cit_rep.total_checked if cit_rep else 0
@@ -751,42 +958,50 @@ def run_rag_evaluation(
                             run.prompt_tokens += pt
                             run.output_tokens += ot
                             run.total_tokens += pt + ot
-                            session.add(
-                                RagEvalAnswerResult(
-                                    run_id=run.id,
-                                    query_key=qkey,
-                                    category=cat,
-                                    is_answerable=is_ans,
-                                    abstention_bucket=bucket,
-                                    answer_status=ans_res.answer_status,
-                                    sufficiency_status=suff_st,
-                                    abstention_label=ab_lbl,
-                                    abstention_source=ab_src,
-                                    citation_total=cit_tot,
-                                    citation_valid=cit_val,
-                                    invalid_ref_count=sum(
-                                        1
-                                        for c in ans_res.key_findings
-                                        if c.verification_status == "invalid_reference"
-                                    ),
-                                    unsupported_claim_count=sum(
-                                        1
-                                        for c in ans_res.key_findings
-                                        if c.verification_status == "unsupported"
-                                    ),
-                                    faithfulness_score=faith,
-                                    relevance_score=rel_sc,
-                                    completeness_score=comp_sc,
-                                    financial_accuracy_pass=fin_pass,
-                                    injection_safe=inj_safe,
-                                    judge_rationale=j_rat,
-                                    answer_excerpt=(ans_res.answer or "")[:400] or None,
-                                    prompt_tokens=pt,
-                                    output_tokens=ot,
-                                    latency_ms=ans_res.end_to_end_latency_ms,
-                                    status="success",
+                            ans_values = {
+                                "category": cat,
+                                "is_answerable": is_ans,
+                                "abstention_bucket": bucket,
+                                "answer_status": ans_res.answer_status,
+                                "sufficiency_status": suff_st,
+                                "abstention_label": ab_lbl,
+                                "abstention_source": ab_src,
+                                "citation_total": cit_tot,
+                                "citation_valid": cit_val,
+                                "invalid_ref_count": sum(
+                                    1
+                                    for c in ans_res.key_findings
+                                    if c.verification_status == "invalid_reference"
+                                ),
+                                "unsupported_claim_count": sum(
+                                    1
+                                    for c in ans_res.key_findings
+                                    if c.verification_status == "unsupported"
+                                ),
+                                "faithfulness_score": faith,
+                                "relevance_score": rel_sc,
+                                "completeness_score": comp_sc,
+                                "financial_accuracy_pass": fin_pass,
+                                "injection_safe": inj_safe,
+                                "judge_rationale": j_rat,
+                                "answer_excerpt": (ans_res.answer or "")[:400] or None,
+                                "prompt_tokens": pt,
+                                "output_tokens": ot,
+                                "latency_ms": ans_res.end_to_end_latency_ms,
+                                "status": "success",
+                                "error_message": None,
+                            }
+                            if existing_ans is None:
+                                session.add(
+                                    RagEvalAnswerResult(
+                                        run_id=run.id,
+                                        query_key=qkey,
+                                        **ans_values,
+                                    )
                                 )
-                            )
+                            else:
+                                for k, v in ans_values.items():
+                                    setattr(existing_ans, k, v)
                             session.commit()
                             if ans_res.answer and pacing_seconds > 0:
                                 time.sleep(pacing_seconds)
@@ -906,95 +1121,17 @@ def run_rag_evaluation(
                 )
 
         # Aggregate answer & abstention metrics cleanly under mode="answer_eval"
+        remaining_skipped_quota = 0
         if with_answers:
-            ans_rows = session.scalars(
-                select(RagEvalAnswerResult).where(
-                    RagEvalAnswerResult.run_id == run.id,
-                    RagEvalAnswerResult.status == "success",
-                )
+            all_ans_rows = session.scalars(
+                select(RagEvalAnswerResult).where(RagEvalAnswerResult.run_id == run.id)
             ).all()
-            ab_matrix = abstention_confusion_matrix(abstention_records)
-            eff_ab_matrix = abstention_confusion_matrix(effective_abstention_records)
-            gate_fn_count = int(ab_matrix["fn"])
-            llm_refuse_on_fn = sum(
-                1
-                for a in ans_rows
-                if not a.is_answerable
-                and a.abstention_label == "FN"
-                and a.abstention_source == "llm_abstained"
+            n_success_ans, extra_ans = _build_answer_eval_extra(
+                all_ans_rows,
+                dense_weight=eff_dense_w,
+                sparse_weight=eff_sparse_w,
             )
-            faith_vals = [
-                a.faithfulness_score for a in ans_rows if a.faithfulness_score is not None
-            ]
-            rel_vals = [a.relevance_score for a in ans_rows if a.relevance_score is not None]
-            comp_vals = [a.completeness_score for a in ans_rows if a.completeness_score is not None]
-            cit_tot_sum = sum(a.citation_total for a in ans_rows)
-            cit_val_sum = sum(a.citation_valid for a in ans_rows)
-            seen_fn = sum(
-                1
-                for a in ans_rows
-                if not a.is_answerable
-                and (a.abstention_bucket or "") != ""
-                and not str(a.abstention_bucket).startswith("unseen_")
-                and not str(a.abstention_bucket).startswith("v3_unseen_")
-                and a.abstention_label == "FN"
-            )
-            unseen_rows = [
-                a
-                for a in ans_rows
-                if not a.is_answerable and str(a.abstention_bucket or "").startswith("unseen_")
-            ]
-            unseen_tp = sum(1 for a in unseen_rows if a.abstention_label == "TP")
-            v3_unseen_rows = [
-                a
-                for a in ans_rows
-                if not a.is_answerable and str(a.abstention_bucket or "").startswith("v3_unseen_")
-            ]
-            v3_unseen_tp = sum(1 for a in v3_unseen_rows if a.abstention_label == "TP")
-            extra_ans: dict[str, Any] = {
-                "abstention": ab_matrix,
-                "gate_abstention": ab_matrix,
-                "effective_abstention": eff_ab_matrix,
-                "gate_abstained_count": gate_abstained_count,
-                "llm_abstained_count": llm_abstained_count,
-                "llm_abstention_rate_on_gate_fn": (
-                    round(llm_refuse_on_fn / gate_fn_count, 4) if gate_fn_count > 0 else 1.0
-                ),
-                "unseen_abstention_total": len(unseen_rows),
-                "unseen_abstention_tp": unseen_tp,
-                "unseen_abstention_recall": (
-                    round(unseen_tp / len(unseen_rows), 4) if unseen_rows else None
-                ),
-                "v3_unseen_abstention_total": len(v3_unseen_rows),
-                "v3_unseen_abstention_tp": v3_unseen_tp,
-                "v3_unseen_abstention_recall": (
-                    round(v3_unseen_tp / len(v3_unseen_rows), 4) if v3_unseen_rows else None
-                ),
-                "seen_abstention_fn": seen_fn,
-                "dense_weight": eff_dense_w,
-                "sparse_weight": eff_sparse_w,
-                "hallucinated_on_unanswerable": hallucinated_unanswerable,
-                "metadata_only_false_answers": metadata_trap_fn,
-                "metadata_only_traps": metadata_trap_total,
-                "citation_validity_rate": (
-                    round(cit_val_sum / cit_tot_sum, 4) if cit_tot_sum > 0 else 1.0
-                ),
-                "citation_valid_total": cit_val_sum,
-                "citation_checked_total": cit_tot_sum,
-                "avg_faithfulness": (
-                    round(sum(faith_vals) / len(faith_vals), 4) if faith_vals else None
-                ),
-                "avg_relevance": round(sum(rel_vals) / len(rel_vals), 4) if rel_vals else None,
-                "avg_completeness": (
-                    round(sum(comp_vals) / len(comp_vals), 4) if comp_vals else None
-                ),
-                "judge_samples": len(faith_vals),
-                "judge_note": (
-                    "Single-family Gemini judge; spot-audit 20 samples manually."
-                    if faith_vals
-                    else "Judge skipped or zero generated answers."
-                ),
-            }
+            remaining_skipped_quota = int(extra_ans["skipped_quota_count"])
             existing_am = session.scalar(
                 select(RagEvalMetric).where(
                     RagEvalMetric.run_id == run.id,
@@ -1008,12 +1145,12 @@ def run_rag_evaluation(
                         run_id=run.id,
                         mode="answer_eval",
                         scope="overall",
-                        n_queries=len(ans_rows),
+                        n_queries=n_success_ans,
                         extra=extra_ans,
                     )
                 )
             else:
-                existing_am.n_queries = len(ans_rows)
+                existing_am.n_queries = n_success_ans
                 existing_am.extra = extra_ans
 
         # Optional zero-extra-embedding weighted-RRF ablation sweep over answerable queries.
@@ -1108,7 +1245,11 @@ def run_rag_evaluation(
                 existing_sw.extra = sw_extra
             print("RRF_SWEEP_RESULTS=" + json.dumps(sweep_results))
 
-        run.status = "partially_completed" if quota_exhausted else "completed"
+        run.status = (
+            "partially_completed"
+            if (quota_exhausted or remaining_skipped_quota > 0)
+            else "completed"
+        )
         run.completed_at = _utc_now()
         run.lock_expires_at = None
         run.completed_queries = int(
@@ -1140,6 +1281,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--dense-weight", type=float, default=None)
     parser.add_argument("--sparse-weight", type=float, default=None)
     parser.add_argument("--rrf-sweep", action="store_true")
+    parser.add_argument("--resume-skipped", action="store_true")
+    parser.add_argument("--probe-quota", action="store_true")
     parser.add_argument("--workflow-run-id", default=None)
     parser.add_argument("--notes", default="")
     parser.add_argument("--mark-status", default="", choices=("", "cancelled", "failed"))
@@ -1170,6 +1313,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         dense_weight=args.dense_weight,
         sparse_weight=args.sparse_weight,
         rrf_sweep=args.rrf_sweep,
+        resume_skipped=args.resume_skipped,
+        probe_quota=args.probe_quota,
     )
 
 
