@@ -173,10 +173,10 @@ export function ExplodedArchitecture3D() {
                         zIndex: isSelected ? 20 : idx + 1,
                         transform: `translate(-50%, calc(-50% + ${yOffset.toFixed(1)}px)) rotateX(56deg) rotateZ(-28deg)`,
                         background: isSelected
-                          ? "linear-gradient(135deg, rgba(23, 107, 80, 0.42) 0%, rgba(17, 24, 23, 0.98) 72%)"
-                          : "linear-gradient(135deg, rgba(32, 41, 37, 0.95) 0%, rgba(17, 24, 23, 0.95) 100%)",
+                          ? "linear-gradient(135deg, rgba(23, 107, 80, 0.44) 0%, rgba(17, 24, 23, 0.98) 72%)"
+                          : "linear-gradient(135deg, rgba(32, 41, 37, 0.96) 0%, rgba(17, 24, 23, 0.96) 100%)",
                         borderColor: isSelected
-                          ? "rgba(74, 169, 136, 0.9)"
+                          ? "rgba(74, 169, 136, 0.92)"
                           : "rgba(48, 59, 53, 0.95)",
                         boxShadow: isSelected
                           ? "0 18px 36px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(74, 169, 136, 0.3)"
@@ -186,16 +186,24 @@ export function ExplodedArchitecture3D() {
                           : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background 180ms ease, box-shadow 220ms ease",
                       }}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`font-mono text-xs font-semibold ${
-                            isSelected ? "text-[#6cd0ad]" : "text-chrome-muted"
-                          }`}
-                        >
-                          {layer.index}
-                        </span>
-                        <span className="truncate text-[13px] font-semibold text-chrome-ink">
-                          {layer.shortTitle}
+                      <div className="space-y-1.5">
+                        <p className="truncate font-mono text-[10px] text-chrome-muted">
+                          {layer.components.slice(0, 3).join(" · ")}
+                        </p>
+                        <div className="h-px w-full bg-gradient-to-r from-[#2e8b6c]/60 via-[#303b35] to-transparent" />
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-2">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span
+                            className={`shrink-0 font-mono text-xs font-semibold ${
+                              isSelected ? "text-[#6cd0ad]" : "text-chrome-muted"
+                            }`}
+                          >
+                            {layer.index}
+                          </span>
+                          <span className="truncate text-[13px] font-semibold text-chrome-ink">
+                            {layer.shortTitle}
+                          </span>
                         </span>
                         <LayerIcon
                           className={`h-4 w-4 shrink-0 ${
@@ -203,12 +211,6 @@ export function ExplodedArchitecture3D() {
                           }`}
                           aria-hidden="true"
                         />
-                      </div>
-                      <div className="space-y-1.5">
-                        <div className="h-px w-full bg-gradient-to-r from-[#2e8b6c]/60 via-[#303b35] to-transparent" />
-                        <p className="truncate font-mono text-[10px] text-chrome-muted">
-                          {layer.components.slice(0, 3).join(" · ")}
-                        </p>
                       </div>
                     </button>
                   );
