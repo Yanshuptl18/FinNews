@@ -52,25 +52,25 @@ function HeroMetric({
   return (
     <Link
       to={to}
-      className="group flex flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-chrome-surface sm:px-5"
+      className="group flex flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-hero-surface sm:px-5"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-chrome-muted">{label}</span>
+        <span className="text-[11px] font-medium text-hero-muted">{label}</span>
         <Icon
-          className="h-3.5 w-3.5 text-chrome-muted transition-colors group-hover:text-[#3FF3F5]"
+          className="h-3.5 w-3.5 text-hero-muted transition-colors group-hover:text-[#3FF3F5]"
           aria-hidden="true"
         />
       </div>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="font-mono text-2xl font-semibold leading-none tracking-tight text-chrome-ink">
+        <span className="font-mono text-2xl font-semibold leading-none tracking-tight text-hero-ink">
           {value}
         </span>
         <ArrowUpRight
-          className="h-3.5 w-3.5 text-chrome-muted opacity-0 transition-opacity group-hover:text-[#3FF3F5] group-hover:opacity-100"
+          className="h-3.5 w-3.5 text-hero-muted opacity-0 transition-opacity group-hover:text-[#3FF3F5] group-hover:opacity-100"
           aria-hidden="true"
         />
       </div>
-      <span className="text-[11px] text-chrome-muted">{hint}</span>
+      <span className="text-[11px] text-hero-muted">{hint}</span>
     </Link>
   );
 }
@@ -132,17 +132,17 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <section className="fn-lowkey-panel overflow-hidden rounded-xl border border-chrome-border text-chrome-ink shadow-card">
+      <section className="fn-lowkey-panel overflow-hidden rounded-xl border border-hero-border text-hero-ink shadow-card">
         <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div className="max-w-2xl">
             <p className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#3FF3F5]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#3FF3F5]" aria-hidden="true" />
               Research Desk
             </p>
-            <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-chrome-ink sm:text-[24px]">
+            <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-hero-ink sm:text-[24px]">
               Global Financial Intelligence Overview
             </h2>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-chrome-muted">
+            <p className="mt-1.5 text-[13px] leading-relaxed text-hero-muted">
               Track regulatory filings, market developments, corporate events, and official
               macroeconomic indicators with source-backed citations.
             </p>
@@ -159,7 +159,7 @@ export function DashboardPage() {
             </MagneticWrapper>
             <Link
               to="/reports"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-chrome-border bg-chrome-surface px-3.5 text-xs font-medium text-chrome-ink hover:border-[#277F78]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hero-border bg-hero-surface px-3.5 text-xs font-medium text-hero-ink hover:border-[#3FF3F5]/45"
             >
               <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
               New Report
@@ -179,7 +179,7 @@ export function DashboardPage() {
 
         <div
           aria-label="Research coverage summary"
-          className="grid grid-cols-2 divide-x divide-y divide-chrome-border border-t border-chrome-border sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0"
+          className="grid grid-cols-2 divide-x divide-y divide-hero-border border-t border-hero-border sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0"
         >
           <HeroMetric
             label="Documents"
@@ -545,7 +545,7 @@ export function DashboardPage() {
       <ScrollReveal delayMs={60}>
         <section
           aria-label="Research workflow"
-          className="fn-lowkey-panel grid grid-cols-1 divide-y divide-chrome-border overflow-hidden rounded-xl border border-chrome-border text-chrome-ink md:grid-cols-3 md:divide-x md:divide-y-0"
+          className="fn-lowkey-panel grid grid-cols-1 divide-y divide-hero-border overflow-hidden rounded-xl border border-hero-border text-hero-ink md:grid-cols-3 md:divide-x md:divide-y-0"
         >
           {[
             {
@@ -573,14 +573,14 @@ export function DashboardPage() {
             <Link
               key={item.step}
               to={item.to}
-              className="group flex flex-col justify-between gap-3 p-5 transition-colors hover:bg-chrome-surface"
+              className="group flex flex-col justify-between gap-3 p-5 transition-colors hover:bg-hero-surface"
             >
               <div>
                 <span className="font-mono text-[11px] font-semibold text-[#3FF3F5]">
                   {item.step}
                 </span>
-                <h3 className="mt-1.5 text-sm font-semibold text-chrome-ink">{item.title}</h3>
-                <p className="mt-1 text-xs text-chrome-muted">{item.detail}</p>
+                <h3 className="mt-1.5 text-sm font-semibold text-hero-ink">{item.title}</h3>
+                <p className="mt-1 text-xs text-hero-muted">{item.detail}</p>
               </div>
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#3FF3F5]">
                 {item.cta}

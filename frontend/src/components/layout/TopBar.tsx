@@ -58,14 +58,14 @@ export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProp
           aria-label="Open global search"
           className={`inline-flex h-8 items-center justify-between gap-2.5 overflow-hidden rounded-lg border bg-chrome-surface px-2.5 text-xs transition-all duration-200 ease-out sm:px-3 ${
             searchFocused
-              ? "border-[#3FF3F5]/60 text-chrome-ink sm:w-[270px]"
-              : "border-chrome-border text-chrome-muted hover:text-chrome-ink sm:w-[196px]"
+              ? "border-accent text-chrome-ink sm:w-[270px]"
+              : "border-chrome-border text-chrome-muted hover:border-border-strong hover:text-chrome-ink sm:w-[196px]"
           }`}
         >
           <span className="inline-flex min-w-0 items-center gap-2">
             <Search
               className={`h-3.5 w-3.5 shrink-0 transition-colors ${
-                searchFocused ? "text-[#3FF3F5]" : "text-chrome-muted"
+                searchFocused ? "text-accent-soft" : "text-chrome-muted"
               }`}
               aria-hidden="true"
             />
@@ -81,9 +81,9 @@ export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProp
         <Link
           to="/watchlist"
           aria-label={`Open watchlist (${watchlistItems.length} saved)`}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-chrome-border bg-chrome-surface px-2.5 text-xs font-medium text-chrome-ink transition-colors hover:border-[#277F78]"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-chrome-border bg-chrome-surface px-2.5 text-xs font-medium text-chrome-ink transition-colors hover:border-accent"
         >
-          <Bookmark className="h-3.5 w-3.5 text-[#3FF3F5]" aria-hidden="true" />
+          <Bookmark className="h-3.5 w-3.5 text-accent-soft" aria-hidden="true" />
           <span className="hidden md:inline">Watchlist</span>
           <span className="rounded bg-chrome px-1.5 py-0.5 font-mono text-[10px] font-semibold text-chrome-ink">
             {watchlistItems.length}
@@ -96,14 +96,14 @@ export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProp
           onClick={toggleTheme}
           aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
           title={`Switch to ${isDark ? "light" : "dark"} appearance`}
-          className="relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border border-chrome-border bg-chrome-surface p-1 transition-colors hover:border-[#277F78]"
+          className="relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border border-chrome-border bg-chrome-surface p-1 transition-colors hover:border-accent"
         >
           <span
             key={squashKey}
             className={`inline-flex h-6 w-6 items-center justify-center rounded-full shadow-sm transition-transform duration-200 ease-out ${
               isDark
                 ? "translate-x-6 bg-[#277F78] text-[#F2F6F6]"
-                : "translate-x-0 bg-[#F2F6F6] text-[#0B0B0C]"
+                : "translate-x-0 bg-[#155B52] text-[#FFFFFF]"
             } ${!reduced && squashKey > 1 ? "fn-toggle-squash" : ""}`}
           >
             {isDark ? (

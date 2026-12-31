@@ -171,20 +171,20 @@ export function MacroPage() {
             ) : detailQuery.data ? (
               <ContentReveal className="space-y-6">
                 <Card flush className="overflow-hidden">
-                  <div className="fn-lowkey-panel flex flex-col gap-3 border-b border-chrome-border px-5 py-4 text-chrome-ink sm:flex-row sm:items-end sm:justify-between">
+                  <div className="fn-lowkey-panel flex flex-col gap-3 border-b border-hero-border px-5 py-4 text-hero-ink sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-[11px] font-semibold text-[#3FF3F5]">
                           {detailQuery.data.series_code}
                         </span>
-                        <span className="rounded border border-chrome-border bg-chrome-surface px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-chrome-muted">
+                        <span className="rounded border border-hero-border bg-hero-surface px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-hero-muted">
                           {detailQuery.data.country_code || "GLOBAL"}
                         </span>
                       </div>
-                      <h3 className="text-base font-semibold tracking-tight text-chrome-ink">
+                      <h3 className="text-base font-semibold tracking-tight text-hero-ink">
                         {detailQuery.data.name}
                       </h3>
-                      <p className="text-[11px] text-chrome-muted">
+                      <p className="text-[11px] text-hero-muted">
                         {humanizeToken(detailQuery.data.source_name)} ·{" "}
                         {detailQuery.data.frequency ?? "Frequency N/A"} · Unit:{" "}
                         {detailQuery.data.unit ?? "N/A"}
@@ -192,10 +192,10 @@ export function MacroPage() {
                     </div>
                     {latestObs ? (
                       <div className="text-left sm:text-right">
-                        <p className="text-[10px] uppercase tracking-wider text-chrome-muted">
+                        <p className="text-[10px] uppercase tracking-wider text-hero-muted">
                           Latest ({latestObs.observation_date})
                         </p>
-                        <p className="font-mono text-2xl font-semibold text-chrome-ink">
+                        <p className="font-mono text-2xl font-semibold text-hero-ink">
                           {formatNumber(Number(latestObs.value), 4)}
                         </p>
                       </div>

@@ -62,25 +62,25 @@ export function EventDetailPage() {
         <ArrowLeft className="h-3.5 w-3.5" /> Back to Events
       </Link>
 
-      <section className="fn-lowkey-panel rounded-xl border border-chrome-border px-5 py-6 text-chrome-ink shadow-card sm:px-6">
+      <section className="fn-lowkey-panel rounded-xl border border-hero-border px-5 py-6 text-hero-ink shadow-card sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-md border border-[#3FF3F5]/40 bg-[#277F78]/25 px-2 py-0.5 text-[11px] font-medium text-[#3FF3F5]">
                 {humanizeToken(ev.event_type)}
               </span>
-              <span className="rounded-md border border-chrome-border bg-chrome-surface px-2 py-0.5 text-[11px] text-chrome-muted">
+              <span className="rounded-md border border-hero-border bg-hero-surface px-2 py-0.5 text-[11px] text-hero-muted">
                 {humanizeToken(ev.status)}
               </span>
-              <span className="font-mono text-xs text-chrome-muted">
+              <span className="font-mono text-xs text-hero-muted">
                 {formatDateOnly(ev.event_date)}
               </span>
             </div>
-            <h2 className="text-xl font-semibold leading-snug tracking-tight text-chrome-ink sm:text-2xl">
+            <h2 className="text-xl font-semibold leading-snug tracking-tight text-hero-ink sm:text-2xl">
               {ev.title}
             </h2>
             {ev.description ? (
-              <p className="max-w-3xl text-[13px] leading-relaxed text-chrome-muted">
+              <p className="max-w-3xl text-[13px] leading-relaxed text-hero-muted">
                 {ev.description}
               </p>
             ) : null}

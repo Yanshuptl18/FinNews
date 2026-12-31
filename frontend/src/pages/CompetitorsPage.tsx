@@ -247,12 +247,12 @@ export function CompetitorsPage() {
 
       {res && res.status === "completed" ? (
         <div className="space-y-6">
-          <Card variant="dark" className="fn-lowkey-panel space-y-2 border-chrome-border">
+          <Card variant="dark" className="fn-lowkey-panel space-y-2 border-hero-border">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#3FF3F5]">
               Executive Summary
             </p>
-            <p className="text-[13px] leading-relaxed text-chrome-ink">{res.executive_summary}</p>
-            <p className="text-[11px] text-chrome-muted">
+            <p className="text-[13px] leading-relaxed text-hero-ink">{res.executive_summary}</p>
+            <p className="text-[11px] text-hero-muted">
               No unsupported investment winner rankings are produced.
             </p>
           </Card>

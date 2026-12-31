@@ -63,12 +63,12 @@ export function SlidingTabs({
 
   const wrapperClass =
     variant === "chrome"
-      ? "bg-chrome-surface border-chrome-border"
+      ? "bg-hero-surface border-hero-border"
       : "bg-surface-tint border-border-subtle";
 
   const pillClass =
     variant === "chrome"
-      ? "bg-chrome border border-accent-border"
+      ? "bg-hero border border-[#3FF3F5]/40"
       : "bg-surface border border-accent-border shadow-card";
 
   return (

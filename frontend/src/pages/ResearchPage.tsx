@@ -336,13 +336,13 @@ export function ResearchPage() {
           {res ? (
             <>
               <Card flush className="overflow-hidden">
-                <div className="fn-lowkey-panel flex flex-wrap items-center justify-between gap-2 border-b border-chrome-border px-5 py-3.5 text-chrome-ink">
+                <div className="fn-lowkey-panel flex flex-wrap items-center justify-between gap-2 border-b border-hero-border px-5 py-3.5 text-hero-ink">
                   <h3 className="text-sm font-semibold">Execution Plan</h3>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-md border border-[#3FF3F5]/40 bg-[#277F78]/25 px-2 py-0.5 text-[11px] font-medium text-[#3FF3F5]">
                       {humanizeToken(res.status)}
                     </span>
-                    <span className="rounded-md border border-chrome-border bg-chrome-surface px-2 py-0.5 text-[11px] text-chrome-muted">
+                    <span className="rounded-md border border-hero-border bg-hero-surface px-2 py-0.5 text-[11px] text-hero-muted">
                       Synthesis: {res.plan.llm_used ? "Used" : humanizeToken(res.plan.llm_status)}
                     </span>
                   </div>

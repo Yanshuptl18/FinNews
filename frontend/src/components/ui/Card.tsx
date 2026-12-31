@@ -17,7 +17,7 @@ export function Card({
     variant === "tinted"
       ? "border-border-subtle bg-surface-tint"
       : variant === "dark"
-        ? "border-chrome-border bg-chrome text-chrome-ink"
+        ? "border-hero-border bg-hero text-hero-ink"
         : "border-border-subtle bg-surface";
   const paddingClass = flush ? "p-0" : "p-5";
   return (

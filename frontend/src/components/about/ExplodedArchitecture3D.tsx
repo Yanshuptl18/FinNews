@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowDown, Database, FileText, Globe2, Layers, Search, Sparkles } from "lucide-react";
 import { useSectionScrollProgress } from "../../hooks/useScrollProgress";
-import { useReducedMotion } from "../../hooks/useMotion";
+import { useCanHover, useReducedMotion } from "../../hooks/useMotion";
 
 interface ArchitectureLayer {
   id: string;
@@ -88,8 +88,10 @@ export function ExplodedArchitecture3D() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const progress = useSectionScrollProgress(sectionRef);
   const reduced = useReducedMotion();
+  const canHover = useCanHover();
   const [selectedId, setSelectedId] = useState<string>("retrieval");
   const [viewMode, setViewMode] = useState<ViewMode>("auto");
+  const [stageTilt, setStageTilt] = useState({ rx: 0, ry: 0 });
 
   const rawScroll = Math.max(0, Math.min(1, (progress - 0.14) / 0.44));
   const scrollExplode = 0.36 + rawScroll * 0.64;
@@ -110,17 +112,16 @@ export function ExplodedArchitecture3D() {
           <h2 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#F2F6F6] sm:text-4xl">
             Six layers. One grounded answer.
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#9BB0AF]">
+          <p className="mt-3 text-sm leading-relaxed text-[#B0C7C3]">
             Scroll to separate the research pipeline or select any layer to trace how public
             financial sources become verified, cited answers.
           </p>
         </div>
 
-        {/* Mode Switcher — Matte Black + Ocean Green + Ice Blue */}
         <div
           role="tablist"
           aria-label="Architecture view mode"
-          className="inline-flex w-fit items-center gap-1 rounded-lg border border-[#277F78]/40 bg-[#111717] p-1"
+          className="inline-flex w-fit items-center gap-1 rounded-lg border border-[#277F78]/45 bg-[#0D1E1D] p-1"
         >
           {MODE_OPTIONS.map((opt) => {
             const active = viewMode === opt.id;
@@ -133,8 +134,8 @@ export function ExplodedArchitecture3D() {
                 onClick={() => setViewMode(opt.id)}
                 className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
                   active
-                    ? "border border-[#3FF3F5]/40 bg-[#277F78]/35 text-[#F2F6F6]"
-                    : "border border-transparent text-[#8CA3A1] hover:text-[#F2F6F6]"
+                    ? "border border-[#3FF3F5]/45 bg-[#277F78]/40 text-[#F2F6F6]"
+                    : "border border-transparent text-[#96B1AE] hover:text-[#F2F6F6]"
                 }`}
               >
                 {opt.label}
@@ -145,23 +146,38 @@ export function ExplodedArchitecture3D() {
       </div>
 
       <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-        {/* Desktop 3D Isometric Stack */}
+        {/* Desktop Interactive 3D Isometric Stack */}
         <div className="hidden lg:col-span-7 lg:flex lg:items-center lg:justify-center">
-          <div className="relative flex h-[560px] w-full max-w-[580px] items-center justify-center rounded-2xl border border-[#277F78]/30 bg-[#0D1313] px-6 py-8">
-            {/* Soft Ocean Green ambient pool */}
+          <div
+            onMouseMove={(e) => {
+              if (reduced || !canHover) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2;
+              const ny = ((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2;
+              setStageTilt({ rx: -ny * 4, ry: nx * 5 });
+            }}
+            onMouseLeave={() => setStageTilt({ rx: 0, ry: 0 })}
+            className="relative flex h-[560px] w-full max-w-[580px] items-center justify-center rounded-2xl border border-[#277F78]/35 bg-[#0B1615] px-6 py-8"
+          >
+            {/* Moving ambient Ocean Green pool */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-14 bottom-10 h-28 rounded-full bg-[#277F78]/20 blur-3xl"
+              className="fn-ambient-orb pointer-events-none absolute inset-x-14 bottom-10 h-32 rounded-full bg-[#277F78]/25 blur-3xl"
             />
 
-            {/* Directional Flow Indicator Rail on left inside stage */}
+            {/* Directional animated data-flow rail */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-14 left-6 flex flex-col items-center justify-between text-[10px] font-mono uppercase tracking-[0.14em] text-[#7D9896]"
+              className="pointer-events-none absolute inset-y-14 left-6 flex flex-col items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-[#8CA3A1]"
             >
-              <span>Answer</span>
-              <span className="my-2 flex flex-1 flex-col items-center justify-center">
-                <span className="h-full w-px bg-gradient-to-t from-[#277F78] via-[#3FF3F5]/55 to-[#3FF3F5]" />
+              <span className="text-[#3FF3F5]">Answer</span>
+              <span className="relative my-2 flex flex-1 flex-col items-center justify-center">
+                <span className="h-full w-px bg-gradient-to-t from-[#277F78] via-[#3FF3F5]/45 to-[#3FF3F5]" />
+                <span className="fn-flow-pulse absolute left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#3FF3F5] shadow-[0_0_10px_#3FF3F5]" />
+                <span
+                  className="fn-flow-pulse absolute left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#277F78]"
+                  style={{ animationDelay: "1.4s" }}
+                />
               </span>
               <span>Sources</span>
             </div>
@@ -172,7 +188,11 @@ export function ExplodedArchitecture3D() {
             >
               <div
                 className="relative h-full w-full"
-                style={{ transformStyle: "preserve-3d" }}
+                style={{
+                  transformStyle: "preserve-3d",
+                  transform: `rotateX(${stageTilt.rx.toFixed(2)}deg) rotateY(${stageTilt.ry.toFixed(2)}deg)`,
+                  transition: reduced ? "none" : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
               >
                 {LAYERS.map((layer, idx) => {
                   const LayerIcon = layer.icon;
@@ -193,26 +213,25 @@ export function ExplodedArchitecture3D() {
                         zIndex: isSelected ? 20 : idx + 1,
                         transform: `translate(-50%, calc(-50% + ${yOffset.toFixed(1)}px)) rotateX(56deg) rotateZ(-28deg)`,
                         background: isSelected
-                          ? "linear-gradient(135deg, rgba(39, 127, 120, 0.52) 0%, rgba(11, 11, 12, 0.96) 78%)"
+                          ? "linear-gradient(135deg, rgba(39, 127, 120, 0.56) 0%, rgba(11, 11, 12, 0.96) 78%)"
                           : "linear-gradient(135deg, rgba(22, 46, 44, 0.92) 0%, rgba(11, 11, 12, 0.95) 100%)",
                         borderColor: isSelected
-                          ? "rgba(63, 243, 245, 0.72)"
-                          : "rgba(39, 127, 120, 0.42)",
+                          ? "rgba(63, 243, 245, 0.8)"
+                          : "rgba(39, 127, 120, 0.44)",
                         boxShadow: isSelected
-                          ? "0 18px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(63, 243, 245, 0.22)"
+                          ? "0 20px 42px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(63, 243, 245, 0.28)"
                           : "0 10px 24px rgba(0, 0, 0, 0.5)",
                         transition: reduced
                           ? "none"
-                          : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background 180ms ease, box-shadow 220ms ease",
+                          : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, background 200ms ease, box-shadow 220ms ease",
                       }}
                     >
                       <div className="space-y-1.5">
                         <p className="truncate font-mono text-[10px] text-[#8CA3A1]">
                           {layer.highlights.slice(0, 3).join(" · ")}
                         </p>
-                        <div className="h-px w-full bg-gradient-to-r from-[#277F78]/80 via-[#277F78]/25 to-transparent" />
+                        <div className="h-px w-full bg-gradient-to-r from-[#277F78]/85 via-[#277F78]/25 to-transparent" />
                       </div>
-                      {/* Bottom-edge label stays 100% unobstructed below upper plates */}
                       <div className="flex items-center justify-between gap-2 pt-2">
                         <span className="flex min-w-0 items-center gap-2">
                           <span
@@ -255,7 +274,7 @@ export function ExplodedArchitecture3D() {
                   className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors ${
                     isSelected
                       ? "border-[#3FF3F5]/65 bg-[#277F78]/25 text-[#F2F6F6]"
-                      : "border-[#277F78]/30 bg-[#101818] text-[#9BB0AF] hover:text-[#F2F6F6]"
+                      : "border-[#277F78]/30 bg-[#0F1B1A] text-[#9BB0AF] hover:text-[#F2F6F6]"
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-3">
@@ -276,7 +295,7 @@ export function ExplodedArchitecture3D() {
                   />
                 </button>
                 {idx < LAYERS.length - 1 ? (
-                  <div className="flex justify-center py-0.5 text-[#277F78]" aria-hidden="true">
+                  <div className="flex justify-center py-0.5 text-[#3FF3F5]/70" aria-hidden="true">
                     <ArrowDown className="h-3 w-3 rotate-180" />
                   </div>
                 ) : null}
@@ -287,12 +306,15 @@ export function ExplodedArchitecture3D() {
 
         {/* Layer Specification Panel */}
         <div className="space-y-5 lg:col-span-5">
-          <div className="rounded-2xl border border-[#277F78]/40 bg-[#111A1A] p-6 sm:p-7">
-            <div className="flex items-center justify-between border-b border-[#277F78]/25 pb-4">
+          <div
+            key={activeLayer.id}
+            className="fn-content-handoff rounded-2xl border border-[#277F78]/45 bg-[#10201F] p-6 sm:p-7"
+          >
+            <div className="flex items-center justify-between border-b border-[#277F78]/30 pb-4">
               <span className="font-mono text-xs font-semibold text-[#3FF3F5]">
                 Layer {activeLayer.index} / 06
               </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3FF3F5]/30 bg-[#277F78]/25 text-[#3FF3F5]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3FF3F5]/35 bg-[#277F78]/25 text-[#3FF3F5]">
                 <ActiveIcon className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
@@ -300,19 +322,19 @@ export function ExplodedArchitecture3D() {
             <h3 className="mt-5 text-xl font-semibold tracking-tight text-[#F2F6F6]">
               {activeLayer.title}
             </h3>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#9BB0AF]">
+            <p className="mt-2.5 text-sm leading-relaxed text-[#B0C7C3]">
               {activeLayer.summary}
             </p>
 
-            <div className="mt-6 border-t border-[#277F78]/25 pt-5">
-              <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7D9896]">
+            <div className="mt-6 border-t border-[#277F78]/30 pt-5">
+              <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8CA3A1]">
                 Key Responsibilities
               </p>
               <div className="flex flex-wrap gap-2">
                 {activeLayer.highlights.map((item) => (
                   <span
                     key={item}
-                    className="rounded-md border border-[#277F78]/45 bg-[#0B0B0C] px-2.5 py-1 text-[11px] font-medium text-[#D5E3E2]"
+                    className="rounded-md border border-[#277F78]/45 bg-[#0B1413] px-2.5 py-1 text-[11px] font-medium text-[#D5E3E2]"
                   >
                     {item}
                   </span>
@@ -321,7 +343,6 @@ export function ExplodedArchitecture3D() {
             </div>
           </div>
 
-          {/* Desktop Layer Quick Selector */}
           <div className="hidden grid-cols-2 gap-2 lg:grid xl:grid-cols-3">
             {LAYERS.map((layer) => {
               const isSelected = layer.id === selectedId;
@@ -332,8 +353,8 @@ export function ExplodedArchitecture3D() {
                   onClick={() => setSelectedId(layer.id)}
                   className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[11px] transition-colors ${
                     isSelected
-                      ? "border-[#3FF3F5]/55 bg-[#277F78]/30 font-semibold text-[#F2F6F6]"
-                      : "border-[#277F78]/25 bg-[#0F1515] text-[#8CA3A1] hover:border-[#277F78]/55 hover:text-[#F2F6F6]"
+                      ? "border-[#3FF3F5]/60 bg-[#277F78]/35 font-semibold text-[#F2F6F6]"
+                      : "border-[#277F78]/30 bg-[#0D1918] text-[#96B1AE] hover:border-[#277F78]/60 hover:text-[#F2F6F6]"
                   }`}
                 >
                   <span

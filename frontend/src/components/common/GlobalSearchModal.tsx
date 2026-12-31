@@ -100,7 +100,7 @@ export function GlobalSearchModal({
         className="w-full max-w-2xl animate-modal-in overflow-hidden rounded-xl border border-border-strong bg-surface shadow-modal"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-chrome-border bg-chrome px-4 py-3.5 text-chrome-ink">
+        <div className="flex items-center gap-3 border-b border-hero-border bg-hero px-4 py-3.5 text-hero-ink">
           <Search className="h-4 w-4 shrink-0 text-[#3FF3F5]" aria-hidden="true" />
           <input
             autoFocus
@@ -109,16 +109,16 @@ export function GlobalSearchModal({
             onChange={(e) => setInput(e.target.value)}
             placeholder="Search companies, headlines, events, or saved reports..."
             aria-label="Search query"
-            className="w-full bg-transparent text-sm text-chrome-ink placeholder:text-chrome-muted focus:shadow-none focus:outline-none"
+            className="w-full bg-transparent text-sm text-hero-ink placeholder:text-hero-muted focus:shadow-none focus:outline-none"
           />
-          <kbd className="hidden rounded border border-chrome-border bg-chrome-surface px-1.5 py-0.5 font-mono text-[10px] text-chrome-muted sm:inline">
+          <kbd className="hidden rounded border border-hero-border bg-hero-surface px-1.5 py-0.5 font-mono text-[10px] text-hero-muted sm:inline">
             Esc
           </kbd>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="rounded-md p-1 text-chrome-muted hover:bg-chrome-surface hover:text-chrome-ink"
+            className="rounded-md p-1 text-hero-muted hover:bg-hero-surface hover:text-hero-ink"
           >
             <X className="h-4 w-4" />
           </button>

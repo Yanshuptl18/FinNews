@@ -96,22 +96,22 @@ export function ReportDetailPage() {
 
         <article className="space-y-5 lg:col-span-9">
           <Card flush className="overflow-hidden">
-            <div className="fn-lowkey-panel border-b border-chrome-border px-6 py-6 text-chrome-ink">
+            <div className="fn-lowkey-panel border-b border-hero-border px-6 py-6 text-hero-ink">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-md border border-[#3FF3F5]/40 bg-[#277F78]/25 px-2 py-0.5 text-[11px] font-medium text-[#3FF3F5]">
                   {payload.cover.brand}
                 </span>
-                <span className="rounded-md border border-chrome-border bg-chrome-surface px-2 py-0.5 text-[11px] text-chrome-muted">
+                <span className="rounded-md border border-hero-border bg-hero-surface px-2 py-0.5 text-[11px] text-hero-muted">
                   {humanizeToken(payload.cover.report_type)}
                 </span>
-                <span className="rounded-md border border-chrome-border bg-chrome-surface px-2 py-0.5 text-[11px] text-chrome-ink">
+                <span className="rounded-md border border-hero-border bg-hero-surface px-2 py-0.5 text-[11px] text-hero-ink">
                   {humanizeToken(payload.cover.status)}
                 </span>
               </div>
-              <h2 className="mt-3 text-2xl font-semibold leading-snug tracking-tight text-chrome-ink">
+              <h2 className="mt-3 text-2xl font-semibold leading-snug tracking-tight text-hero-ink">
                 {payload.cover.title}
               </h2>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-chrome-muted">
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-hero-muted">
                 <span>Subject: {payload.cover.subject_label}</span>
                 <span>Period: {payload.cover.analysis_period}</span>
                 <span>Generated: {formatDateTime(payload.cover.generated_at)}</span>

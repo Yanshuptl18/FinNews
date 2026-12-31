@@ -65,8 +65,8 @@ export function MacroTrendChart({
               return [`${String(val)}${suffix}`, label];
             }}
             contentStyle={{
-              backgroundColor: "var(--fn-chrome-surface)",
-              borderColor: "var(--fn-accent-border)",
+              backgroundColor: "var(--fn-hero-surface)",
+              borderColor: "rgba(63, 243, 245, 0.35)",
               borderRadius: 10,
               boxShadow: "var(--fn-shadow-modal)",
               color: "#F2F6F6",

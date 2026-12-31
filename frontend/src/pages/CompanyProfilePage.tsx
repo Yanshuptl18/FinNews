@@ -87,11 +87,11 @@ export function CompanyProfilePage() {
         <ArrowLeft className="h-3.5 w-3.5" /> Back to Companies
       </Link>
 
-      <section className="fn-lowkey-panel rounded-xl border border-chrome-border text-chrome-ink shadow-card">
+      <section className="fn-lowkey-panel rounded-xl border border-hero-border text-hero-ink shadow-card">
         <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-start sm:justify-between sm:px-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-2xl font-semibold tracking-tight text-chrome-ink">
+              <h2 className="text-2xl font-semibold tracking-tight text-hero-ink">
                 {p.canonical_name}
               </h2>
               {p.primary_ticker ? (
@@ -100,10 +100,10 @@ export function CompanyProfilePage() {
                 </span>
               ) : null}
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-chrome-muted">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-hero-muted">
               {p.exchange ? <span>{p.exchange}</span> : null}
               {p.sector ? <span>{p.sector}</span> : null}
-              <span>CIK: <span className="font-mono text-chrome-ink">{p.cik ?? "Unavailable"}</span></span>
+              <span>CIK: <span className="font-mono text-hero-ink">{p.cik ?? "Unavailable"}</span></span>
               <span>Country: {p.country_code ?? "Unavailable"}</span>
             </div>
           </div>
@@ -160,7 +160,7 @@ export function CompanyProfilePage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 divide-x divide-y divide-chrome-border border-t border-chrome-border sm:grid-cols-4 sm:divide-y-0">
+        <div className="grid grid-cols-2 divide-x divide-y divide-hero-border border-t border-hero-border sm:grid-cols-4 sm:divide-y-0">
           {[
             { label: "Documents", value: p.data_coverage.document_count },
             { label: "Distinct Publishers", value: p.data_coverage.distinct_publishers },
@@ -168,8 +168,8 @@ export function CompanyProfilePage() {
             { label: "Metrics Extracted", value: p.financial_metrics.length },
           ].map((stat) => (
             <div key={stat.label} className="px-5 py-3">
-              <p className="text-[11px] text-chrome-muted">{stat.label}</p>
-              <p className="mt-1 font-mono text-xl font-semibold text-chrome-ink">{stat.value}</p>
+              <p className="text-[11px] text-hero-muted">{stat.label}</p>
+              <p className="mt-1 font-mono text-xl font-semibold text-hero-ink">{stat.value}</p>
             </div>
           ))}
         </div>

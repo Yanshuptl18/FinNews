@@ -35,8 +35,8 @@ export function LiquidHeartButton({
   const baseClass =
     variant === "chrome"
       ? saved
-        ? "border-accent-border bg-accent-muted text-[#3FF3F5]"
-        : "border-chrome-border bg-chrome-surface text-chrome-ink hover:border-border-strong"
+        ? "border-[#3FF3F5]/45 bg-[#277F78]/35 text-[#3FF3F5]"
+        : "border-hero-border bg-hero-surface text-hero-ink hover:border-[#3FF3F5]/45"
       : saved
         ? "border-accent-border bg-accent-muted text-accent-soft"
         : "border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink-primary";

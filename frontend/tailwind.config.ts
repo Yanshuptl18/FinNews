@@ -15,6 +15,13 @@ export default {
           ink: "var(--fn-chrome-ink)",
           muted: "var(--fn-chrome-muted)",
         },
+        hero: {
+          DEFAULT: "var(--fn-hero-bg)",
+          surface: "var(--fn-hero-surface)",
+          border: "var(--fn-hero-border)",
+          ink: "var(--fn-hero-ink)",
+          muted: "var(--fn-hero-muted)",
+        },
         surface: {
           DEFAULT: "var(--fn-surface)",
           tint: "var(--fn-surface-tint)",

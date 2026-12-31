@@ -74,7 +74,7 @@ export function OriginMenu<T extends string>({
   const currentLabel = options.find((opt) => opt.value === value)?.label ?? value;
   const triggerClass =
     variant === "chrome"
-      ? "border-chrome-border bg-chrome-surface text-chrome-ink hover:border-[#277F78]"
+      ? "border-hero-border bg-hero-surface text-hero-ink hover:border-[#3FF3F5]/45"
       : "border-border-subtle bg-surface text-ink-primary hover:border-border-strong";
 
   return (

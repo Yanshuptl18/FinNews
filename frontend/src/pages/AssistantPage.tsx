@@ -172,29 +172,29 @@ export function AssistantPage() {
       </Card>
 
       {mutation.isPending ? (
-        <Card className="fn-lowkey-panel space-y-4 border-accent-border text-chrome-ink">
+        <Card className="fn-lowkey-panel space-y-4 border-hero-border text-hero-ink">
           <div className="flex items-center justify-between gap-2">
             <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#3FF3F5]">
               <span className="h-2 w-2 animate-pulse rounded-full bg-[#3FF3F5]" aria-hidden="true" />
               Building grounded research brief
             </p>
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-chrome-muted">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-hero-muted">
               {humanizeToken(answerStyle)}
             </span>
           </div>
-          <div className="relative h-1 w-full overflow-hidden rounded-full bg-chrome-surface">
+          <div className="relative h-1 w-full overflow-hidden rounded-full bg-hero-surface">
             <span className="fn-progress-sweep absolute inset-y-0 left-0 w-1/3 rounded-full bg-[#3FF3F5]" />
           </div>
-          <div className="grid grid-cols-1 gap-2 text-[11px] text-chrome-muted sm:grid-cols-3">
-            <div className="rounded-lg border border-chrome-border bg-chrome-surface/70 px-3 py-2">
+          <div className="grid grid-cols-1 gap-2 text-[11px] text-hero-muted sm:grid-cols-3">
+            <div className="rounded-lg border border-hero-border bg-hero-surface/70 px-3 py-2">
               <span className="mr-1.5 font-mono text-[#3FF3F5]">01</span>
               Retrieving evidence
             </div>
-            <div className="rounded-lg border border-chrome-border bg-chrome-surface/70 px-3 py-2">
+            <div className="rounded-lg border border-hero-border bg-hero-surface/70 px-3 py-2">
               <span className="mr-1.5 font-mono text-[#3FF3F5]">02</span>
               Checking source coverage
             </div>
-            <div className="rounded-lg border border-chrome-border bg-chrome-surface/70 px-3 py-2">
+            <div className="rounded-lg border border-hero-border bg-hero-surface/70 px-3 py-2">
               <span className="mr-1.5 font-mono text-[#3FF3F5]">03</span>
               Validating citations
             </div>
