@@ -59,7 +59,7 @@ export function CompanyProfilePage() {
       <div className="space-y-4">
         <Link
           to="/companies"
-          className="inline-flex items-center gap-1 text-xs text-accent-strong hover:underline"
+          className="inline-flex items-center gap-1 text-xs text-accent-soft hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Companies
         </Link>
@@ -76,7 +76,7 @@ export function CompanyProfilePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/companies"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-strong hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Companies
         </Link>
@@ -190,7 +190,7 @@ export function CompanyProfilePage() {
                           {humanizeToken(m.value_basis)}
                         </Badge>
                       </td>
-                      <td className="py-2 font-mono text-[11px] text-accent-strong">
+                      <td className="py-2 font-mono text-[11px] text-accent-soft">
                         {m.evidence_id}
                       </td>
                     </tr>
@@ -286,7 +286,7 @@ export function CompanyProfilePage() {
                 </div>
                 <Link
                   to={`/news/${d.document_id}`}
-                  className="mt-1 block font-medium text-ink-primary hover:text-accent-strong"
+                  className="mt-1 block font-medium text-ink-primary hover:text-accent-soft"
                 >
                   {d.title}
                 </Link>
@@ -297,8 +297,8 @@ export function CompanyProfilePage() {
       </Card>
 
       {p.contradictions.length ? (
-        <Card className="space-y-2 border-amber-500/30">
-          <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+        <Card className="space-y-2 border-l-2 border-l-accent">
+          <h3 className="text-sm font-semibold text-ink-primary">
             Detected Contradictions &amp; Differences
           </h3>
           <ul className="list-disc space-y-1 pl-4 text-xs text-ink-secondary">

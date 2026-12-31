@@ -343,12 +343,12 @@ export function ResearchPage() {
               </div>
             </dl>
             {res.plan.missing_information.length ? (
-              <p className="text-xs text-amber-700 dark:text-amber-300">
+              <p className="text-xs text-ink-secondary">
                 Missing information: {res.plan.missing_information.join(", ")}
               </p>
             ) : null}
             {res.warnings.length ? (
-              <ul className="list-disc space-y-1 pl-4 text-xs text-amber-700 dark:text-amber-300">
+              <ul className="list-disc space-y-1 pl-4 text-xs text-ink-secondary">
                 {res.warnings.map((w, i) => (
                   <li key={i}>{w}</li>
                 ))}
@@ -357,8 +357,8 @@ export function ResearchPage() {
           </Card>
 
           {res.candidates.length ? (
-            <Card className="space-y-2 border-amber-500/40">
-              <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+            <Card className="space-y-2 border-l-2 border-l-accent">
+              <h3 className="text-sm font-semibold text-ink-primary">
                 Ambiguous Entity Candidates
               </h3>
               <ul className="space-y-1 text-xs text-ink-secondary">

@@ -49,20 +49,26 @@ export function SentimentBarChart({
             tickLine={false}
           />
           <Tooltip
-            cursor={{ fill: "var(--fn-accent-muted)" }}
+            cursor={{ fill: "rgba(138, 141, 147, 0.12)" }}
             contentStyle={{
               backgroundColor: "var(--fn-surface)",
-              borderColor: "var(--fn-border-subtle)",
+              borderColor: "var(--fn-border-strong)",
               borderRadius: 12,
               boxShadow: "var(--fn-shadow-hover)",
               color: "var(--fn-ink-primary)",
               fontSize: 12,
             }}
           />
-          <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
-          <Bar dataKey="positive" name="Positive" stackId="s" fill="var(--fn-accent)" radius={[0, 0, 0, 0]} />
-          <Bar dataKey="neutral" name="Neutral" stackId="s" fill="#8fa099" radius={[0, 0, 0, 0]} />
-          <Bar dataKey="negative" name="Negative" stackId="s" fill="#c24155" radius={[4, 4, 0, 0]} />
+          <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8, color: "var(--fn-ink-muted)" }} />
+          <Bar dataKey="positive" name="Positive" stackId="s" fill="var(--fn-chart-positive)" />
+          <Bar dataKey="neutral" name="Neutral" stackId="s" fill="var(--fn-chart-neutral)" />
+          <Bar
+            dataKey="negative"
+            name="Negative"
+            stackId="s"
+            fill="var(--fn-chart-negative)"
+            radius={[4, 4, 0, 0]}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

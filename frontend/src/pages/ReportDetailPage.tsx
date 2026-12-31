@@ -21,7 +21,7 @@ export function ReportDetailPage() {
   if (query.isError || !query.data) {
     return (
       <div className="space-y-4">
-        <Link to="/reports" className="inline-flex items-center gap-1 text-xs text-accent-strong hover:underline">
+        <Link to="/reports" className="inline-flex items-center gap-1 text-xs text-accent-soft hover:underline">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Reports
         </Link>
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
@@ -37,7 +37,7 @@ export function ReportDetailPage() {
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/reports"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-strong hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Reports
         </Link>
@@ -120,7 +120,7 @@ export function ReportDetailPage() {
           Contradictions &amp; Limitations
         </h3>
         {payload.contradictions_and_uncertainty.length ? (
-          <ul className="list-disc space-y-1 pl-4 text-xs text-amber-800 dark:text-amber-300">
+          <ul className="list-disc space-y-1 pl-4 text-xs text-ink-secondary">
             {payload.contradictions_and_uncertainty.map((c, i) => (
               <li key={i}>{c}</li>
             ))}

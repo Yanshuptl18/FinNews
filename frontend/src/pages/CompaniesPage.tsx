@@ -114,7 +114,7 @@ export function CompaniesPage() {
                       <td className="px-4 py-3 font-medium">
                         <Link
                           to={`/companies/${company.id}`}
-                          className="text-ink-primary hover:text-accent-strong"
+                          className="text-ink-primary hover:text-accent-soft"
                         >
                           {company.canonical_name}
                         </Link>

@@ -42,7 +42,7 @@ export function WatchlistPage() {
                 <div className="flex items-start justify-between gap-2">
                   <Link
                     to={`/companies/${item.companyId}`}
-                    className="text-sm font-semibold text-ink-primary hover:text-accent-strong"
+                    className="text-sm font-semibold text-ink-primary hover:text-accent-soft"
                   >
                     {item.name}
                   </Link>
@@ -55,7 +55,7 @@ export function WatchlistPage() {
               <div className="flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
                 <Link
                   to={`/companies/${item.companyId}`}
-                  className="text-xs font-medium text-accent-strong hover:underline"
+                  className="text-xs font-medium text-accent-soft hover:underline"
                 >
                   Open profile
                 </Link>
@@ -63,7 +63,7 @@ export function WatchlistPage() {
                   type="button"
                   onClick={() => removeCompany(item.companyId)}
                   aria-label={`Remove ${item.name} from watchlist`}
-                  className="inline-flex items-center gap-1 rounded-md border border-border-subtle px-2 py-1 text-[11px] text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                  className="inline-flex items-center gap-1 rounded-md border border-border-subtle px-2 py-1 text-[11px] text-accent-soft hover:border-accent-border hover:bg-accent-muted"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove
                 </button>

@@ -28,7 +28,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-surface-tint/60 px-6 py-10 text-center">
-      <div className="mb-3 rounded-full border border-accent-border bg-surface p-3 text-accent shadow-card">
+      <div className="mb-3 rounded-full border border-border-subtle bg-surface p-3 text-ink-muted shadow-card">
         <Inbox className="h-5 w-5" aria-hidden="true" />
       </div>
       <h3 className="text-sm font-semibold text-ink-primary">{title}</h3>
@@ -51,15 +51,15 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col gap-3 rounded-2xl border border-rose-600/25 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-2xl border border-accent-border bg-accent-muted p-4 text-sm text-ink-primary sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex items-start gap-3">
-        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-accent-soft" aria-hidden="true" />
         <div>
           <p className="font-semibold">{title}</p>
-          <p className="mt-0.5 text-xs opacity-90">{info.message}</p>
+          <p className="mt-0.5 text-xs text-ink-secondary">{info.message}</p>
           {info.statusCode ? (
-            <p className="mt-1 font-mono text-[11px] opacity-75">
+            <p className="mt-1 font-mono text-[11px] text-ink-muted">
               HTTP {info.statusCode} - {info.code}
             </p>
           ) : null}
@@ -69,7 +69,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-600/30 bg-surface px-3 py-1.5 text-xs font-medium text-ink-primary shadow-card hover:bg-surface-hover"
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-primary shadow-card hover:bg-surface-hover"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           Retry
@@ -81,8 +81,8 @@ export function ErrorState({
 
 export function DisclaimerBanner({ text }: { text: string }) {
   return (
-    <div className="flex items-start gap-2.5 rounded-xl border border-accent-border bg-surface-tint px-4 py-3 text-xs leading-relaxed text-ink-secondary">
-      <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+    <div className="flex items-start gap-2.5 rounded-xl border border-border-subtle bg-surface-tint px-4 py-3 text-xs leading-relaxed text-ink-muted">
+      <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
       <p>{text}</p>
     </div>
   );

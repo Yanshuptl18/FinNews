@@ -226,7 +226,7 @@ export function NewsPage() {
 
                 <Link
                   to={`/news/${doc.id}`}
-                  className="mt-2 block text-sm font-semibold text-ink-primary hover:text-accent-strong"
+                  className="mt-2 block text-sm font-semibold text-ink-primary hover:text-accent-soft"
                 >
                   {doc.title}
                 </Link>
@@ -244,7 +244,7 @@ export function NewsPage() {
                 <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px]">
                   <Link
                     to={`/news/${doc.id}`}
-                    className="font-medium text-accent-strong hover:underline"
+                    className="font-medium text-accent-soft hover:underline"
                   >
                     Inspect provenance
                   </Link>
@@ -253,7 +253,7 @@ export function NewsPage() {
                       href={safeHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-ink-muted hover:text-accent-strong"
+                      className="inline-flex items-center gap-1 text-ink-muted hover:text-accent-soft"
                     >
                       Original source <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </a>

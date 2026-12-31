@@ -122,7 +122,7 @@ export function CompetitorsPage() {
                       type="button"
                       aria-label={`Remove ${c}`}
                       onClick={() => setCompanies((prev) => prev.filter((item) => item !== c))}
-                      className="ml-1 hover:text-rose-500"
+                      className="ml-1 hover:text-accent-soft"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -158,7 +158,7 @@ export function CompetitorsPage() {
                     onClick={() => toggleDim(dim)}
                     className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       active
-                        ? "border-accent bg-accent-muted text-accent-strong"
+                        ? "border-accent bg-accent-muted text-ink-primary"
                         : "border-border-subtle bg-surface-elevated text-ink-muted hover:text-ink-primary"
                     }`}
                   >
@@ -196,8 +196,8 @@ export function CompetitorsPage() {
       ) : null}
 
       {res?.status === "ambiguous_company" ? (
-        <Card className="space-y-3 border-amber-500/40">
-          <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+        <Card className="space-y-3 border-l-2 border-l-accent">
+          <h3 className="text-sm font-semibold text-ink-primary">
             Ambiguous company match for &ldquo;{res.unresolved_token}&rdquo;
           </h3>
           <p className="text-xs text-ink-secondary">{res.message}</p>
@@ -218,7 +218,7 @@ export function CompetitorsPage() {
                       prev.map((p) => (p === res.unresolved_token ? String(cand.company_id) : p))
                     );
                   }}
-                  className="text-xs font-medium text-accent-strong hover:underline"
+                  className="text-xs font-medium text-accent-soft hover:underline"
                 >
                   Use ID {cand.company_id}
                 </button>

@@ -16,11 +16,15 @@ export function Sidebar({
   onToggleCollapse,
 }: SidebarProps) {
   const navContent = (
-    <div className="flex h-full flex-col bg-surface-tint">
+    <div className="flex h-full flex-col bg-surface">
       <div className="flex h-16 items-center justify-between border-b border-border-subtle px-4">
         <div className="flex items-center gap-3 overflow-hidden">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-bold text-white shadow-sm">
+          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-canvas text-sm font-bold text-ink-primary">
             F
+            <span
+              className="absolute bottom-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-accent"
+              aria-hidden="true"
+            />
           </div>
           {!collapsed ? (
             <div className="min-w-0">
@@ -63,15 +67,24 @@ export function Sidebar({
                         onClick={onCloseMobile}
                         title={collapsed ? item.label : undefined}
                         className={({ isActive }) =>
-                          `flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-all duration-150 ${
+                          `relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-all duration-150 ${
                             isActive
-                              ? "bg-accent text-white shadow-sm"
-                              : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                              ? "border-l-2 border-accent bg-surface-hover text-ink-primary"
+                              : "border-l-2 border-transparent text-ink-muted hover:bg-surface-tint hover:text-ink-primary"
                           } ${collapsed ? "justify-center px-2" : ""}`
                         }
                       >
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                        {({ isActive }) => (
+                          <>
+                            <Icon
+                              className={`h-4 w-4 shrink-0 ${
+                                isActive ? "text-accent-soft" : "text-ink-muted"
+                              }`}
+                              aria-hidden="true"
+                            />
+                            {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                          </>
+                        )}
                       </NavLink>
                     </li>
                   );
@@ -87,7 +100,7 @@ export function Sidebar({
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="hidden w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-[11px] font-medium text-ink-secondary shadow-card hover:border-border-strong hover:text-ink-primary lg:flex"
+          className="hidden w-full items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface-tint px-3 py-2 text-[11px] font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary lg:flex"
         >
           {collapsed ? (
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -110,7 +123,7 @@ export function Sidebar({
   return (
     <>
       <aside
-        className={`hidden shrink-0 border-r border-border-subtle bg-surface-tint transition-[width] duration-200 lg:block ${
+        className={`hidden shrink-0 border-r border-border-subtle bg-surface transition-[width] duration-200 lg:block ${
           collapsed ? "w-[72px]" : "w-64"
         }`}
       >
@@ -120,11 +133,11 @@ export function Sidebar({
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#0b120f]/50 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 h-full w-64 border-r border-border-subtle bg-surface-tint shadow-2xl">
+          <aside className="relative z-10 h-full w-64 border-r border-border-subtle bg-surface shadow-2xl">
             {navContent}
           </aside>
         </div>

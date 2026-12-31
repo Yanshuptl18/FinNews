@@ -149,7 +149,7 @@ export function FindingsPage({ mode }: { mode: "risk" | "opportunity" }) {
                 </span>
               </div>
               {item.contradictory_evidence.length ? (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-200">
+                <div className="rounded-lg border border-border-subtle border-l-2 border-l-accent bg-surface-tint p-2.5 text-[11px] text-ink-secondary">
                   <strong>Contradictory evidence:</strong> {item.contradictory_evidence.join(" ")}
                 </div>
               ) : null}

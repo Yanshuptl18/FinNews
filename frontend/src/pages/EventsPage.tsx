@@ -168,7 +168,7 @@ export function EventsPage() {
               </div>
               <Link
                 to={`/events/${ev.id}`}
-                className="mt-2 block text-sm font-semibold text-ink-primary hover:text-accent-strong"
+                className="mt-2 block text-sm font-semibold text-ink-primary hover:text-accent-soft"
               >
                 {ev.title}
               </Link>

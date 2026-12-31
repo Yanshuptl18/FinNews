@@ -9,7 +9,7 @@ interface CardProps {
 export function Card({ children, className = "", variant = "default" }: CardProps) {
   const surfaceClass =
     variant === "tinted"
-      ? "bg-surface-tint border-accent-border"
+      ? "bg-surface-tint border-border-subtle"
       : "bg-surface border-border-subtle";
   return (
     <div

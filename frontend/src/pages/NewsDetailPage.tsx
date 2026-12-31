@@ -25,7 +25,7 @@ export function NewsDetailPage() {
   if (!validId) {
     return (
       <div className="space-y-4">
-        <Link to="/news" className="inline-flex items-center gap-1 text-xs text-accent-strong hover:underline">
+        <Link to="/news" className="inline-flex items-center gap-1 text-xs text-accent-soft hover:underline">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to News
         </Link>
         <ErrorState error={new Error("Invalid document ID.")} title="Invalid document URL" />
@@ -37,7 +37,7 @@ export function NewsDetailPage() {
   if (query.isError || !query.data) {
     return (
       <div className="space-y-4">
-        <Link to="/news" className="inline-flex items-center gap-1 text-xs text-accent-strong hover:underline">
+        <Link to="/news" className="inline-flex items-center gap-1 text-xs text-accent-soft hover:underline">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to News
         </Link>
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
@@ -52,7 +52,7 @@ export function NewsDetailPage() {
     <div className="space-y-5">
       <Link
         to="/news"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-strong hover:underline"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:underline"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to Financial News
       </Link>

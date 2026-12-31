@@ -58,7 +58,7 @@ export function MacroTrendChart({
             }}
             contentStyle={{
               backgroundColor: "var(--fn-surface)",
-              borderColor: "var(--fn-border-subtle)",
+              borderColor: "var(--fn-border-strong)",
               borderRadius: 12,
               boxShadow: "var(--fn-shadow-hover)",
               color: "var(--fn-ink-primary)",
@@ -69,9 +69,9 @@ export function MacroTrendChart({
             type="monotone"
             dataKey="value"
             name={unit ? `${label} (${unit})` : label}
-            stroke="var(--fn-accent)"
-            strokeWidth={2.25}
-            dot={{ r: 3, fill: "var(--fn-surface)", stroke: "var(--fn-accent)", strokeWidth: 2 }}
+            stroke="var(--fn-chart-positive)"
+            strokeWidth={2}
+            dot={{ r: 2.5, fill: "var(--fn-surface)", stroke: "var(--fn-chart-neutral)", strokeWidth: 1.5 }}
             activeDot={{ r: 5, fill: "var(--fn-accent)", stroke: "var(--fn-surface)", strokeWidth: 2 }}
             connectNulls={false}
             isAnimationActive={false}

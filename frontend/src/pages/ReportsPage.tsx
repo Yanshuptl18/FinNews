@@ -251,7 +251,7 @@ export function ReportsPage() {
                 </div>
                 <Link
                   to={`/reports/${rep.report_uid}`}
-                  className="mt-1.5 block text-sm font-semibold text-ink-primary hover:text-accent-strong"
+                  className="mt-1.5 block text-sm font-semibold text-ink-primary hover:text-accent-soft"
                 >
                   {rep.title}
                 </Link>

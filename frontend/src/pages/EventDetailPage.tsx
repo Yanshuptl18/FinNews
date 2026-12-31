@@ -37,7 +37,7 @@ export function EventDetailPage() {
   if (detailQuery.isError || !detailQuery.data) {
     return (
       <div className="space-y-4">
-        <Link to="/events" className="inline-flex items-center gap-1 text-xs text-accent-strong hover:underline">
+        <Link to="/events" className="inline-flex items-center gap-1 text-xs text-accent-soft hover:underline">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Events
         </Link>
         <ErrorState error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />
@@ -53,7 +53,7 @@ export function EventDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/events"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-strong hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Events
         </Link>
@@ -112,8 +112,8 @@ export function EventDetailPage() {
           </Card>
 
           {analysis.contradictions.length ? (
-            <Card className="space-y-2 border-amber-500/30">
-              <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+            <Card className="space-y-2 border-l-2 border-l-accent">
+              <h3 className="text-sm font-semibold text-ink-primary">
                 Detected Contradictions ({analysis.contradictions.length})
               </h3>
               <ul className="space-y-2 text-xs text-ink-secondary">
@@ -152,7 +152,7 @@ export function EventDetailPage() {
               </div>
               <Link
                 to={`/news/${doc.document_id}`}
-                className="mt-1 block font-medium text-ink-primary hover:text-accent-strong"
+                className="mt-1 block font-medium text-ink-primary hover:text-accent-soft"
               >
                 {doc.title}
               </Link>

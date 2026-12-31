@@ -31,11 +31,11 @@ export function CitationsList({
           return (
             <li
               key={`${item.evidence_id}-${item.document_id}-${item.chunk_id ?? "doc"}`}
-              className="rounded-xl border border-border-subtle bg-surface-tint/60 p-3.5 text-xs transition-colors hover:border-accent-border hover:bg-surface-tint"
+              className="rounded-xl border border-border-subtle bg-surface-tint/60 p-3.5 text-xs transition-colors hover:border-border-strong hover:bg-surface-tint"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-accent-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-accent">
+                  <span className="rounded-md border border-border-strong bg-surface-elevated px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-primary">
                     {item.evidence_id}
                   </span>
                   <span className="font-semibold text-ink-primary">{item.publisher}</span>
@@ -51,7 +51,7 @@ export function CitationsList({
                   href={safeHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:text-accent-strong hover:underline"
+                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-ink-secondary hover:text-ink-primary hover:underline"
                 >
                   Open original source
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />

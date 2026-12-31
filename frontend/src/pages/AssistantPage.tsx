@@ -88,7 +88,7 @@ export function AssistantPage() {
       </div>
 
       {quota?.disabled_category ? (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-800 dark:text-rose-200">
+        <div className="rounded-xl border border-accent-border bg-accent-muted p-3.5 text-xs text-accent-soft">
           <strong>AI answers temporarily unavailable:</strong>{" "}
           {quota.disabled_reason ??
             "Showing matching evidence and sources only until service capacity resets."}
@@ -213,7 +213,7 @@ export function AssistantPage() {
                 </p>
               </section>
             ) : (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+              <div className="rounded-lg border border-border-strong bg-surface-tint p-3 text-xs text-ink-secondary">
                 No synthesized answer was generated. Review the evidence sufficiency status,
                 limitations, and backend warnings below.
               </div>
@@ -290,11 +290,11 @@ export function AssistantPage() {
             </div>
 
             {answer.contradictions_summary.length ? (
-              <section className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
-                <h3 className="font-semibold text-amber-800 dark:text-amber-300">
+              <section className="rounded-lg border border-border-subtle border-l-2 border-l-accent bg-surface-tint p-3 text-xs">
+                <h3 className="font-semibold text-ink-primary">
                   Contradictions
                 </h3>
-                <ul className="mt-1 list-disc space-y-1 pl-4 text-amber-900 dark:text-amber-200">
+                <ul className="mt-1 list-disc space-y-1 pl-4 text-ink-secondary">
                   {answer.contradictions_summary.map((c, i) => (
                     <li key={i}>{c}</li>
                   ))}
