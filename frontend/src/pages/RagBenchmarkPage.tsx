@@ -200,9 +200,10 @@ export function RagBenchmarkPage() {
     return map;
   }, [compareQuery.data]);
 
-  const rrfSweepRows = (
-    ((rrfSweepMetric?.extra ?? {}) as Record<string, unknown>).results ?? []
-  ) as Array<{
+  const rrfSweepExtra = (rrfSweepMetric?.extra ?? {}) as Record<string, unknown>;
+  const rrfSweepRows = (rrfSweepExtra.results ?? []) as Array<{
+    label?: string;
+    is_adaptive?: boolean;
     dense_weight: number;
     sparse_weight: number;
     n_queries: number;
@@ -514,6 +515,14 @@ export function RagBenchmarkPage() {
                     {String(extraAns.v3_unseen_abstention_total ?? 0)})
                   </span>
                 ) : null}
+                {typeof extraAns.v4_unseen_abstention_recall === "number" ? (
+                  <span>
+                    <strong className="text-ink-primary">V4 Held-Out Recall:</strong>{" "}
+                    {(Number(extraAns.v4_unseen_abstention_recall) * 100).toFixed(1)}% (
+                    {String(extraAns.v4_unseen_abstention_tp ?? 0)}/
+                    {String(extraAns.v4_unseen_abstention_total ?? 0)})
+                  </span>
+                ) : null}
                 <span>
                   Faithfulness:{" "}
                   <strong className="text-ink-primary">
@@ -563,9 +572,14 @@ export function RagBenchmarkPage() {
               </thead>
               <tbody className="divide-y divide-border-subtle">
                 {rrfSweepRows.map((row) => (
-                  <tr key={`${row.dense_weight}-${row.sparse_weight}`}>
+                  <tr
+                    key={row.label ?? `${row.dense_weight}-${row.sparse_weight}`}
+                    className={row.is_adaptive ? "bg-emerald-500/10" : undefined}
+                  >
                     <td className="py-1.5 pr-3 font-mono font-medium text-ink-primary">
-                      {row.dense_weight.toFixed(1)} : {row.sparse_weight.toFixed(1)}
+                      {row.is_adaptive
+                        ? "Adaptive (2.0:0.5 / 1.0:1.0)"
+                        : `${row.dense_weight.toFixed(1)} : ${row.sparse_weight.toFixed(1)}`}
                     </td>
                     <td className="py-1.5 pr-3 text-right font-mono">
                       {fmt(row.overall_ndcg10)}
@@ -591,8 +605,11 @@ export function RagBenchmarkPage() {
             </table>
           </div>
           <p className="mt-2 text-[10px] text-ink-muted">
-            Production default stays 1.0 : 1.0 when static dense-heavy weights trade paraphrase
-            gains for temporal or entity regressions (&gt; 0.015).
+            {typeof rrfSweepExtra.adaptive_queries_count === "number"
+              ? `Intent-aware router: ${String(rrfSweepExtra.adaptive_queries_count)} paraphrase queries at 2.0:0.5, ${String(rrfSweepExtra.balanced_queries_count ?? 0)} anchored queries at 1.0:1.0. `
+              : ""}
+            Static dense-heavy weights trade paraphrase gains for temporal/entity regressions
+            (&gt; 0.015), whereas adaptive dynamic routing preserves every category.
           </p>
         </Card>
       ) : null}
