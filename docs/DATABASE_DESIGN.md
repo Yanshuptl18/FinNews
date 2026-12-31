@@ -1,58 +1,41 @@
 # FinNews Database Design
 
-> **Status:** Phases 1–4 and Phase 7 schemas (`0001`–`0004`, `18` tables including `alembic_version`) are current head. Phases 5 and 6 intentionally add **no new tables**. Phase 7 adds only `research_reports` (compact structured JSON payloads, no duplicated article bodies, no personal data, retention & byte caps enforced for Neon Free's 1 GB limit).
+FinNews uses **PostgreSQL 18.7** with **pgvector 0.8.7** hosted on **Neon Free Tier** (`neondb`). Local development uses `infra/docker-compose.yml` (`pgvector/pgvector:pg16`).
 
-## 1. Database Choice & Free-Tier Verification
+Current schema head: Alembic revision **`0008_phase21_abstention_source`** (**`30` public tables**, **`21 MB`** currently used).
 
-- **Engine:** PostgreSQL 16+ with `pgvector` extension.
-- **Cloud Provider (Free Tier):** **Neon Postgres Free Tier** (verified no credit card, no 30-day expiry, 1 GB storage per project, 100 CU-hours/month, `pgvector` built in, scale-to-zero after 5 min with ~1–2s cold start).
-- **Why not Render Free Postgres?** Render's free PostgreSQL databases expire after **30 days** (+ 14-day grace period), making them unsuitable for a persistent platform.
-- **Local Development:** `infra/docker-compose.yml` provides `pgvector/pgvector:pg16`.
+## Schema Groups
 
-## 2. Storage Budget Planning (1 GB Neon Cap)
+### 1. Ingestion & Macroeconomic Data
+- `data_sources` — Enabled and disabled source registry, metadata, and health tracking.
+- `ingestion_runs` — Per-run fetch, insert, dedup, and error audit history.
+- `documents` — Normalized financial documents with `published_at` vs. `ingested_at`, `content_completeness` (`metadata_only`, `snippet_only`, `permitted_full_text`), canonical URL, content hash, and provenance.
+- `economic_series` & `economic_observations` — World Bank (and optional FRED) macroeconomic time series; missing observations are stored as `NULL`, never converted to `0`.
 
-| Data Category | Strategy |
-| --- | --- |
-| Raw full text | Store only when licensing permits; prefer metadata + short snippet for restricted publishers. |
-| Embeddings (`vector(768)`) | Use `gemini-embedding-001` truncated via MRL to 768 dims (~3 KB/row raw, plus HNSW index overhead) instead of 3072 dims (12 KB/row). |
-| Retention policy | Planned Phase 9 archival/pruning for low-value duplicate/stale snippets while preserving core metadata, filings, and URLs. |
+### 2. Financial Intelligence
+- `companies` & `company_identifiers` — Canonical company profiles and authoritative identifiers (tickers, CIKs, aliases).
+- `document_entities` — Resolved/ambiguous entity mentions per document.
+- `sentiment_results` — Financial sentiment scores and labels per document.
+- `events` & `event_documents` — Detected financial events and cross-source clustering links.
+- `document_processing_states` — Idempotent processing checkpoints and retry tracking.
 
-## 3. Phase 1 Foundation (Implemented)
+### 3. Knowledge Base & Hybrid Retrieval
+- `document_chunks` — Provenance-preserving chunks (`chunk-v1`) with character offsets and `embedding vector(768)` indexed by HNSW **`ix_document_chunks_embedding_hnsw`** (`vector_cosine_ops`).
+- `embedding_cache` — Content-hash cache avoiding duplicate Gemini embedding API calls.
+- `bm25_terms` & `bm25_postings` — Exact SQL-backed Okapi BM25 inverted index (`k1=1.5`, `b=0.75`).
 
-- `backend/app/db/base.py` — `DeclarativeBase` with deterministic Alembic naming conventions (`ix_`, `uq_`, `ck_`, `fk_`, `pk_`).
-- `backend/app/db/session.py` — Lazy engine/session initialization so imports and liveness probes do not crash if PostgreSQL is offline. Uses `pool_pre_ping=True`, configurable pool size, and connection timeout (`connect_timeout`).
-- `backend/alembic/` — Configured to read `DATABASE_URL` from `app.core.config.get_settings()` and inspect `Base.metadata`.
+### 4. Research & Lifecycle
+- `research_reports` — Compact structured JSON reports (byte-capped at `256 KB` and retention-capped at `500` reports).
+- `manual_refresh_requests` & `cleanup_runs` — Public `5/hr` manual refresh quota/locking and retention cleanup audit logs.
 
-## 4. Planned Schema Overview (Phases 2–7)
+### 5. Evaluation Tracking (Isolated from Production RAG Tables)
+- Sentiment benchmarking: `benchmark_runs`, `benchmark_metrics`, `benchmark_predictions`, `benchmark_models` (cloud benchmark results served at `/benchmark`).
+- RAG evaluation: `rag_eval_runs`, `rag_eval_queries`, `rag_eval_retrieval_results`, `rag_eval_answer_results`, `rag_eval_metrics` (served at `/rag-benchmark`).
 
-### Phase 2 — Ingestion & Provenance
-- `data_sources` — Connector registry (`id`, `slug`, `name`, `source_type`, `base_url`, `poll_interval_min`, `is_enabled`, `license_notes`, `last_success_at`, `last_error`, `status`).
-- `ingestion_runs` — Audit log per run (`id`, `source_id`, `started_at`, `finished_at`, `status`, `items_fetched`, `items_inserted`, `items_deduplicated`, `error_summary`).
-- `documents` — Normalized financial items (`id`, `source_id`, `external_id`, `canonical_url`, `url_hash`, `content_hash`, `title`, `publisher`, `language`, `country`, `access_level` [`metadata_only` | `snippet_only` | `permitted_full_text`], `snippet`, `full_text`, `published_at`, `ingested_at`, `raw_metadata` JSONB).
-  - *Constraint:* Separate `published_at` (publisher timestamp) and `ingested_at` (FinNews fetch timestamp).
-  - *Idempotency:* Unique index on `url_hash` and `(source_id, external_id)`.
-- `economic_series` & `economic_observations` — World Bank / FRED series metadata and `(series_id, observation_date, value)` unique rows.
+### 6. No User / Auth Tables
+By design, FinNews has no `users`, `sessions`, `roles`, or `watchlists` tables. Watchlists and UI preferences live in browser `localStorage`.
 
-### Phase 3 — Financial Intelligence
-- `companies` — Canonical entity directory (`id`, `name`, `ticker`, `exchange`, `cik`, `sector`, `industry`, `country`, `aliases` JSONB).
-- `document_entities` — Many-to-many links (`document_id`, `company_id`, `mention_count`, `relevance_score`, `sentiment_label`, `sentiment_score`).
-- `events` — Detected financial event clusters (`id`, `event_type`, `title`, `summary`, `occurred_at`, `confidence`, `cluster_key`).
-- `event_documents` — Mapping between events and supporting documents.
-
-### Phase 4 — Knowledge Base & Retrieval
-- `document_chunks` — Chunked text with provenance (`id`, `document_id`, `chunk_index`, `content`, `token_count`, `embedding` `vector(768)`, `fts_vector` `tsvector`, `created_at`).
-  - *Note on sparse retrieval:* `tsvector` supports PostgreSQL full-text matching (`ts_rank` is **not** BM25). A dedicated BM25 scoring component will be added in Phase 4/5.
-  - *Vector index:* HNSW (`vector_cosine_ops`) added once initial chunk volume warrants it.
-
-### Phase 6 — Cloud LLM Operations & Caching
-- `llm_usage_logs` — Request/token accounting per provider/model (`id`, `provider`, `model`, `operation`, `prompt_tokens`, `completion_tokens`, `status`, `latency_ms`, `created_at`).
-- `llm_response_cache` — Deterministic cache (`cache_key` PK, `provider`, `model`, `response_json`, `expires_at`, `created_at`) to conserve free-tier quota.
-
-### Phase 7 — Research Reports (`0004_create_research_reports`, Implemented)
-- `research_reports` — Persists compact structured JSON reports (`id`, `report_uid` unique, `report_type` check constraint over 7 types, `title`, `subject_label`, `primary_company_id`, `event_id`, `sector`, `period_label`, `period_start`, `period_end`, `status` check constraint, `evidence_count`, `citation_count`, `source_count`, `llm_used` 0/1, `model_name`, `executive_summary`, `payload` JSON/JSONB, `size_bytes` non-negative check, `generated_at`, `created_at`).
-  - *Indexes:* `report_type`, `primary_company_id`, `event_id`, `generated_at`.
-  - *Storage decision & retention:* Raw article bodies, raw LLM prompts, and personal data are never stored. Writes enforce `RESEARCH_MAX_REPORT_BYTES` (`256,000` bytes default) and prune oldest reports past `RESEARCH_MAX_REPORTS_STORED` (`500` default) to protect Neon Free's 1 GB storage cap.
-  - *Live status:* Reversible SQLite round-trip (`upgrade head` + `downgrade 0003`) and PostgreSQL offline `--sql` verified; live PostgreSQL execution pending database provisioning.
-- `rag_evaluations` — Offline benchmark runs tracking retrieval recall, citation faithfulness, contradiction flags, and insufficient-evidence precision *(planned Phase 9)*.
-
-> **No user/auth tables:** By design, FinNews has no `users`, `sessions`, `roles`, or `watchlists` tables in PostgreSQL. Watchlists and saved research live in browser `localStorage`.
+## Storage Discipline
+- Uses `768`-dimensional vectors (`gemini-embedding-001` via MRL) instead of `3072`-dim vectors to stay well inside free-tier database storage.
+- Stores permitted metadata/snippets rather than bloated restricted full text.
+- Retention cleanup (`backend/app/jobs/cleanup_expired_data.py`) removes expired news (`90d`), SEC filings (`730d`), unreferenced events (`180d`), and non-running logs (`30d`), while preserving companies, macro history, and research reports.
