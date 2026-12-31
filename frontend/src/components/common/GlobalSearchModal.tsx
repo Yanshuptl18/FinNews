@@ -90,7 +90,7 @@ export function GlobalSearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#111817]/70 px-4 pt-16 backdrop-blur-[2px] sm:pt-24"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#0B0B0C]/78 px-4 pt-16 backdrop-blur-[3px] sm:pt-24"
       role="dialog"
       aria-modal="true"
       aria-label="Global FinNews search"
@@ -101,7 +101,7 @@ export function GlobalSearchModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-chrome-border bg-chrome px-4 py-3.5 text-chrome-ink">
-          <Search className="h-4 w-4 shrink-0 text-[#4aa988]" aria-hidden="true" />
+          <Search className="h-4 w-4 shrink-0 text-[#3FF3F5]" aria-hidden="true" />
           <input
             autoFocus
             type="search"

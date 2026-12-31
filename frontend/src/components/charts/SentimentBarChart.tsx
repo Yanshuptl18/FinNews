@@ -49,15 +49,16 @@ export function SentimentBarChart({
             tickLine={false}
           />
           <Tooltip
-            cursor={{ fill: "rgba(104, 117, 109, 0.1)" }}
+            cursor={{ fill: "rgba(39, 127, 120, 0.14)" }}
             contentStyle={{
-              backgroundColor: "var(--fn-surface)",
-              borderColor: "var(--fn-border-strong)",
+              backgroundColor: "var(--fn-chrome-surface)",
+              borderColor: "var(--fn-accent-border)",
               borderRadius: 10,
-              boxShadow: "var(--fn-shadow-hover)",
-              color: "var(--fn-ink-primary)",
+              boxShadow: "var(--fn-shadow-modal)",
+              color: "#F2F6F6",
               fontSize: 12,
             }}
+            labelStyle={{ color: "#8CA3A1", marginBottom: 4 }}
           />
           <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8, color: "var(--fn-ink-muted)" }} />
           <Bar dataKey="positive" name="Positive" stackId="s" fill="var(--fn-chart-positive)" />

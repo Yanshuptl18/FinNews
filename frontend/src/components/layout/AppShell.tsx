@@ -26,7 +26,15 @@ export function AppShell({ pageTitle, children }: AppShellProps) {
   }, []);
 
   return (
-    <div className="flex min-h-screen bg-canvas text-ink-primary">
+    <div className="relative flex min-h-screen bg-canvas text-ink-primary">
+      {/* Subtle fixed ambient background lighting matching the About page */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-0 dark:opacity-100"
+      >
+        <div className="fn-ambient-orb absolute -right-40 top-12 h-[420px] w-[420px] rounded-full bg-[#277F78]/14 blur-[130px]" />
+        <div className="absolute -left-32 bottom-10 h-[340px] w-[340px] rounded-full bg-[#277F78]/08 blur-[120px]" />
+      </div>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"

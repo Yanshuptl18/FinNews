@@ -5,7 +5,7 @@ import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { PageHeader } from "../components/ui/PageHeader";
 import { textareaClass } from "../components/ui/FormControls";
-import { DisclaimerBanner, ErrorState } from "../components/common/StateViews";
+import { DisclaimerBanner, ErrorState, ContentReveal } from "../components/common/StateViews";
 import { MagneticWrapper } from "../components/motion/MagneticWrapper";
 import { OriginMenu } from "../components/motion/OriginMenu";
 import { ProgressButton } from "../components/motion/ProgressButton";
@@ -38,6 +38,7 @@ const ANSWER_STYLES: AnswerStyle[] = [
 
 export function AssistantPage() {
   const [queryText, setQueryText] = useState("");
+  const [lastAsked, setLastAsked] = useState("");
   const [answerStyle, setAnswerStyle] = useState<AnswerStyle>("detailed");
 
   const statusQuery = useQuery({
@@ -62,6 +63,7 @@ export function AssistantPage() {
     e.preventDefault();
     const cleaned = queryText.trim();
     if (!cleaned) return;
+    setLastAsked(cleaned);
     mutation.mutate(cleaned);
   };
 
@@ -169,12 +171,53 @@ export function AssistantPage() {
         </div>
       </Card>
 
+      {mutation.isPending ? (
+        <Card className="fn-lowkey-panel space-y-4 border-accent-border text-chrome-ink">
+          <div className="flex items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#3FF3F5]">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#3FF3F5]" aria-hidden="true" />
+              Building grounded research brief
+            </p>
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-chrome-muted">
+              {humanizeToken(answerStyle)}
+            </span>
+          </div>
+          <div className="relative h-1 w-full overflow-hidden rounded-full bg-chrome-surface">
+            <span className="fn-progress-sweep absolute inset-y-0 left-0 w-1/3 rounded-full bg-[#3FF3F5]" />
+          </div>
+          <div className="grid grid-cols-1 gap-2 text-[11px] text-chrome-muted sm:grid-cols-3">
+            <div className="rounded-lg border border-chrome-border bg-chrome-surface/70 px-3 py-2">
+              <span className="mr-1.5 font-mono text-[#3FF3F5]">01</span>
+              Retrieving evidence
+            </div>
+            <div className="rounded-lg border border-chrome-border bg-chrome-surface/70 px-3 py-2">
+              <span className="mr-1.5 font-mono text-[#3FF3F5]">02</span>
+              Checking source coverage
+            </div>
+            <div className="rounded-lg border border-chrome-border bg-chrome-surface/70 px-3 py-2">
+              <span className="mr-1.5 font-mono text-[#3FF3F5]">03</span>
+              Validating citations
+            </div>
+          </div>
+        </Card>
+      ) : null}
+
       {mutation.isError ? (
         <ErrorState error={mutation.error} title="Assistant request failed" />
       ) : null}
 
       {answer ? (
-        <div className="space-y-5">
+        <ContentReveal className="space-y-5">
+          {lastAsked ? (
+            <div className="flex justify-end">
+              <div className="max-w-2xl rounded-xl border border-accent-border bg-accent-muted px-4 py-3 text-sm text-ink-primary">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-soft">
+                  Your Question
+                </p>
+                <p>{lastAsked}</p>
+              </div>
+            </div>
+          ) : null}
           <Card flush className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-tint px-5 py-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +376,7 @@ export function AssistantPage() {
           </Card>
 
           <DisclaimerBanner text={answer.disclaimer} />
-        </div>
+        </ContentReveal>
       ) : null}
 
       <DisclaimerBanner text="FinNews uses cloud-hosted Gemini free-tier models with citation verification. When unavailable, FinNews safely switches to evidence-only mode." />

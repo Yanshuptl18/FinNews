@@ -68,8 +68,8 @@ export function SlidingTabs({
 
   const pillClass =
     variant === "chrome"
-      ? "bg-chrome border border-[#2e8b6c]/50"
-      : "bg-surface border border-border-subtle shadow-card";
+      ? "bg-chrome border border-accent-border"
+      : "bg-surface border border-accent-border shadow-card";
 
   return (
     <div

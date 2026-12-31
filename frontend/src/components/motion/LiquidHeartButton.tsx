@@ -35,8 +35,8 @@ export function LiquidHeartButton({
   const baseClass =
     variant === "chrome"
       ? saved
-        ? "border-[#2e8b6c]/60 bg-[#176b50]/25 text-[#6cd0ad]"
-        : "border-chrome-border bg-chrome-surface text-chrome-ink hover:border-[#415048]"
+        ? "border-accent-border bg-accent-muted text-[#3FF3F5]"
+        : "border-chrome-border bg-chrome-surface text-chrome-ink hover:border-border-strong"
       : saved
         ? "border-accent-border bg-accent-muted text-accent-soft"
         : "border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink-primary";
@@ -72,7 +72,7 @@ export function LiquidHeartButton({
             y={saved ? "0" : "24"}
             width="24"
             height="24"
-            fill={variant === "chrome" ? "#4aa988" : "var(--fn-accent)"}
+            fill={variant === "chrome" ? "#3FF3F5" : "var(--fn-accent)"}
             style={{
               transition: reduced ? "none" : "y 340ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
@@ -83,7 +83,7 @@ export function LiquidHeartButton({
           stroke={
             saved
               ? variant === "chrome"
-                ? "#4aa988"
+                ? "#3FF3F5"
                 : "var(--fn-accent)"
               : "currentColor"
           }

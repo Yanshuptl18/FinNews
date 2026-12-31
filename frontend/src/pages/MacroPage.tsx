@@ -174,7 +174,7 @@ export function MacroPage() {
                   <div className="fn-lowkey-panel flex flex-col gap-3 border-b border-chrome-border px-5 py-4 text-chrome-ink sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[11px] font-semibold text-[#4aa988]">
+                        <span className="font-mono text-[11px] font-semibold text-[#3FF3F5]">
                           {detailQuery.data.series_code}
                         </span>
                         <span className="rounded border border-chrome-border bg-chrome-surface px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-chrome-muted">

@@ -39,8 +39,9 @@ export function MacroTrendChart({
         <AreaChart data={data} margin={{ top: 12, right: 16, left: -4, bottom: 4 }}>
           <defs>
             <linearGradient id="fnMacroArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--fn-chart-line)" stopOpacity={0.18} />
-              <stop offset="100%" stopColor="var(--fn-chart-line)" stopOpacity={0.0} />
+              <stop offset="0%" stopColor="var(--fn-accent)" stopOpacity={0.34} />
+              <stop offset="65%" stopColor="var(--fn-accent)" stopOpacity={0.08} />
+              <stop offset="100%" stopColor="var(--fn-accent)" stopOpacity={0.0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--fn-chart-grid)" />
@@ -57,19 +58,22 @@ export function MacroTrendChart({
             domain={["auto", "auto"]}
           />
           <Tooltip
+            cursor={{ stroke: "var(--fn-accent-soft)", strokeOpacity: 0.35, strokeWidth: 1 }}
             formatter={(val: unknown) => {
               if (val === null || val === undefined) return ["Missing (null)", label];
               const suffix = unit ? ` ${unit}` : "";
               return [`${String(val)}${suffix}`, label];
             }}
             contentStyle={{
-              backgroundColor: "var(--fn-surface)",
-              borderColor: "var(--fn-border-strong)",
+              backgroundColor: "var(--fn-chrome-surface)",
+              borderColor: "var(--fn-accent-border)",
               borderRadius: 10,
-              boxShadow: "var(--fn-shadow-hover)",
-              color: "var(--fn-ink-primary)",
+              boxShadow: "var(--fn-shadow-modal)",
+              color: "#F2F6F6",
               fontSize: 12,
             }}
+            itemStyle={{ color: "#3FF3F5" }}
+            labelStyle={{ color: "#8CA3A1", marginBottom: 4 }}
           />
           <Area
             type="monotone"
@@ -78,8 +82,18 @@ export function MacroTrendChart({
             stroke="var(--fn-chart-line)"
             strokeWidth={2}
             fill="url(#fnMacroArea)"
-            dot={{ r: 2.5, fill: "var(--fn-surface)", stroke: "var(--fn-chart-line)", strokeWidth: 1.5 }}
-            activeDot={{ r: 4.5, fill: "var(--fn-chart-line)", stroke: "var(--fn-surface)", strokeWidth: 2 }}
+            dot={{
+              r: 2.5,
+              fill: "var(--fn-surface)",
+              stroke: "var(--fn-chart-line)",
+              strokeWidth: 1.5,
+            }}
+            activeDot={{
+              r: 5,
+              fill: "var(--fn-chart-line)",
+              stroke: "var(--fn-canvas)",
+              strokeWidth: 2,
+            }}
             connectNulls={false}
             isAnimationActive={false}
           />

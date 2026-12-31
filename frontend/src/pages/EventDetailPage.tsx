@@ -66,7 +66,7 @@ export function EventDetailPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md border border-[#2e8b6c]/50 bg-[#176b50]/30 px-2 py-0.5 text-[11px] font-medium text-[#6cd0ad]">
+              <span className="rounded-md border border-[#3FF3F5]/40 bg-[#277F78]/25 px-2 py-0.5 text-[11px] font-medium text-[#3FF3F5]">
                 {humanizeToken(ev.event_type)}
               </span>
               <span className="rounded-md border border-chrome-border bg-chrome-surface px-2 py-0.5 text-[11px] text-chrome-muted">

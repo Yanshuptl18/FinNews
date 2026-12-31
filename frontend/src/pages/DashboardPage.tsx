@@ -25,6 +25,7 @@ import {
   LoadingSkeleton,
 } from "../components/common/StateViews";
 import { MagneticWrapper } from "../components/motion/MagneticWrapper";
+import { ScrollReveal } from "../components/motion/ScrollReveal";
 import { VelocityTilt } from "../components/motion/VelocityTilt";
 import { SentimentBarChart } from "../components/charts/SentimentBarChart";
 import { fetchIntelligenceStatus } from "../services/healthApi";
@@ -56,7 +57,7 @@ function HeroMetric({
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-medium text-chrome-muted">{label}</span>
         <Icon
-          className="h-3.5 w-3.5 text-chrome-muted transition-colors group-hover:text-[#4aa988]"
+          className="h-3.5 w-3.5 text-chrome-muted transition-colors group-hover:text-[#3FF3F5]"
           aria-hidden="true"
         />
       </div>
@@ -65,7 +66,7 @@ function HeroMetric({
           {value}
         </span>
         <ArrowUpRight
-          className="h-3.5 w-3.5 text-chrome-muted opacity-0 transition-opacity group-hover:text-[#4aa988] group-hover:opacity-100"
+          className="h-3.5 w-3.5 text-chrome-muted opacity-0 transition-opacity group-hover:text-[#3FF3F5] group-hover:opacity-100"
           aria-hidden="true"
         />
       </div>
@@ -134,7 +135,8 @@ export function DashboardPage() {
       <section className="fn-lowkey-panel overflow-hidden rounded-xl border border-chrome-border text-chrome-ink shadow-card">
         <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div className="max-w-2xl">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4aa988]">
+            <p className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#3FF3F5]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3FF3F5]" aria-hidden="true" />
               Research Desk
             </p>
             <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-chrome-ink sm:text-[24px]">
@@ -157,7 +159,7 @@ export function DashboardPage() {
             </MagneticWrapper>
             <Link
               to="/reports"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-chrome-border bg-chrome-surface px-3.5 text-xs font-medium text-chrome-ink hover:border-[#415048]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-chrome-border bg-chrome-surface px-3.5 text-xs font-medium text-chrome-ink hover:border-[#277F78]"
             >
               <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
               New Report
@@ -391,8 +393,9 @@ export function DashboardPage() {
         </VelocityTilt>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card flush>
+      <ScrollReveal>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <Card flush>
           <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
             <h3 className="text-sm font-semibold text-ink-primary">Important Events</h3>
             <Link to="/events" className="text-xs font-medium text-accent-soft hover:underline">
@@ -537,6 +540,59 @@ export function DashboardPage() {
           </div>
         </Card>
       </div>
+      </ScrollReveal>
+
+      <ScrollReveal delayMs={60}>
+        <section
+          aria-label="Research workflow"
+          className="fn-lowkey-panel grid grid-cols-1 divide-y divide-chrome-border overflow-hidden rounded-xl border border-chrome-border text-chrome-ink md:grid-cols-3 md:divide-x md:divide-y-0"
+        >
+          {[
+            {
+              step: "01",
+              title: "Retrieve Evidence",
+              detail: "Search filings, market wire, and economic series.",
+              to: "/news",
+              cta: "Explore news",
+            },
+            {
+              step: "02",
+              title: "Verify & Analyze",
+              detail: "Run grounded research with coverage checks.",
+              to: "/assistant",
+              cta: "Open assistant",
+            },
+            {
+              step: "03",
+              title: "Save Cited Briefings",
+              detail: "Compile printable reports linked to publishers.",
+              to: "/reports",
+              cta: "View reports",
+            },
+          ].map((item) => (
+            <Link
+              key={item.step}
+              to={item.to}
+              className="group flex flex-col justify-between gap-3 p-5 transition-colors hover:bg-chrome-surface"
+            >
+              <div>
+                <span className="font-mono text-[11px] font-semibold text-[#3FF3F5]">
+                  {item.step}
+                </span>
+                <h3 className="mt-1.5 text-sm font-semibold text-chrome-ink">{item.title}</h3>
+                <p className="mt-1 text-xs text-chrome-muted">{item.detail}</p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#3FF3F5]">
+                {item.cta}
+                <ArrowRight
+                  className="h-3 w-3 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </span>
+            </Link>
+          ))}
+        </section>
+      </ScrollReveal>
 
       <DisclaimerBanner text="FinNews presents observed news, filings, and official economic series. Macroeconomic indicators are not live market prices, and news sentiment does not predict stock returns." />
     </div>

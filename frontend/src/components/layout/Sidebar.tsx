@@ -19,11 +19,11 @@ function FinNewsLogoMark() {
       className="shrink-0"
       aria-hidden="true"
     >
-      <rect width="32" height="32" rx="8" fill="#18221E" />
-      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" stroke="#303B35" strokeWidth="1.25" />
-      <rect x="8.5" y="18" width="3.2" height="6" rx="1" fill="#68756D" />
-      <rect x="14.4" y="13.5" width="3.2" height="10.5" rx="1" fill="#F5F7F5" />
-      <rect x="20.3" y="8" width="3.2" height="16" rx="1" fill="#176B50" />
+      <rect width="32" height="32" rx="8" fill="#0B0B0C" />
+      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" stroke="#277F78" strokeOpacity="0.75" strokeWidth="1.25" />
+      <rect x="8.5" y="18" width="3.2" height="6" rx="1" fill="#4C7370" />
+      <rect x="14.4" y="13.5" width="3.2" height="10.5" rx="1" fill="#277F78" />
+      <rect x="20.3" y="8" width="3.2" height="16" rx="1" fill="#3FF3F5" />
     </svg>
   );
 }
@@ -100,14 +100,14 @@ export function Sidebar({
                           <>
                             {isActive ? (
                               <span
-                                className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#2e8b6c]"
+                                className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r-full bg-[#3FF3F5]"
                                 aria-hidden="true"
                               />
                             ) : null}
                             <Icon
                               className={`h-4 w-4 shrink-0 transition-colors ${
                                 isActive
-                                  ? "text-[#4aa988]"
+                                  ? "text-[#3FF3F5]"
                                   : "text-chrome-muted group-hover:text-chrome-ink"
                               }`}
                               aria-hidden="true"
@@ -169,7 +169,7 @@ export function Sidebar({
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#111817]/65 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#0B0B0C]/75 backdrop-blur-[2px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

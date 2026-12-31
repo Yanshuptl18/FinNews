@@ -95,7 +95,7 @@ export function CompanyProfilePage() {
                 {p.canonical_name}
               </h2>
               {p.primary_ticker ? (
-                <span className="rounded-md border border-[#2e8b6c]/50 bg-[#176b50]/30 px-2 py-0.5 font-mono text-xs font-semibold text-[#6cd0ad]">
+                <span className="rounded-md border border-[#3FF3F5]/40 bg-[#277F78]/25 px-2 py-0.5 font-mono text-xs font-semibold text-[#3FF3F5]">
                   {p.primary_ticker}
                 </span>
               ) : null}
