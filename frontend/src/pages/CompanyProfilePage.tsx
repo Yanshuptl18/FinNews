@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Bookmark, BookmarkCheck, FileText, Loader2 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
+import { Button } from "../components/ui/Button";
 import {
   CompletenessBadge,
   ConfidenceBadge,
@@ -59,7 +60,7 @@ export function CompanyProfilePage() {
       <div className="space-y-4">
         <Link
           to="/companies"
-          className="inline-flex items-center gap-1 text-xs text-accent-soft hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Companies
         </Link>
@@ -73,231 +74,298 @@ export function CompanyProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to="/companies"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:underline"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Companies
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Analysis period"
-            value={period}
-            onChange={(e) => setPeriod(e.target.value as ResearchPeriod)}
-            className="rounded-lg border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-ink-primary"
-          >
-            <option value="last_24_hours">Last 24 hours</option>
-            <option value="last_7_days">Last 7 days</option>
-            <option value="last_30_days">Last 30 days</option>
-            <option value="last_90_days">Last 90 days</option>
-          </select>
-          <button
-            type="button"
-            onClick={() =>
-              saved
-                ? removeCompany(p.company_id)
-                : addCompany({
-                    companyId: p.company_id,
-                    name: p.canonical_name,
-                    ticker: p.primary_ticker,
-                    sector: p.sector,
-                  })
-            }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-hover"
-          >
-            {saved ? (
-              <>
-                <BookmarkCheck className="h-3.5 w-3.5 text-accent" /> Saved
-              </>
-            ) : (
-              <>
-                <Bookmark className="h-3.5 w-3.5" /> Save to Watchlist
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            disabled={reportMutation.isPending}
-            onClick={() => reportMutation.mutate()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-strong disabled:opacity-60"
-          >
-            {reportMutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <FileText className="h-3.5 w-3.5" />
-            )}
-            Generate Report
-          </button>
+      <Link
+        to="/companies"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:underline"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" /> Back to Companies
+      </Link>
+
+      <section className="overflow-hidden rounded-xl border border-chrome-border bg-chrome text-chrome-ink shadow-card">
+        <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-2xl font-semibold tracking-tight text-chrome-ink">
+                {p.canonical_name}
+              </h2>
+              {p.primary_ticker ? (
+                <span className="rounded-md border border-[#2e8b6c]/50 bg-[#176b50]/30 px-2 py-0.5 font-mono text-xs font-semibold text-[#6cd0ad]">
+                  {p.primary_ticker}
+                </span>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-chrome-muted">
+              {p.exchange ? <span>{p.exchange}</span> : null}
+              {p.sector ? <span>{p.sector}</span> : null}
+              <span>CIK: <span className="font-mono text-chrome-ink">{p.cik ?? "Unavailable"}</span></span>
+              <span>Country: {p.country_code ?? "Unavailable"}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Analysis period"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value as ResearchPeriod)}
+              className="h-9 rounded-lg border border-chrome-border bg-chrome-surface px-3 text-xs text-chrome-ink"
+            >
+              <option value="last_24_hours">Last 24 hours</option>
+              <option value="last_7_days">Last 7 days</option>
+              <option value="last_30_days">Last 30 days</option>
+              <option value="last_90_days">Last 90 days</option>
+            </select>
+            <Button
+              variant="dark"
+              onClick={() =>
+                saved
+                  ? removeCompany(p.company_id)
+                  : addCompany({
+                      companyId: p.company_id,
+                      name: p.canonical_name,
+                      ticker: p.primary_ticker,
+                      sector: p.sector,
+                    })
+              }
+            >
+              {saved ? (
+                <>
+                  <BookmarkCheck className="h-3.5 w-3.5 text-[#4aa988]" /> Saved
+                </>
+              ) : (
+                <>
+                  <Bookmark className="h-3.5 w-3.5" /> Save to Watchlist
+                </>
+              )}
+            </Button>
+            <Button disabled={reportMutation.isPending} onClick={() => reportMutation.mutate()}>
+              {reportMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileText className="h-3.5 w-3.5" />
+              )}
+              Generate Report
+            </Button>
+          </div>
         </div>
-      </div>
+
+        <div className="grid grid-cols-2 divide-x divide-y divide-chrome-border border-t border-chrome-border sm:grid-cols-4 sm:divide-y-0">
+          {[
+            { label: "Documents", value: p.data_coverage.document_count },
+            { label: "Distinct Publishers", value: p.data_coverage.distinct_publishers },
+            { label: "Events Linked", value: p.data_coverage.event_count },
+            { label: "Metrics Extracted", value: p.financial_metrics.length },
+          ].map((stat) => (
+            <div key={stat.label} className="px-5 py-3">
+              <p className="text-[11px] text-chrome-muted">{stat.label}</p>
+              <p className="mt-1 font-mono text-xl font-semibold text-chrome-ink">{stat.value}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <nav
+        aria-label="Profile sections"
+        className="flex flex-wrap gap-2 text-xs"
+      >
+        {[
+          { id: "metrics", label: "Financial Metrics" },
+          { id: "sentiment", label: "Sentiment" },
+          { id: "findings", label: "Risks & Opportunities" },
+          { id: "developments", label: "Developments" },
+          { id: "sources", label: "Sources" },
+        ].map((sec) => (
+          <a
+            key={sec.id}
+            href={`#${sec.id}`}
+            className="rounded-lg border border-border-subtle bg-surface px-3 py-1.5 font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+          >
+            {sec.label}
+          </a>
+        ))}
+      </nav>
 
       {reportMutation.isError ? (
         <ErrorState error={reportMutation.error} title="Report generation failed" />
       ) : null}
 
-      <Card className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold text-ink-primary">{p.canonical_name}</h2>
-          {p.primary_ticker ? <Badge tone="info">{p.primary_ticker}</Badge> : null}
-          {p.exchange ? <Badge tone="neutral">{p.exchange}</Badge> : null}
-          {p.sector ? <Badge tone="neutral">{p.sector}</Badge> : null}
-        </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-ink-muted">
-          <span>CIK: {p.cik ?? "Unavailable"}</span>
-          <span>Country: {p.country_code ?? "Unavailable"}</span>
-          <span>Documents: {p.data_coverage.document_count}</span>
-          <span>Distinct Publishers: {p.data_coverage.distinct_publishers}</span>
-          <span>Events: {p.data_coverage.event_count}</span>
-        </div>
-      </Card>
-
       <DisclaimerBanner text={p.market_price_note} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="space-y-3">
-          <h3 className="text-sm font-semibold text-ink-primary">Extracted Financial Metrics</h3>
-          {!p.financial_metrics.length ? (
-            <EmptyState
-              title="No metrics extracted"
-              description="No structured figures were found in permitted document text for this period."
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border-subtle text-[11px] text-ink-muted">
-                  <tr>
-                    <th className="py-2 pr-2">Metric</th>
-                    <th className="py-2 pr-2">Value</th>
-                    <th className="py-2 pr-2">Period</th>
-                    <th className="py-2 pr-2">Basis</th>
-                    <th className="py-2">Evidence</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-subtle">
-                  {p.financial_metrics.map((m, idx) => (
-                    <tr key={`${m.metric_name}-${m.document_id}-${idx}`}>
-                      <td className="py-2 pr-2 font-medium text-ink-primary">
-                        {humanizeToken(m.metric_name)}
-                      </td>
-                      <td className="py-2 pr-2 font-mono text-ink-secondary">
-                        {m.display_value}
-                        {m.currency ? ` (${m.currency})` : ""}
-                      </td>
-                      <td className="py-2 pr-2 text-ink-muted">{m.reporting_period ?? "—"}</td>
-                      <td className="py-2 pr-2">
-                        <Badge tone={m.value_basis === "actual" ? "success" : "warning"}>
-                          {humanizeToken(m.value_basis)}
-                        </Badge>
-                      </td>
-                      <td className="py-2 font-mono text-[11px] text-accent-soft">
-                        {m.evidence_id}
-                      </td>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Card flush className="lg:col-span-7">
+          <div className="border-b border-border-subtle px-5 py-3.5">
+            <h3 id="metrics" className="text-sm font-semibold text-ink-primary">
+              Extracted Financial Metrics
+            </h3>
+          </div>
+          <div className="p-5">
+            {!p.financial_metrics.length ? (
+              <EmptyState
+                title="No metrics extracted"
+                description="No structured figures were found in permitted document text for this period."
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-border-subtle text-[11px] uppercase tracking-wider text-ink-muted">
+                    <tr>
+                      <th className="py-2.5 pr-3">Metric</th>
+                      <th className="py-2.5 pr-3 text-right">Value</th>
+                      <th className="py-2.5 pr-3">Period</th>
+                      <th className="py-2.5 pr-3">Basis</th>
+                      <th className="py-2.5 text-right">Evidence</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody className="divide-y divide-border-subtle">
+                    {p.financial_metrics.map((m, idx) => (
+                      <tr key={`${m.metric_name}-${m.document_id}-${idx}`}>
+                        <td className="py-2.5 pr-3 font-medium text-ink-primary">
+                          {humanizeToken(m.metric_name)}
+                        </td>
+                        <td className="py-2.5 pr-3 text-right font-mono font-medium text-ink-primary">
+                          {m.display_value}
+                          {m.currency ? ` (${m.currency})` : ""}
+                        </td>
+                        <td className="py-2.5 pr-3 font-mono text-ink-muted">
+                          {m.reporting_period ?? "—"}
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <Badge tone={m.value_basis === "actual" ? "success" : "warning"}>
+                            {humanizeToken(m.value_basis)}
+                          </Badge>
+                        </td>
+                        <td className="py-2.5 text-right font-mono text-[11px] text-accent-soft">
+                          {m.evidence_id}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </Card>
 
-        <Card className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-ink-primary">News Sentiment Intelligence</h3>
+        <Card flush className="lg:col-span-5">
+          <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
+            <h3 id="sentiment" className="text-sm font-semibold text-ink-primary">
+              News Sentiment Intelligence
+            </h3>
             <Badge tone="neutral">{humanizeToken(p.sentiment.recent_trend)}</Badge>
           </div>
-          <SentimentBarChart data={p.sentiment.timeline} height={210} />
-          <p className="text-[11px] text-ink-muted">{p.sentiment.disclaimer}</p>
+          <div className="space-y-3 p-5">
+            <SentimentBarChart data={p.sentiment.timeline} height={210} />
+            <p className="text-[11px] leading-relaxed text-ink-muted">{p.sentiment.disclaimer}</p>
+          </div>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="space-y-3">
-          <h3 className="text-sm font-semibold text-ink-primary">Risk Findings ({p.risks.length})</h3>
-          {!p.risks.length ? (
-            <p className="text-xs text-ink-muted">No evidence-backed risks in this window.</p>
-          ) : (
-            <ul className="space-y-2.5 text-xs">
-              {p.risks.map((r) => (
-                <li
-                  key={r.finding_id}
-                  className="rounded-lg border border-border-subtle bg-surface-elevated/50 p-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-ink-primary">
-                      {humanizeToken(r.category)}
-                    </span>
-                    <ConfidenceBadge value={r.confidence} />
-                  </div>
-                  <p className="mt-1 text-ink-secondary">{r.title}</p>
-                </li>
-              ))}
-            </ul>
-          )}
+      <div id="findings" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card flush>
+          <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
+            <h3 className="text-sm font-semibold text-ink-primary">Risk Findings</h3>
+            <Badge tone={p.risks.length ? "danger" : "neutral"}>{p.risks.length}</Badge>
+          </div>
+          <div className="p-5">
+            {!p.risks.length ? (
+              <p className="text-xs text-ink-muted">No evidence-backed risks in this window.</p>
+            ) : (
+              <ul className="space-y-2.5 text-xs">
+                {p.risks.map((r) => (
+                  <li
+                    key={r.finding_id}
+                    className="rounded-lg border border-border-subtle border-l-2 border-l-negative bg-surface-tint/60 p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-ink-primary">
+                        {humanizeToken(r.category)}
+                      </span>
+                      <ConfidenceBadge value={r.confidence} />
+                    </div>
+                    <p className="mt-1 text-ink-secondary">{r.title}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </Card>
 
-        <Card className="space-y-3">
-          <h3 className="text-sm font-semibold text-ink-primary">
-            Opportunity Findings ({p.opportunities.length})
+        <Card flush>
+          <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
+            <h3 className="text-sm font-semibold text-ink-primary">Opportunity Findings</h3>
+            <Badge tone={p.opportunities.length ? "success" : "neutral"}>
+              {p.opportunities.length}
+            </Badge>
+          </div>
+          <div className="p-5">
+            {!p.opportunities.length ? (
+              <p className="text-xs text-ink-muted">
+                No evidence-backed opportunities in this window.
+              </p>
+            ) : (
+              <ul className="space-y-2.5 text-xs">
+                {p.opportunities.map((o) => (
+                  <li
+                    key={o.finding_id}
+                    className="rounded-lg border border-border-subtle border-l-2 border-l-accent bg-surface-tint/60 p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-ink-primary">
+                        {humanizeToken(o.category)}
+                      </span>
+                      <ConfidenceBadge value={o.confidence} />
+                    </div>
+                    <p className="mt-1 text-ink-secondary">{o.title}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      <Card flush>
+        <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
+          <h3 id="developments" className="text-sm font-semibold text-ink-primary">
+            Recent Developments
           </h3>
-          {!p.opportunities.length ? (
-            <p className="text-xs text-ink-muted">
-              No evidence-backed opportunities in this window.
-            </p>
+          <span className="font-mono text-[11px] text-ink-muted">
+            {p.recent_developments.length} item(s)
+          </span>
+        </div>
+        <div className="px-5">
+          {!p.recent_developments.length ? (
+            <div className="py-5">
+              <EmptyState
+                title="No developments in this window"
+                description="Try expanding the analysis period to inspect earlier coverage."
+              />
+            </div>
           ) : (
-            <ul className="space-y-2.5 text-xs">
-              {p.opportunities.map((o) => (
-                <li
-                  key={o.finding_id}
-                  className="rounded-lg border border-border-subtle bg-surface-elevated/50 p-3"
-                >
+            <ul className="divide-y divide-border-subtle text-xs">
+              {p.recent_developments.map((d) => (
+                <li key={d.document_id} className="py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-ink-primary">
-                      {humanizeToken(o.category)}
+                    <span className="text-ink-muted">
+                      <strong className="text-ink-secondary">{d.publisher}</strong> ·{" "}
+                      {formatDateOnly(d.published_at)}
                     </span>
-                    <ConfidenceBadge value={o.confidence} />
+                    <CompletenessBadge value={d.content_completeness} />
                   </div>
-                  <p className="mt-1 text-ink-secondary">{o.title}</p>
+                  <Link
+                    to={`/news/${d.document_id}`}
+                    className="mt-1 block text-[13px] font-medium text-ink-primary hover:text-accent-soft"
+                  >
+                    {d.title}
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
-        </Card>
-      </div>
-
-      <Card className="space-y-3">
-        <h3 className="text-sm font-semibold text-ink-primary">
-          Recent Developments ({p.recent_developments.length})
-        </h3>
-        {!p.recent_developments.length ? (
-          <EmptyState
-            title="No developments in this window"
-            description="Try expanding the analysis period or ingesting more coverage."
-          />
-        ) : (
-          <ul className="divide-y divide-border-subtle text-xs">
-            {p.recent_developments.map((d) => (
-              <li key={d.document_id} className="py-2.5 first:pt-0 last:pb-0">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-ink-muted">
-                    {d.publisher} · {formatDateOnly(d.published_at)}
-                  </span>
-                  <CompletenessBadge value={d.content_completeness} />
-                </div>
-                <Link
-                  to={`/news/${d.document_id}`}
-                  className="mt-1 block font-medium text-ink-primary hover:text-accent-soft"
-                >
-                  {d.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        </div>
       </Card>
 
       {p.contradictions.length ? (
-        <Card className="space-y-2 border-l-2 border-l-accent">
+        <Card className="space-y-2 border-l-2 border-l-caution bg-caution-muted/40">
           <h3 className="text-sm font-semibold text-ink-primary">
             Detected Contradictions &amp; Differences
           </h3>
@@ -310,7 +378,9 @@ export function CompanyProfilePage() {
       ) : null}
 
       <Card>
-        <CitationsList items={p.references} />
+        <div id="sources">
+          <CitationsList items={p.references} />
+        </div>
       </Card>
 
       <DisclaimerBanner text={p.disclaimer} />

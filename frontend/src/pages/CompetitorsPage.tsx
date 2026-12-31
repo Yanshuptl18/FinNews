@@ -3,10 +3,10 @@ import { useMutation } from "@tanstack/react-query";
 import { Loader2, Plus, X } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
-import {
-  DisclaimerBanner,
-  ErrorState,
-} from "../components/common/StateViews";
+import { Button } from "../components/ui/Button";
+import { PageHeader } from "../components/ui/PageHeader";
+import { fieldLabelClass, inputClass, selectClass } from "../components/ui/FormControls";
+import { DisclaimerBanner, ErrorState } from "../components/common/StateViews";
 import { CitationsList } from "../components/research/CitationsList";
 import { compareCompaniesApi } from "../services/researchApi";
 import type { ResearchPeriod } from "../types/research";
@@ -75,24 +75,22 @@ export function CompetitorsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold text-ink-primary">
-          Competitor Intelligence &amp; Comparison
-        </h2>
-        <p className="mt-0.5 text-xs text-ink-muted">
-          Side-by-side comparison checked for matching periods, currencies, and units.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Peer Benchmarking"
+        title="Competitor Analysis"
+        description="Side-by-side company comparison verified for matching reporting periods, currencies, and units."
+      />
 
       <Card>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-[11px] font-medium text-ink-muted">
-                Add company name, ticker, or CIK (2–4 companies)
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+            <div className="sm:col-span-8">
+              <label htmlFor="competitor-token" className={fieldLabelClass}>
+                Add company name, ticker, or CIK (2 to 4 companies)
               </label>
               <div className="flex gap-2">
                 <input
+                  id="competitor-token"
                   type="text"
                   value={inputToken}
                   onChange={(e) => setInputToken(e.target.value)}
@@ -102,52 +100,63 @@ export function CompetitorsPage() {
                       addCompany();
                     }
                   }}
-                  placeholder="e.g. Microsoft or MSFT"
-                  className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-1.5 text-xs text-ink-primary placeholder:text-ink-muted"
+                  placeholder="e.g. Microsoft, MSFT, or AAPL"
+                  className={inputClass}
                 />
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={addCompany}
                   disabled={companies.length >= 4}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-hover disabled:opacity-40"
+                  className="shrink-0"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
-                </button>
+                </Button>
               </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {companies.map((c) => (
-                  <Badge key={c} tone="info">
-                    {c}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${c}`}
-                      onClick={() => setCompanies((prev) => prev.filter((item) => item !== c))}
-                      className="ml-1 hover:text-accent-soft"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
+              {companies.length ? (
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {companies.map((c) => (
+                    <Badge key={c} tone="success" className="py-1 pl-2.5 pr-1.5">
+                      <span>{c}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${c}`}
+                        onClick={() => setCompanies((prev) => prev.filter((item) => item !== c))}
+                        className="rounded p-0.5 hover:bg-surface/60"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 text-[11px] text-ink-muted">
+                  Add at least 2 companies to run a peer comparison.
+                </p>
+              )}
             </div>
 
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-ink-muted">Period</span>
+            <div className="sm:col-span-4">
+              <label htmlFor="competitor-period" className={fieldLabelClass}>
+                Comparison Period
+              </label>
               <select
+                id="competitor-period"
                 value={period}
                 onChange={(e) => setPeriod(e.target.value as ResearchPeriod)}
-                className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
+                className={selectClass}
               >
                 <option value="last_24_hours">Last 24 hours</option>
                 <option value="last_7_days">Last 7 days</option>
                 <option value="last_30_days">Last 30 days</option>
                 <option value="last_90_days">Last 90 days</option>
               </select>
-            </label>
+            </div>
           </div>
 
-          <div>
-            <p className="mb-1.5 text-[11px] font-medium text-ink-muted">Comparison Dimensions</p>
+          <div className="border-t border-border-subtle pt-4">
+            <p className="mb-2 text-[11px] font-medium text-ink-secondary">
+              Comparison Dimensions ({selectedDims.length} selected)
+            </p>
             <div className="flex flex-wrap gap-1.5">
               {DIMENSION_OPTIONS.map((dim) => {
                 const active = selectedDims.includes(dim);
@@ -156,10 +165,10 @@ export function CompetitorsPage() {
                     key={dim}
                     type="button"
                     onClick={() => toggleDim(dim)}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       active
-                        ? "border-accent bg-accent-muted text-ink-primary"
-                        : "border-border-subtle bg-surface-elevated text-ink-muted hover:text-ink-primary"
+                        ? "border-accent-border bg-accent-muted text-accent-soft"
+                        : "border-border-subtle bg-surface-tint text-ink-muted hover:border-border-strong hover:text-ink-primary"
                     }`}
                   >
                     {humanizeToken(dim)}
@@ -169,7 +178,7 @@ export function CompetitorsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
             <label className="inline-flex items-center gap-2 text-xs text-ink-secondary">
               <input
                 type="checkbox"
@@ -179,14 +188,10 @@ export function CompetitorsPage() {
               />
               Include same-sector candidates (not labeled direct competitors)
             </label>
-            <button
-              type="submit"
-              disabled={companies.length < 2 || mutation.isPending}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-strong disabled:opacity-50"
-            >
+            <Button type="submit" disabled={companies.length < 2 || mutation.isPending}>
               {mutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               Compare Companies
-            </button>
+            </Button>
           </div>
         </form>
       </Card>
@@ -196,32 +201,34 @@ export function CompetitorsPage() {
       ) : null}
 
       {res?.status === "ambiguous_company" ? (
-        <Card className="space-y-3 border-l-2 border-l-accent">
+        <Card className="space-y-3 border-l-2 border-l-caution bg-caution-muted/30">
           <h3 className="text-sm font-semibold text-ink-primary">
             Ambiguous company match for &ldquo;{res.unresolved_token}&rdquo;
           </h3>
           <p className="text-xs text-ink-secondary">{res.message}</p>
-          <ul className="space-y-1.5 text-xs">
+          <ul className="space-y-2 text-xs">
             {(res.candidates ?? []).map((cand) => (
               <li
                 key={cand.company_id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-elevated p-2.5"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2.5"
               >
                 <span>
                   <strong className="text-ink-primary">{cand.canonical_name}</strong>{" "}
-                  ({cand.primary_ticker ?? "—"} · {cand.exchange ?? "—"})
+                  <span className="text-ink-muted">
+                    ({cand.primary_ticker ?? "—"} · {cand.exchange ?? "—"})
+                  </span>
                 </span>
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     setCompanies((prev) =>
                       prev.map((p) => (p === res.unresolved_token ? String(cand.company_id) : p))
                     );
                   }}
-                  className="text-xs font-medium text-accent-soft hover:underline"
                 >
                   Use ID {cand.company_id}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -230,101 +237,136 @@ export function CompetitorsPage() {
 
       {res && res.status === "completed" ? (
         <div className="space-y-6">
-          <Card className="space-y-2">
-            <h3 className="text-sm font-semibold text-ink-primary">Executive Summary</h3>
-            <p className="text-xs leading-relaxed text-ink-secondary">{res.executive_summary}</p>
-            <p className="text-[11px] text-ink-muted">
+          <Card variant="dark" className="space-y-2 border-chrome-border">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4aa988]">
+              Executive Summary
+            </p>
+            <p className="text-[13px] leading-relaxed text-chrome-ink">{res.executive_summary}</p>
+            <p className="text-[11px] text-chrome-muted">
               No unsupported investment winner rankings are produced.
             </p>
           </Card>
 
-          <Card className="space-y-3">
-            <h3 className="text-sm font-semibold text-ink-primary">
-              Metric Compatibility Table
-            </h3>
-            {!res.metric_comparison_table?.length ? (
-              <p className="text-xs text-ink-muted">
-                No structured financial metrics were extracted for the selected companies in this
-                period.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {res.metric_comparison_table.map((row) => (
-                  <div
-                    key={row.metric_name}
-                    className="rounded-lg border border-border-subtle bg-surface-elevated/50 p-3 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-ink-primary">
-                        {humanizeToken(row.metric_name)}
-                      </span>
-                      <Badge tone={row.compatible ? "success" : "warning"}>
-                        {row.compatible ? "Compatible" : "Incompatible — displayed separately"}
-                      </Badge>
-                    </div>
-                    <p className="mt-1 text-[11px] text-ink-muted">{row.compatibility_reason}</p>
-                    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                      {row.entries.map((entry) => (
-                        <div
-                          key={entry.company_id}
-                          className="rounded border border-border-subtle bg-surface p-2"
-                        >
-                          <p className="font-medium text-ink-primary">{entry.company_name}</p>
-                          {entry.available ? (
-                            <p className="mt-0.5 font-mono text-ink-secondary">
-                              {entry.display_value}
-                              {entry.currency ? ` ${entry.currency}` : ""} ·{" "}
-                              {entry.reporting_period ?? "period?"} · {entry.value_basis}
-                            </p>
-                          ) : (
-                            <p className="mt-0.5 italic text-ink-muted">
-                              {entry.note ?? "Unavailable"}
-                            </p>
-                          )}
+          <Card flush className="overflow-hidden">
+            <div className="border-b border-border-subtle px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-ink-primary">
+                Metric Compatibility Matrix
+              </h3>
+            </div>
+            <div className="p-5">
+              {!res.metric_comparison_table?.length ? (
+                <p className="text-xs text-ink-muted">
+                  No structured financial metrics were extracted for the selected companies in this
+                  period.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {res.metric_comparison_table.map((row) => (
+                    <div
+                      key={row.metric_name}
+                      className="overflow-hidden rounded-lg border border-border-subtle"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-tint px-4 py-2.5 text-xs">
+                        <div>
+                          <span className="font-semibold text-ink-primary">
+                            {humanizeToken(row.metric_name)}
+                          </span>
+                          <span className="ml-2 text-[11px] text-ink-muted">
+                            {row.compatibility_reason}
+                          </span>
                         </div>
-                      ))}
+                        <Badge tone={row.compatible ? "success" : "warning"}>
+                          {row.compatible ? "Compatible" : "Separate basis"}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-1 divide-y divide-border-subtle sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-3">
+                        {row.entries.map((entry) => (
+                          <div key={entry.company_id} className="bg-surface px-4 py-3 text-xs">
+                            <p className="font-medium text-ink-secondary">{entry.company_name}</p>
+                            {entry.available ? (
+                              <>
+                                <p className="mt-1 font-mono text-sm font-semibold text-ink-primary">
+                                  {entry.display_value}
+                                  {entry.currency ? ` ${entry.currency}` : ""}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-ink-muted">
+                                  {entry.reporting_period ?? "period N/A"} ·{" "}
+                                  {humanizeToken(entry.value_basis)}
+                                </p>
+                              </>
+                            ) : (
+                              <p className="mt-1 italic text-ink-muted">
+                                {entry.note ?? "Unavailable"}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </Card>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card className="space-y-2">
-              <h3 className="text-sm font-semibold text-ink-primary">Observed Sentiment</h3>
-              <div className="space-y-2 text-xs">
-                {Object.entries(res.sentiment_by_company ?? {}).map(([name, sent]) => (
-                  <div
-                    key={name}
-                    className="rounded-lg border border-border-subtle bg-surface-elevated/50 p-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-ink-primary">{name}</span>
-                      <Badge tone="neutral">{humanizeToken(sent.recent_trend)}</Badge>
+            <Card flush>
+              <div className="border-b border-border-subtle px-5 py-3.5">
+                <h3 className="text-sm font-semibold text-ink-primary">Observed Sentiment</h3>
+              </div>
+              <div className="space-y-3 p-5 text-xs">
+                {Object.entries(res.sentiment_by_company ?? {}).map(([name, sent]) => {
+                  const total = Math.max(sent.total, 1);
+                  return (
+                    <div
+                      key={name}
+                      className="space-y-2 rounded-lg border border-border-subtle bg-surface-tint/60 p-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-ink-primary">{name}</span>
+                        <Badge tone="neutral">{humanizeToken(sent.recent_trend)}</Badge>
+                      </div>
+                      <div className="flex h-2 overflow-hidden rounded-full bg-surface-hover">
+                        <div
+                          className="bg-[var(--fn-chart-positive)]"
+                          style={{ width: `${(sent.positive / total) * 100}%` }}
+                        />
+                        <div
+                          className="bg-[var(--fn-chart-neutral)]"
+                          style={{ width: `${(sent.neutral / total) * 100}%` }}
+                        />
+                        <div
+                          className="bg-[var(--fn-chart-negative)]"
+                          style={{ width: `${(sent.negative / total) * 100}%` }}
+                        />
+                      </div>
+                      <p className="font-mono text-[11px] text-ink-muted">
+                        +{sent.positive} pos · {sent.neutral} neu · -{sent.negative} neg (n=
+                        {sent.total})
+                      </p>
                     </div>
-                    <p className="mt-1 font-mono text-[11px] text-ink-secondary">
-                      +{sent.positive} pos · {sent.neutral} neu · -{sent.negative} neg (n=
-                      {sent.total})
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </Card>
 
-            <Card className="space-y-2">
-              <h3 className="text-sm font-semibold text-ink-primary">
-                Contradictions &amp; Missing Information
-              </h3>
-              {!res.contradictions_and_missing?.length ? (
-                <p className="text-xs text-ink-muted">None flagged.</p>
-              ) : (
-                <ul className="list-disc space-y-1 pl-4 text-xs text-ink-secondary">
-                  {res.contradictions_and_missing.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-              )}
+            <Card flush>
+              <div className="border-b border-border-subtle px-5 py-3.5">
+                <h3 className="text-sm font-semibold text-ink-primary">
+                  Contradictions &amp; Missing Information
+                </h3>
+              </div>
+              <div className="p-5">
+                {!res.contradictions_and_missing?.length ? (
+                  <p className="text-xs text-ink-muted">No contradictions or data gaps flagged.</p>
+                ) : (
+                  <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-ink-secondary">
+                    {res.contradictions_and_missing.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </Card>
           </div>
 
@@ -333,11 +375,14 @@ export function CompetitorsPage() {
               <h3 className="text-sm font-semibold text-ink-primary">
                 Same-Sector Database Candidates
               </h3>
-              <ul className="space-y-1 text-xs text-ink-secondary">
+              <ul className="divide-y divide-border-subtle text-xs text-ink-secondary">
                 {res.sector_candidates_note.map((sc) => (
-                  <li key={sc.company_id}>
-                    <strong>{sc.canonical_name}</strong> ({sc.primary_ticker ?? "—"}) —{" "}
-                    <span className="text-ink-muted">{sc.relationship_note}</span>
+                  <li key={sc.company_id} className="py-2 first:pt-0 last:pb-0">
+                    <strong className="text-ink-primary">{sc.canonical_name}</strong>{" "}
+                    <span className="font-mono text-ink-muted">
+                      ({sc.primary_ticker ?? "—"})
+                    </span>{" "}
+                    — <span className="text-ink-muted">{sc.relationship_note}</span>
                   </li>
                 ))}
               </ul>

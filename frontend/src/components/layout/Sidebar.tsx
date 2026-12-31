@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { NAV_GROUPS } from "../../config/navigation";
 
 interface SidebarProps {
@@ -9,6 +9,25 @@ interface SidebarProps {
   onToggleCollapse: () => void;
 }
 
+function FinNewsLogoMark() {
+  return (
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 32 32"
+      fill="none"
+      className="shrink-0"
+      aria-hidden="true"
+    >
+      <rect width="32" height="32" rx="8" fill="#18221E" />
+      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" stroke="#303B35" strokeWidth="1.25" />
+      <rect x="8.5" y="18" width="3.2" height="6" rx="1" fill="#68756D" />
+      <rect x="14.4" y="13.5" width="3.2" height="10.5" rx="1" fill="#F5F7F5" />
+      <rect x="20.3" y="8" width="3.2" height="16" rx="1" fill="#176B50" />
+    </svg>
+  );
+}
+
 export function Sidebar({
   mobileOpen,
   onCloseMobile,
@@ -16,23 +35,21 @@ export function Sidebar({
   onToggleCollapse,
 }: SidebarProps) {
   const navContent = (
-    <div className="flex h-full flex-col bg-surface">
-      <div className="flex h-16 items-center justify-between border-b border-border-subtle px-4">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-canvas text-sm font-bold text-ink-primary">
-            F
-            <span
-              className="absolute bottom-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-accent"
-              aria-hidden="true"
-            />
-          </div>
+    <div className="flex h-full flex-col bg-chrome text-chrome-ink">
+      <div
+        className={`flex h-14 shrink-0 items-center border-b border-chrome-border px-4 ${
+          collapsed ? "justify-center px-2" : "justify-between"
+        }`}
+      >
+        <div className="flex items-center gap-2.5 overflow-hidden">
+          <FinNewsLogoMark />
           {!collapsed ? (
-            <div className="min-w-0">
-              <span className="block truncate text-[15px] font-semibold tracking-tight text-ink-primary">
+            <div className="min-w-0 leading-tight">
+              <span className="block truncate text-[15px] font-semibold tracking-tight text-chrome-ink">
                 FinNews
               </span>
-              <span className="block truncate text-[10px] font-medium uppercase tracking-[0.14em] text-ink-muted">
-                Financial Research
+              <span className="block truncate text-[10px] font-medium uppercase tracking-[0.14em] text-chrome-muted">
+                Intelligence
               </span>
             </div>
           ) : null}
@@ -41,22 +58,27 @@ export function Sidebar({
           type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation menu"
-          className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-hover hover:text-ink-primary lg:hidden"
+          className="rounded-md p-1.5 text-chrome-muted hover:bg-chrome-surface hover:text-chrome-ink lg:hidden"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-5">
+      <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-2.5 py-5">
         <div className="space-y-6">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.title}>
+          {NAV_GROUPS.map((group, groupIndex) => (
+            <div
+              key={group.title}
+              className={
+                groupIndex > 0 && collapsed ? "border-t border-chrome-border pt-4" : undefined
+              }
+            >
               {!collapsed ? (
-                <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                <p className="mb-2 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-chrome-muted">
                   {group.title}
                 </p>
               ) : null}
-              <ul className="space-y-1">
+              <ul className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -67,18 +89,26 @@ export function Sidebar({
                         onClick={onCloseMobile}
                         title={collapsed ? item.label : undefined}
                         className={({ isActive }) =>
-                          `relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-all duration-150 ${
+                          `group relative flex items-center gap-2.5 rounded-lg py-2 text-[13px] font-medium transition-colors duration-150 ${
                             isActive
-                              ? "border-l-2 border-accent bg-surface-hover text-ink-primary"
-                              : "border-l-2 border-transparent text-ink-muted hover:bg-surface-tint hover:text-ink-primary"
-                          } ${collapsed ? "justify-center px-2" : ""}`
+                              ? "bg-chrome-surface text-chrome-ink"
+                              : "text-chrome-muted hover:bg-chrome-hover hover:text-chrome-ink"
+                          } ${collapsed ? "justify-center px-2" : "px-2.5"}`
                         }
                       >
                         {({ isActive }) => (
                           <>
+                            {isActive ? (
+                              <span
+                                className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#2e8b6c]"
+                                aria-hidden="true"
+                              />
+                            ) : null}
                             <Icon
-                              className={`h-4 w-4 shrink-0 ${
-                                isActive ? "text-accent-soft" : "text-ink-muted"
+                              className={`h-4 w-4 shrink-0 transition-colors ${
+                                isActive
+                                  ? "text-[#4aa988]"
+                                  : "text-chrome-muted group-hover:text-chrome-ink"
                               }`}
                               aria-hidden="true"
                             />
@@ -95,27 +125,22 @@ export function Sidebar({
         </div>
       </nav>
 
-      <div className="border-t border-border-subtle p-3">
+      <div className="shrink-0 border-t border-chrome-border p-2.5">
         <button
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="hidden w-full items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface-tint px-3 py-2 text-[11px] font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary lg:flex"
+          className={`hidden w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-chrome-muted hover:bg-chrome-surface hover:text-chrome-ink lg:flex ${
+            collapsed ? "justify-center" : "justify-between"
+          }`}
         >
+          {!collapsed ? <span>Collapse sidebar</span> : null}
           {collapsed ? (
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <PanelLeftOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
           ) : (
-            <>
-              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Collapse</span>
-            </>
+            <PanelLeftClose className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
         </button>
-        {!collapsed ? (
-          <p className="mt-2.5 text-center text-[10px] font-medium text-ink-muted">
-            Global Intelligence Suite
-          </p>
-        ) : null}
       </div>
     </div>
   );
@@ -123,8 +148,8 @@ export function Sidebar({
   return (
     <>
       <aside
-        className={`hidden shrink-0 border-r border-border-subtle bg-surface transition-[width] duration-200 lg:block ${
-          collapsed ? "w-[72px]" : "w-64"
+        className={`hidden shrink-0 border-r border-chrome-border bg-chrome transition-[width] duration-200 ease-out lg:block ${
+          collapsed ? "w-[68px]" : "w-[244px]"
         }`}
       >
         <div className="sticky top-0 h-screen">{navContent}</div>
@@ -133,11 +158,11 @@ export function Sidebar({
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#111817]/65 backdrop-blur-[2px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 h-full w-64 border-r border-border-subtle bg-surface shadow-2xl">
+          <aside className="relative z-10 h-full w-[260px] border-r border-chrome-border bg-chrome shadow-modal">
             {navContent}
           </aside>
         </div>

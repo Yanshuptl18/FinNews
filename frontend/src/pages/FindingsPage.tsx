@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
+import { Button } from "../components/ui/Button";
+import { PageHeader } from "../components/ui/PageHeader";
+import { fieldLabelClass, inputClass, selectClass } from "../components/ui/FormControls";
 import {
   ConfidenceBadge,
   DisclaimerBanner,
@@ -46,52 +50,59 @@ export function FindingsPage({ mode }: { mode: "risk" | "opportunity" }) {
   );
   const categories = Array.from(new Set((query.data?.items ?? []).map((i) => i.category)));
 
-  const title = mode === "risk" ? "Risk Intelligence" : "Opportunity Intelligence";
+  const isRisk = mode === "risk";
+  const title = isRisk ? "Risk Intelligence" : "Opportunity Intelligence";
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-lg font-semibold text-ink-primary">{title}</h2>
-        <p className="mt-0.5 text-xs text-ink-muted">
-          Evidence-backed, event-deduplicated {mode} findings for a selected company.
-        </p>
-      </div>
-
-      <DisclaimerBanner text="Confidence categories reflect strength and independence of stored evidence — NOT probability of a financial or stock-price outcome. No cross-company findings feed exists in the backend; select a company ID to inspect findings." />
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={isRisk ? "Risk Screener" : "Signal Screener"}
+        title={title}
+        description={`Evidence-backed, event-deduplicated ${mode} findings extracted for a selected company.`}
+      />
 
       <Card className="p-4">
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">Company ID</span>
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div className="sm:col-span-3">
+            <label htmlFor="findings-company-id" className={fieldLabelClass}>
+              Company ID
+            </label>
             <input
+              id="findings-company-id"
               type="number"
               min={1}
               required
               value={companyIdInput}
               onChange={(e) => setCompanyIdInput(e.target.value)}
               placeholder="e.g. 1"
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
+              className={inputClass}
             />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">Period</span>
+          </div>
+          <div className="sm:col-span-3">
+            <label htmlFor="findings-period" className={fieldLabelClass}>
+              Analysis Period
+            </label>
             <select
+              id="findings-period"
               value={period}
               onChange={(e) => setPeriod(e.target.value as ResearchPeriod)}
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
+              className={selectClass}
             >
               <option value="last_24_hours">Last 24 hours</option>
               <option value="last_7_days">Last 7 days</option>
               <option value="last_30_days">Last 30 days</option>
               <option value="last_90_days">Last 90 days</option>
             </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">Category</span>
+          </div>
+          <div className="sm:col-span-4">
+            <label htmlFor="findings-category" className={fieldLabelClass}>
+              Category Filter
+            </label>
             <select
+              id="findings-category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
+              className={selectClass}
             >
               <option value="">All categories</option>
               {categories.map((cat) => (
@@ -100,14 +111,11 @@ export function FindingsPage({ mode }: { mode: "risk" | "opportunity" }) {
                 </option>
               ))}
             </select>
-          </label>
-          <div className="flex items-end">
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-strong"
-            >
+          </div>
+          <div className="flex items-end sm:col-span-2">
+            <Button type="submit" className="w-full">
               Load Findings
-            </button>
+            </Button>
           </div>
         </form>
       </Card>
@@ -115,7 +123,15 @@ export function FindingsPage({ mode }: { mode: "risk" | "opportunity" }) {
       {activeCompanyId === null ? (
         <EmptyState
           title="Select a company ID"
-          description="Enter a numeric company ID from the Companies directory to load evidence-grounded findings."
+          description="Enter a numeric company ID from the Companies directory to inspect evidence-backed findings."
+          action={
+            <Link
+              to="/companies"
+              className="inline-flex h-8 items-center rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-ink-primary hover:bg-surface-tint"
+            >
+              Browse Companies
+            </Link>
+          }
         />
       ) : query.isLoading ? (
         <LoadingSkeleton rows={4} />
@@ -127,40 +143,78 @@ export function FindingsPage({ mode }: { mode: "risk" | "opportunity" }) {
           description="No stored evidence matched the selected company and time window."
         />
       ) : (
-        <div className="space-y-4">
-          {items.map((item) => (
-            <Card key={item.finding_id} className="space-y-3 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={mode === "risk" ? "danger" : "success"}>
-                    {humanizeToken(item.category)}
-                  </Badge>
-                  <span className="text-[11px] text-ink-muted">{item.subject_label}</span>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+            <span>
+              Showing <strong className="font-mono text-ink-primary">{items.length}</strong>{" "}
+              {mode} finding(s) for company ID{" "}
+              <strong className="font-mono text-ink-primary">{activeCompanyId}</strong>
+            </span>
+            <span>{humanizeToken(period)}</span>
+          </div>
+
+          <div className="space-y-3">
+            {items.map((item) => (
+              <Card
+                key={item.finding_id}
+                className={`space-y-3 border-l-2 p-5 ${
+                  isRisk ? "border-l-negative" : "border-l-accent"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={isRisk ? "danger" : "success"}>
+                      {humanizeToken(item.category)}
+                    </Badge>
+                    <span className="text-xs font-medium text-ink-muted">{item.subject_label}</span>
+                  </div>
+                  <ConfidenceBadge value={item.confidence} />
                 </div>
-                <ConfidenceBadge value={item.confidence} />
-              </div>
-              <h3 className="text-sm font-semibold text-ink-primary">{item.title}</h3>
-              <p className="text-xs text-ink-secondary">{item.description}</p>
-              <div className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-ink-muted">
-                <span>First observed: {formatDateOnly(item.first_observed_at)}</span>
-                <span>Latest observed: {formatDateOnly(item.latest_observed_at)}</span>
-                <span>
-                  Sources: {item.independent_source_count} independent / {item.document_count} doc(s)
-                </span>
-              </div>
-              {item.contradictory_evidence.length ? (
-                <div className="rounded-lg border border-border-subtle border-l-2 border-l-accent bg-surface-tint p-2.5 text-[11px] text-ink-secondary">
-                  <strong>Contradictory evidence:</strong> {item.contradictory_evidence.join(" ")}
+
+                <div>
+                  <h3 className="text-[15px] font-semibold text-ink-primary">{item.title}</h3>
+                  <p className="mt-1 text-[13px] leading-relaxed text-ink-secondary">
+                    {item.description}
+                  </p>
                 </div>
-              ) : null}
-              {item.monitoring_indicators.length ? (
-                <div className="text-[11px] text-ink-muted">
-                  <strong className="text-ink-secondary">Monitor:</strong>{" "}
-                  {item.monitoring_indicators.join(" · ")}
+
+                <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-border-subtle pt-3 text-[11px] text-ink-muted">
+                  <span>
+                    First observed:{" "}
+                    <span className="font-mono text-ink-secondary">
+                      {formatDateOnly(item.first_observed_at)}
+                    </span>
+                  </span>
+                  <span>
+                    Latest observed:{" "}
+                    <span className="font-mono text-ink-secondary">
+                      {formatDateOnly(item.latest_observed_at)}
+                    </span>
+                  </span>
+                  <span>
+                    Corroboration:{" "}
+                    <span className="font-mono text-ink-secondary">
+                      {item.independent_source_count} independent / {item.document_count} doc(s)
+                    </span>
+                  </span>
                 </div>
-              ) : null}
-            </Card>
-          ))}
+
+                {item.contradictory_evidence.length ? (
+                  <div className="rounded-lg border border-caution-border bg-caution-muted p-3 text-xs text-ink-secondary">
+                    <strong className="text-ink-primary">Contradictory evidence:</strong>{" "}
+                    {item.contradictory_evidence.join(" ")}
+                  </div>
+                ) : null}
+
+                {item.monitoring_indicators.length ? (
+                  <div className="text-xs text-ink-muted">
+                    <strong className="text-ink-secondary">Monitor:</strong>{" "}
+                    {item.monitoring_indicators.join(" · ")}
+                  </div>
+                ) : null}
+              </Card>
+            ))}
+          </div>
 
           {query.data?.references.length ? (
             <Card>
@@ -169,6 +223,8 @@ export function FindingsPage({ mode }: { mode: "risk" | "opportunity" }) {
           ) : null}
         </div>
       )}
+
+      <DisclaimerBanner text="Confidence labels reflect the strength and independence of stored evidence, not the probability of a financial or stock-price outcome." />
     </div>
   );
 }

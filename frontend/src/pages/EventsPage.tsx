@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
+import { Button } from "../components/ui/Button";
+import { PageHeader } from "../components/ui/PageHeader";
+import { fieldLabelClass, inputClass, selectClass } from "../components/ui/FormControls";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../components/common/StateViews";
 import { fetchResearchEvents } from "../services/eventApi";
 import { formatDateOnly, humanizeToken } from "../utils/format";
@@ -64,18 +67,19 @@ export function EventsPage() {
   });
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-lg font-semibold text-ink-primary">Event Intelligence</h2>
-        <p className="mt-0.5 text-xs text-ink-muted">
-          Clustered financial events detected across ingested news and filings.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Event Timeline"
+        title="Financial Events"
+        description="Clustered corporate, regulatory, and macroeconomic events detected across ingested sources."
+      />
 
       <Card className="p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">Category</span>
+          <div>
+            <label htmlFor="events-category" className={fieldLabelClass}>
+              Category
+            </label>
             <select
               id="events-category"
               name="eventType"
@@ -84,7 +88,7 @@ export function EventsPage() {
                 setEventType(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
+              className={selectClass}
             >
               <option value="">All categories</option>
               {EVENT_CATEGORIES.map((cat) => (
@@ -93,9 +97,11 @@ export function EventsPage() {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">Company ID</span>
+          </div>
+          <div>
+            <label htmlFor="events-company-id" className={fieldLabelClass}>
+              Company ID
+            </label>
             <input
               id="events-company-id"
               name="companyId"
@@ -106,12 +112,14 @@ export function EventsPage() {
                 setCompanyId(e.target.value);
                 setPage(1);
               }}
-              placeholder="Optional ID"
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
+              placeholder="Optional numeric ID"
+              className={inputClass}
             />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">Since</span>
+          </div>
+          <div>
+            <label htmlFor="events-since" className={fieldLabelClass}>
+              Since
+            </label>
             <input
               id="events-since"
               name="since"
@@ -121,11 +129,13 @@ export function EventsPage() {
                 setSince(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
+              className={inputClass}
             />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">Until</span>
+          </div>
+          <div>
+            <label htmlFor="events-until" className={fieldLabelClass}>
+              Until
+            </label>
             <input
               id="events-until"
               name="until"
@@ -135,9 +145,9 @@ export function EventsPage() {
                 setUntil(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
+              className={inputClass}
             />
-          </label>
+          </div>
         </div>
       </Card>
 
@@ -148,53 +158,70 @@ export function EventsPage() {
       ) : !query.data?.items.length ? (
         <EmptyState
           title="No events found"
-          description="No clustered financial events match your filters."
+          description="No clustered financial events match your selected filters."
         />
       ) : (
-        <div className="space-y-3">
-          {query.data.items.map((ev) => (
-            <Card key={ev.id} className="p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone="info">{humanizeToken(ev.event_type)}</Badge>
-                  <Badge tone="neutral">{humanizeToken(ev.status)}</Badge>
-                  <span className="text-[11px] text-ink-muted">
-                    {formatDateOnly(ev.event_date)}
-                  </span>
-                </div>
-                <span className="font-mono text-[11px] text-ink-muted">
-                  {ev.document_count} linked doc(s)
-                </span>
-              </div>
-              <Link
-                to={`/events/${ev.id}`}
-                className="mt-2 block text-sm font-semibold text-ink-primary hover:text-accent-soft"
-              >
-                {ev.title}
-              </Link>
-              {ev.description ? (
-                <p className="mt-1 text-xs text-ink-secondary">{ev.description}</p>
-              ) : null}
-            </Card>
-          ))}
+        <div className="space-y-4">
+          <Card flush className="px-5 py-6 sm:px-7">
+            <ol className="relative space-y-6 border-l border-border-strong pl-6">
+              {query.data.items.map((ev) => (
+                <li key={ev.id} className="relative">
+                  <span
+                    className="absolute -left-[29px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent"
+                    aria-hidden="true"
+                  />
+                  <div className="rounded-lg border border-border-subtle bg-surface-tint/40 p-4 transition-colors hover:border-border-strong hover:bg-surface-tint">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[11px] font-semibold text-ink-secondary">
+                          {formatDateOnly(ev.event_date)}
+                        </span>
+                        <Badge tone="success">{humanizeToken(ev.event_type)}</Badge>
+                        <Badge tone="neutral">{humanizeToken(ev.status)}</Badge>
+                      </div>
+                      <span className="font-mono text-[11px] text-ink-muted">
+                        {ev.document_count} linked doc(s)
+                      </span>
+                    </div>
+                    <Link
+                      to={`/events/${ev.id}`}
+                      className="mt-2 block text-[15px] font-semibold leading-snug text-ink-primary hover:text-accent-soft"
+                    >
+                      {ev.title}
+                    </Link>
+                    {ev.description ? (
+                      <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                        {ev.description}
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Card>
 
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs hover:bg-surface-hover disabled:opacity-40"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" /> Prev
-            </button>
-            <button
-              type="button"
-              disabled={!query.data.has_next}
-              onClick={() => setPage((p) => p + 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs hover:bg-surface-hover disabled:opacity-40"
-            >
-              Next <ChevronRight className="h-3.5 w-3.5" />
-            </button>
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-xs text-ink-muted">
+              Page {query.data.page} · {query.data.total.toLocaleString("en-US")} event(s)
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft className="h-3.5 w-3.5" /> Prev
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={!query.data.has_next}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
         </div>
       )}

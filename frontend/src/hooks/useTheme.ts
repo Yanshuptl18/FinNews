@@ -13,7 +13,7 @@ function readInitialTheme(): ThemeMode {
   } catch {
     // Ignore storage access errors (private browsing, restricted iframe).
   }
-  return "dark";
+  return "light";
 }
 
 export function useTheme() {

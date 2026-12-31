@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, CalendarClock, FileText, Newspaper, Search, X } from "lucide-react";
+import { ArrowRight, Building2, CalendarClock, FileText, Newspaper, Search, X } from "lucide-react";
 import { fetchNews } from "../../services/newsApi";
 import { fetchCompanies } from "../../services/companyApi";
 import { fetchResearchEvents } from "../../services/eventApi";
 import { fetchReports } from "../../services/reportsApi";
-import { formatDateOnly } from "../../utils/format";
+import { formatDateOnly, humanizeToken } from "../../utils/format";
 
 export function GlobalSearchModal({
   open,
@@ -20,7 +20,7 @@ export function GlobalSearchModal({
   const [debounced, setDebounced] = useState("");
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(input.trim()), 300);
+    const timer = window.setTimeout(() => setDebounced(input.trim()), 260);
     return () => window.clearTimeout(timer);
   }, [input]);
 
@@ -90,32 +90,35 @@ export function GlobalSearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-16 backdrop-blur-[2px] sm:pt-24"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#111817]/70 px-4 pt-16 backdrop-blur-[2px] sm:pt-24"
       role="dialog"
       aria-modal="true"
       aria-label="Global FinNews search"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-2xl"
+        className="w-full max-w-2xl animate-modal-in overflow-hidden rounded-xl border border-border-strong bg-surface shadow-modal"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-border-subtle bg-surface-tint/60 px-4 py-3.5">
-          <Search className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+        <div className="flex items-center gap-3 border-b border-chrome-border bg-chrome px-4 py-3.5 text-chrome-ink">
+          <Search className="h-4 w-4 shrink-0 text-[#4aa988]" aria-hidden="true" />
           <input
             autoFocus
             type="search"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Search companies, news headlines, events, or reports..."
+            placeholder="Search companies, headlines, events, or saved reports..."
             aria-label="Search query"
-            className="w-full bg-transparent text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none"
+            className="w-full bg-transparent text-sm text-chrome-ink placeholder:text-chrome-muted focus:shadow-none focus:outline-none"
           />
+          <kbd className="hidden rounded border border-chrome-border bg-chrome-surface px-1.5 py-0.5 font-mono text-[10px] text-chrome-muted sm:inline">
+            Esc
+          </kbd>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="rounded p-1 text-ink-muted hover:bg-surface-hover hover:text-ink-primary"
+            className="rounded-md p-1 text-chrome-muted hover:bg-chrome-surface hover:text-chrome-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -123,83 +126,105 @@ export function GlobalSearchModal({
 
         <div className="max-h-[65vh] overflow-y-auto p-4 text-xs">
           {debounced.length < 2 ? (
-            <p className="py-6 text-center text-ink-muted">
-              Type at least 2 characters to search stored FinNews data.
-            </p>
+            <div className="space-y-4 py-4">
+              <p className="text-center text-ink-muted">
+                Type at least 2 characters to search across FinNews records.
+              </p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  { label: "Companies", path: "/companies", icon: Building2 },
+                  { label: "Financial News", path: "/news", icon: Newspaper },
+                  { label: "Events", path: "/events", icon: CalendarClock },
+                  { label: "Reports", path: "/reports", icon: FileText },
+                ].map((quick) => {
+                  const Icon = quick.icon;
+                  return (
+                    <button
+                      key={quick.path}
+                      type="button"
+                      onClick={() => goTo(quick.path)}
+                      className="flex flex-col items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-tint px-3 py-3 text-[11px] font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+                    >
+                      <Icon className="h-4 w-4 text-accent-soft" aria-hidden="true" />
+                      {quick.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           ) : isLoading ? (
-            <p className="py-6 text-center text-ink-muted">Searching...</p>
+            <p className="py-8 text-center text-ink-muted">Searching intelligence records...</p>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-5">
               <section>
-                <h4 className="mb-1.5 flex items-center gap-1.5 font-semibold uppercase tracking-wider text-ink-muted">
+                <h4 className="mb-1.5 flex items-center gap-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                   <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Companies
                 </h4>
                 {companiesQuery.data?.items.length ? (
-                  <ul className="space-y-1">
+                  <ul className="space-y-0.5">
                     {companiesQuery.data.items.map((c) => (
                       <li key={c.id}>
                         <button
                           type="button"
                           onClick={() => goTo(`/companies/${c.id}`)}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-surface-hover"
+                          className="group flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-surface-tint"
                         >
-                          <span className="font-medium text-ink-primary">
-                            {c.canonical_name}
-                          </span>
-                          <span className="font-mono text-[11px] text-ink-muted">
+                          <span className="font-medium text-ink-primary">{c.canonical_name}</span>
+                          <span className="inline-flex items-center gap-2 font-mono text-[11px] text-ink-muted">
                             {c.primary_ticker ?? "No ticker"}
+                            <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100" />
                           </span>
                         </button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="px-2.5 text-ink-muted">No matching companies.</p>
+                  <p className="px-2.5 py-1 text-ink-muted">No matching companies.</p>
                 )}
               </section>
 
-              <section>
-                <h4 className="mb-1.5 flex items-center gap-1.5 font-semibold uppercase tracking-wider text-ink-muted">
+              <section className="border-t border-border-subtle pt-4">
+                <h4 className="mb-1.5 flex items-center gap-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                   <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
                   Financial News
                 </h4>
                 {newsQuery.data?.items.length ? (
-                  <ul className="space-y-1">
+                  <ul className="space-y-0.5">
                     {newsQuery.data.items.map((n) => (
                       <li key={n.id}>
                         <button
                           type="button"
                           onClick={() => goTo(`/news/${n.id}`)}
-                          className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-surface-hover"
+                          className="group flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-surface-tint"
                         >
                           <span className="truncate font-medium text-ink-primary">{n.title}</span>
-                          <span className="shrink-0 text-ink-muted">{n.publisher}</span>
+                          <span className="shrink-0 text-[11px] text-ink-muted">{n.publisher}</span>
                         </button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="px-2.5 text-ink-muted">No matching news documents.</p>
+                  <p className="px-2.5 py-1 text-ink-muted">No matching articles or filings.</p>
                 )}
               </section>
 
-              <section>
-                <h4 className="mb-1.5 flex items-center gap-1.5 font-semibold uppercase tracking-wider text-ink-muted">
+              <section className="border-t border-border-subtle pt-4">
+                <h4 className="mb-1.5 flex items-center gap-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                   <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-                  Events (filtered from latest 20)
+                  Events (latest 20)
                 </h4>
                 {matchedEvents.length ? (
-                  <ul className="space-y-1">
+                  <ul className="space-y-0.5">
                     {matchedEvents.map((ev) => (
                       <li key={ev.id}>
                         <button
                           type="button"
                           onClick={() => goTo(`/events/${ev.id}`)}
-                          className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-surface-hover"
+                          className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-surface-tint"
                         >
                           <span className="truncate font-medium text-ink-primary">{ev.title}</span>
-                          <span className="shrink-0 text-ink-muted">
+                          <span className="shrink-0 font-mono text-[11px] text-ink-muted">
                             {formatDateOnly(ev.event_date)}
                           </span>
                         </button>
@@ -207,34 +232,34 @@ export function GlobalSearchModal({
                     ))}
                   </ul>
                 ) : (
-                  <p className="px-2.5 text-ink-muted">No matching recent events.</p>
+                  <p className="px-2.5 py-1 text-ink-muted">No matching recent events.</p>
                 )}
               </section>
 
-              <section>
-                <h4 className="mb-1.5 flex items-center gap-1.5 font-semibold uppercase tracking-wider text-ink-muted">
+              <section className="border-t border-border-subtle pt-4">
+                <h4 className="mb-1.5 flex items-center gap-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                   <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reports (filtered from latest 20)
+                  Reports (latest 20)
                 </h4>
                 {matchedReports.length ? (
-                  <ul className="space-y-1">
+                  <ul className="space-y-0.5">
                     {matchedReports.map((rep) => (
                       <li key={rep.report_uid}>
                         <button
                           type="button"
                           onClick={() => goTo(`/reports/${rep.report_uid}`)}
-                          className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-surface-hover"
+                          className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-surface-tint"
                         >
-                          <span className="truncate font-medium text-ink-primary">
-                            {rep.title}
+                          <span className="truncate font-medium text-ink-primary">{rep.title}</span>
+                          <span className="shrink-0 text-[11px] text-ink-muted">
+                            {humanizeToken(rep.report_type)}
                           </span>
-                          <span className="shrink-0 text-ink-muted">{rep.report_type}</span>
                         </button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="px-2.5 text-ink-muted">No matching recent reports.</p>
+                  <p className="px-2.5 py-1 text-ink-muted">No matching recent reports.</p>
                 )}
               </section>
             </div>

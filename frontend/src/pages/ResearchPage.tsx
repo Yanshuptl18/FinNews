@@ -2,8 +2,10 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2, Play } from "lucide-react";
 import { Card } from "../components/ui/Card";
-import { Badge } from "../components/ui/Badge";
-import { DisclaimerBanner, ErrorState } from "../components/common/StateViews";
+import { Button } from "../components/ui/Button";
+import { PageHeader } from "../components/ui/PageHeader";
+import { fieldLabelClass, inputClass, selectClass } from "../components/ui/FormControls";
+import { DisclaimerBanner, EmptyState, ErrorState } from "../components/common/StateViews";
 import { executeResearch } from "../services/researchApi";
 import type { AnswerStyle } from "../types/assistant";
 import type { ReportType, ResearchPeriod, ResearchType } from "../types/research";
@@ -99,289 +101,319 @@ export function ResearchPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold text-ink-primary">Unified Research Workspace</h2>
-        <p className="mt-0.5 text-xs text-ink-muted">
-          Run company, competitor, event, macro, or report workflows from one workspace.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Multi-Module Workbench"
+        title="Unified Research"
+        description="Run company, competitor, event, macro, sector, or report workflows from a single coordinated workspace."
+      />
 
-      <Card>
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">Research Type</span>
-            <select
-              id="research-type"
-              name="researchType"
-              value={researchType}
-              onChange={(e) => setResearchType(e.target.value as ResearchType)}
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
-            >
-              {RESEARCH_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {humanizeToken(t)}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {researchType === "research_report" ? (
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-ink-muted">Report Type</span>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Card className="h-fit lg:sticky lg:top-20 lg:col-span-4">
+          <h3 className="mb-4 border-b border-border-subtle pb-3 text-sm font-semibold text-ink-primary">
+            Configure Workflow
+          </h3>
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div>
+              <label htmlFor="research-type" className={fieldLabelClass}>
+                Research Type
+              </label>
               <select
-                id="research-report-type"
-                name="reportType"
-                value={reportType}
-                onChange={(e) => setReportType(e.target.value as ReportType)}
-                className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
+                id="research-type"
+                name="researchType"
+                value={researchType}
+                onChange={(e) => setResearchType(e.target.value as ResearchType)}
+                className={selectClass}
               >
-                {REPORT_TYPES.map((rt) => (
-                  <option key={rt} value={rt}>
-                    {humanizeToken(rt)}
+                {RESEARCH_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {humanizeToken(t)}
                   </option>
                 ))}
               </select>
-            </label>
-          ) : null}
+            </div>
 
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">Period</span>
-            <select
-              id="research-period"
-              name="period"
-              value={period}
-              onChange={(e) => setPeriod(e.target.value as ResearchPeriod)}
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
-            >
-              <option value="last_24_hours">Last 24 hours</option>
-              <option value="last_7_days">Last 7 days</option>
-              <option value="last_30_days">Last 30 days</option>
-              <option value="last_90_days">Last 90 days</option>
-            </select>
-          </label>
+            {researchType === "research_report" ? (
+              <div>
+                <label htmlFor="research-report-type" className={fieldLabelClass}>
+                  Report Type
+                </label>
+                <select
+                  id="research-report-type"
+                  name="reportType"
+                  value={reportType}
+                  onChange={(e) => setReportType(e.target.value as ReportType)}
+                  className={selectClass}
+                >
+                  {REPORT_TYPES.map((rt) => (
+                    <option key={rt} value={rt}>
+                      {humanizeToken(rt)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
 
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">Answer Style</span>
-            <select
-              id="research-answer-style"
-              name="answerStyle"
-              value={answerStyle}
-              onChange={(e) => setAnswerStyle(e.target.value as AnswerStyle)}
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-primary"
-            >
-              <option value="detailed">Detailed</option>
-              <option value="concise">Concise</option>
-              <option value="executive_brief">Executive Brief</option>
-              <option value="comparison">Comparison</option>
-              <option value="risk_analysis">Risk Analysis</option>
-            </select>
-          </label>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="research-period" className={fieldLabelClass}>
+                  Period
+                </label>
+                <select
+                  id="research-period"
+                  name="period"
+                  value={period}
+                  onChange={(e) => setPeriod(e.target.value as ResearchPeriod)}
+                  className={selectClass}
+                >
+                  <option value="last_24_hours">24 hours</option>
+                  <option value="last_7_days">7 days</option>
+                  <option value="last_30_days">30 days</option>
+                  <option value="last_90_days">90 days</option>
+                </select>
+              </div>
 
-          {showCompany ? (
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-ink-muted">
-                Company (name, ticker, CIK, or ID)
-              </span>
+              <div>
+                <label htmlFor="research-answer-style" className={fieldLabelClass}>
+                  Style
+                </label>
+                <select
+                  id="research-answer-style"
+                  name="answerStyle"
+                  value={answerStyle}
+                  onChange={(e) => setAnswerStyle(e.target.value as AnswerStyle)}
+                  className={selectClass}
+                >
+                  <option value="detailed">Detailed</option>
+                  <option value="concise">Concise</option>
+                  <option value="executive_brief">Executive</option>
+                  <option value="comparison">Comparison</option>
+                  <option value="risk_analysis">Risk Analysis</option>
+                </select>
+              </div>
+            </div>
+
+            {showCompany ? (
+              <div>
+                <label htmlFor="research-company" className={fieldLabelClass}>
+                  Company (name, ticker, CIK, or ID)
+                </label>
+                <input
+                  id="research-company"
+                  name="company"
+                  type="text"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  placeholder="e.g. MSFT or Microsoft"
+                  className={inputClass}
+                />
+              </div>
+            ) : null}
+
+            {showCompanies ? (
+              <div>
+                <label htmlFor="research-companies" className={fieldLabelClass}>
+                  Companies (comma-separated, 2–4)
+                </label>
+                <input
+                  id="research-companies"
+                  name="companies"
+                  type="text"
+                  value={companiesCsv}
+                  onChange={(e) => setCompaniesCsv(e.target.value)}
+                  placeholder="e.g. MSFT, AAPL"
+                  className={inputClass}
+                />
+              </div>
+            ) : null}
+
+            {showEvent ? (
+              <div>
+                <label htmlFor="research-event-id" className={fieldLabelClass}>
+                  Event ID
+                </label>
+                <input
+                  id="research-event-id"
+                  name="eventId"
+                  type="number"
+                  min={1}
+                  value={eventId}
+                  onChange={(e) => setEventId(e.target.value)}
+                  placeholder="e.g. 1"
+                  className={inputClass}
+                />
+              </div>
+            ) : null}
+
+            {showSector ? (
+              <div>
+                <label htmlFor="research-sector" className={fieldLabelClass}>
+                  Sector
+                </label>
+                <input
+                  id="research-sector"
+                  name="sector"
+                  type="text"
+                  value={sector}
+                  onChange={(e) => setSector(e.target.value)}
+                  placeholder="e.g. Technology"
+                  className={inputClass}
+                />
+              </div>
+            ) : null}
+
+            {showSeries ? (
+              <div>
+                <label htmlFor="research-series" className={fieldLabelClass}>
+                  Series IDs (comma-separated)
+                </label>
+                <input
+                  id="research-series"
+                  name="series"
+                  type="text"
+                  value={seriesCsv}
+                  onChange={(e) => setSeriesCsv(e.target.value)}
+                  placeholder="e.g. CPIAUCSL, FP.CPI.TOTL.ZG"
+                  className={inputClass}
+                />
+              </div>
+            ) : null}
+
+            <div>
+              <label htmlFor="research-query" className={fieldLabelClass}>
+                Optional Research Objective
+              </label>
               <input
-                id="research-company"
-                name="company"
+                id="research-query"
+                name="query"
                 type="text"
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                placeholder="e.g. MSFT or Microsoft"
-                className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-1.5 text-xs text-ink-primary"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Optional guiding question..."
+                className={inputClass}
               />
-            </label>
-          ) : null}
+            </div>
 
-          {showCompanies ? (
-            <label className="block sm:col-span-2">
-              <span className="mb-1 block text-[11px] font-medium text-ink-muted">
-                Companies (comma-separated, 2–4)
-              </span>
-              <input
-                id="research-companies"
-                name="companies"
-                type="text"
-                value={companiesCsv}
-                onChange={(e) => setCompaniesCsv(e.target.value)}
-                placeholder="e.g. MSFT, AAPL"
-                className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-1.5 text-xs text-ink-primary"
-              />
-            </label>
-          ) : null}
-
-          {showEvent ? (
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-ink-muted">Event ID</span>
-              <input
-                id="research-event-id"
-                name="eventId"
-                type="number"
-                min={1}
-                value={eventId}
-                onChange={(e) => setEventId(e.target.value)}
-                placeholder="e.g. 1"
-                className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-1.5 text-xs text-ink-primary"
-              />
-            </label>
-          ) : null}
-
-          {showSector ? (
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-ink-muted">Sector</span>
-              <input
-                id="research-sector"
-                name="sector"
-                type="text"
-                value={sector}
-                onChange={(e) => setSector(e.target.value)}
-                placeholder="e.g. Technology"
-                className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-1.5 text-xs text-ink-primary"
-              />
-            </label>
-          ) : null}
-
-          {showSeries ? (
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-ink-muted">
-                Series IDs (comma-separated)
-              </span>
-              <input
-                id="research-series"
-                name="series"
-                type="text"
-                value={seriesCsv}
-                onChange={(e) => setSeriesCsv(e.target.value)}
-                placeholder="e.g. CPIAUCSL, FP.CPI.TOTL.ZG"
-                className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-1.5 text-xs text-ink-primary"
-              />
-            </label>
-          ) : null}
-
-          <label className="block sm:col-span-2 lg:col-span-3">
-            <span className="mb-1 block text-[11px] font-medium text-ink-muted">
-              Optional Research Objective / Prompt
-            </span>
-            <input
-              id="research-query"
-              name="query"
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Optional question to guide Phase 6 grounded synthesis..."
-              className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-1.5 text-xs text-ink-primary"
-            />
-          </label>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-3">
-            <label className="inline-flex items-center gap-2 text-xs text-ink-secondary">
+            <label className="flex items-start gap-2 pt-1 text-xs text-ink-secondary">
               <input
                 id="research-use-llm"
                 name="useLlm"
                 type="checkbox"
                 checked={useLlm}
                 onChange={(e) => setUseLlm(e.target.checked)}
-                className="rounded border-border-strong"
+                className="mt-0.5 rounded border-border-strong"
               />
-              Request grounded Gemini free-tier synthesis (skips safely if unavailable)
+              <span>Include grounded AI synthesis (skips safely if unavailable)</span>
             </label>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-strong disabled:opacity-50"
-            >
+
+            <Button type="submit" disabled={mutation.isPending} className="w-full">
               {mutation.isPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Play className="h-3.5 w-3.5" />
               )}
               Execute Research
-            </button>
-          </div>
-        </form>
-      </Card>
+            </Button>
+          </form>
+        </Card>
 
-      {mutation.isError ? <ErrorState error={mutation.error} /> : null}
+        <div className="space-y-5 lg:col-span-8">
+          {mutation.isError ? <ErrorState error={mutation.error} /> : null}
 
-      {res ? (
-        <div className="space-y-5">
-          <Card className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-ink-primary">Execution Plan</h3>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={res.status === "completed" ? "success" : "warning"}>
-                  {humanizeToken(res.status)}
-                </Badge>
-                <Badge tone={res.plan.llm_used ? "success" : "neutral"}>
-                  LLM: {res.plan.llm_used ? "Used" : humanizeToken(res.plan.llm_status)}
-                </Badge>
-              </div>
-            </div>
-            <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <dt className="text-ink-muted">Objective</dt>
-                <dd className="mt-0.5 font-medium text-ink-primary">{res.plan.objective}</dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted">Resolved Entities</dt>
-                <dd className="mt-0.5 font-medium text-ink-primary">
-                  {res.plan.resolved_entities.join(", ") || "None"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted">Evidence Retrieved</dt>
-                <dd className="mt-0.5 font-mono font-semibold text-ink-primary">
-                  {res.plan.evidence_retrieved}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted">Data Sources Consulted</dt>
-                <dd className="mt-0.5 text-ink-secondary">
-                  {res.plan.data_sources_consulted.join(", ") || "—"}
-                </dd>
-              </div>
-            </dl>
-            {res.plan.missing_information.length ? (
-              <p className="text-xs text-ink-secondary">
-                Missing information: {res.plan.missing_information.join(", ")}
-              </p>
-            ) : null}
-            {res.warnings.length ? (
-              <ul className="list-disc space-y-1 pl-4 text-xs text-ink-secondary">
-                {res.warnings.map((w, i) => (
-                  <li key={i}>{w}</li>
-                ))}
-              </ul>
-            ) : null}
-          </Card>
-
-          {res.candidates.length ? (
-            <Card className="space-y-2 border-l-2 border-l-accent">
-              <h3 className="text-sm font-semibold text-ink-primary">
-                Ambiguous Entity Candidates
-              </h3>
-              <ul className="space-y-1 text-xs text-ink-secondary">
-                {res.candidates.map((c) => (
-                  <li key={c.company_id}>
-                    <strong>{c.canonical_name}</strong> (ID {c.company_id} ·{" "}
-                    {c.primary_ticker ?? "—"} · {c.exchange ?? "—"})
-                  </li>
-                ))}
-              </ul>
-            </Card>
+          {!res && !mutation.isPending ? (
+            <EmptyState
+              title="Ready to run research"
+              description="Choose a workflow type and parameters on the left, then click Execute Research to inspect the coordinated plan and evidence output."
+            />
           ) : null}
 
-          <Card className="space-y-2">
-            <h3 className="text-sm font-semibold text-ink-primary">Structured Research Output</h3>
-            <pre className="max-h-96 overflow-auto rounded-lg border border-border-subtle bg-surface-elevated p-3 font-mono text-[11px] text-ink-secondary">
-              {JSON.stringify(res.data, null, 2)}
-            </pre>
-          </Card>
+          {res ? (
+            <>
+              <Card flush className="overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-chrome-border bg-chrome px-5 py-3.5 text-chrome-ink">
+                  <h3 className="text-sm font-semibold">Execution Plan</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md border border-[#2e8b6c]/50 bg-[#176b50]/30 px-2 py-0.5 text-[11px] font-medium text-[#6cd0ad]">
+                      {humanizeToken(res.status)}
+                    </span>
+                    <span className="rounded-md border border-chrome-border bg-chrome-surface px-2 py-0.5 text-[11px] text-chrome-muted">
+                      Synthesis: {res.plan.llm_used ? "Used" : humanizeToken(res.plan.llm_status)}
+                    </span>
+                  </div>
+                </div>
+                <div className="space-y-3 p-5">
+                  <dl className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <dt className="text-[11px] text-ink-muted">Objective</dt>
+                      <dd className="mt-0.5 font-medium text-ink-primary">{res.plan.objective}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] text-ink-muted">Resolved Entities</dt>
+                      <dd className="mt-0.5 font-medium text-ink-primary">
+                        {res.plan.resolved_entities.join(", ") || "None"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] text-ink-muted">Evidence Items</dt>
+                      <dd className="mt-0.5 font-mono text-base font-semibold text-ink-primary">
+                        {res.plan.evidence_retrieved}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] text-ink-muted">Data Sources</dt>
+                      <dd className="mt-0.5 text-ink-secondary">
+                        {res.plan.data_sources_consulted.join(", ") || "—"}
+                      </dd>
+                    </div>
+                  </dl>
+                  {res.plan.missing_information.length ? (
+                    <p className="rounded-lg border border-caution-border bg-caution-muted/40 px-3 py-2 text-xs text-ink-secondary">
+                      Missing information: {res.plan.missing_information.join(", ")}
+                    </p>
+                  ) : null}
+                  {res.warnings.length ? (
+                    <ul className="list-disc space-y-1 pl-4 text-xs text-ink-secondary">
+                      {res.warnings.map((w, i) => (
+                        <li key={i}>{w}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              </Card>
 
-          <DisclaimerBanner text={res.disclaimer} />
+              {res.candidates.length ? (
+                <Card className="space-y-2 border-l-2 border-l-caution bg-caution-muted/30">
+                  <h3 className="text-sm font-semibold text-ink-primary">
+                    Ambiguous Entity Candidates
+                  </h3>
+                  <ul className="space-y-1 text-xs text-ink-secondary">
+                    {res.candidates.map((c) => (
+                      <li key={c.company_id}>
+                        <strong className="text-ink-primary">{c.canonical_name}</strong> (ID{" "}
+                        {c.company_id} · {c.primary_ticker ?? "—"} · {c.exchange ?? "—"})
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              ) : null}
+
+              <Card flush>
+                <div className="border-b border-border-subtle px-5 py-3.5">
+                  <h3 className="text-sm font-semibold text-ink-primary">
+                    Structured Research Output
+                  </h3>
+                </div>
+                <div className="p-5">
+                  <pre className="max-h-[480px] overflow-auto rounded-lg border border-border-subtle bg-surface-tint p-4 font-mono text-[11px] leading-relaxed text-ink-secondary">
+                    {JSON.stringify(res.data, null, 2)}
+                  </pre>
+                </div>
+              </Card>
+
+              <DisclaimerBanner text={res.disclaimer} />
+            </>
+          ) : null}
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

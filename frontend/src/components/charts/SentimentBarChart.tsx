@@ -25,7 +25,7 @@ export function SentimentBarChart({
 }) {
   if (!data.length) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-border-strong bg-surface-tint/50 text-xs text-ink-muted">
+      <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-border-strong bg-surface-tint/50 text-xs text-ink-muted">
         No sentiment observations available for charting.
       </div>
     );
@@ -34,8 +34,8 @@ export function SentimentBarChart({
   return (
     <div style={{ width: "100%", height }} aria-label="Sentiment distribution over time chart">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 10, right: 12, left: -16, bottom: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--fn-border-subtle)" />
+        <BarChart data={data} margin={{ top: 10, right: 8, left: -18, bottom: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--fn-chart-grid)" />
           <XAxis
             dataKey="date"
             tick={{ fill: "var(--fn-ink-muted)", fontSize: 11 }}
@@ -49,11 +49,11 @@ export function SentimentBarChart({
             tickLine={false}
           />
           <Tooltip
-            cursor={{ fill: "rgba(138, 141, 147, 0.12)" }}
+            cursor={{ fill: "rgba(104, 117, 109, 0.1)" }}
             contentStyle={{
               backgroundColor: "var(--fn-surface)",
               borderColor: "var(--fn-border-strong)",
-              borderRadius: 12,
+              borderRadius: 10,
               boxShadow: "var(--fn-shadow-hover)",
               color: "var(--fn-ink-primary)",
               fontSize: 12,
@@ -67,7 +67,7 @@ export function SentimentBarChart({
             name="Negative"
             stackId="s"
             fill="var(--fn-chart-negative)"
-            radius={[4, 4, 0, 0]}
+            radius={[3, 3, 0, 0]}
           />
         </BarChart>
       </ResponsiveContainer>
