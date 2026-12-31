@@ -167,6 +167,7 @@ class AssistantService:
                 rrf_k=self._settings.rrf_k,
                 dense_weight=self._settings.rrf_dense_weight,
                 sparse_weight=self._settings.rrf_sparse_weight,
+                dynamic_rrf=self._settings.rrf_dynamic_enabled,
                 bm25_k1=self._settings.bm25_k1,
                 bm25_b=self._settings.bm25_b,
                 max_subqueries=self._settings.rag_max_subqueries,

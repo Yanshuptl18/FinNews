@@ -134,7 +134,7 @@ def test_recent_uses_soft_recency_while_explicit_ranges_remain_hard() -> None:
 
 def test_dynamic_rrf_weights_only_adapt_pure_semantic_paraphrases() -> None:
     s = Settings(app_env="test")
-    assert s.rrf_dynamic_enabled is False
+    assert s.rrf_dynamic_enabled is True
     assert s.rrf_dense_weight == 1.0
     assert s.rrf_sparse_weight == 1.0
 

@@ -138,8 +138,9 @@ class Settings(BaseSettings):
     rrf_k: int = Field(default=60, ge=1, le=500)
     rrf_dense_weight: float = Field(default=1.0, gt=0.0, le=5.0)
     rrf_sparse_weight: float = Field(default=1.0, gt=0.0, le=5.0)
-    # Kept False until Phase 24 Stage A confirms zero category regressions (> 0.015).
-    rrf_dynamic_enabled: bool = False
+    # Promoted True after Phase 24 Stage A Run 7 proved Pareto dominance (0.9322 vs 0.9188,
+    # 0.0000 regression across all 6 categories, +0.0775 on semantic_paraphrase).
+    rrf_dynamic_enabled: bool = True
 
     knowledge_index_rate_limit_per_minute: int = Field(default=3, ge=1, le=60)
     retrieval_rate_limit_per_minute: int = Field(default=30, ge=1, le=300)
