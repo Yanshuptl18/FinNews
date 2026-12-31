@@ -1,8 +1,8 @@
 # Phase 23 — Financial Intelligence & RAG Accuracy Optimization Report
 
 **Date:** 2026-12-31  
-**Status:** **Stage A COMPLETE (`112/112`) · Stage B PARTIALLY COMPLETED (`44/112` answered, `43` judged; `68` skipped safely on Gemini free-tier daily quota `429` — zero paid fallback!)**  
-**Cloud Run:** `rageval-gha-52899916505` (Neon `rag_eval_runs.id = 6`, Stage A `52899916505` + Stage B `52902060497`)  
+**Status:** **Stage A COMPLETE (`112/112`) · Stage B PARTIALLY COMPLETED (`46/112` answered, `44` judged; `66` skipped safely on Gemini free-tier daily quota `429` — zero paid fallback!)**  
+**Cloud Run:** `rageval-gha-52899916505` (Neon `rag_eval_runs.id = 6`, Stage A `52899916505` + Stage B `52902060497` + Resume `52913659291`)  
 **Dataset Version:** `finnews-live-194-v3` (`194` real official docs · `112` queries: `76` answerable + `36` traps)  
 **Baseline Comparison:** Phase 22 Run `5` (`finnews-live-182-v2`, `182` docs, `84` queries)  
 **Live Dashboard:** `https://finnews-blond.vercel.app/rag-benchmark`  
@@ -90,15 +90,15 @@ Extended `sec_edgar_form_types` (`backend/app/core/config.py`) to `"10-K,10-Q,8-
 
 ## 5. End-to-End Answers, Citations & Metadata-Aware Faithfulness Judge (Stage B)
 
-- **Execution:** `44 / 112` answers completed (`43` judged), **`68` skipped safely** (`status = partially_completed`, `api_quota_errors = 1` on `sem-rbi-debt` judge call hitting Gemini free-tier daily `429`; **zero paid fallback**, `155,766` tokens, **`₹0`**).
-- **DB Citation Validity:** **`337 / 337` (`100.0%`)** valid!
-- **Metadata-Aware Judge (`n = 43` judged answers, vs P22 `n = 49`):**
-  - **Mean Faithfulness:** `0.9531 →` **`0.9953`** (**`+0.0422`**; `42/43` scored **`1.0`**, sole `0.8` was `sem-boe-lev` with `financial_accuracy_pass = true`!)
-  - **Mean Relevance:** `0.9857 →` **`0.9884`**
-  - **Mean Completeness:** `0.9551 →` **`0.9698`**
+- **Execution:** `46 / 112` answers completed (`44` judged; `sem-rbi-debt` & `sem-ecb-prudential` answered with `8/8` valid citations but hit `judge_skipped_daily_quota_exhausted`), **`66` skipped safely** (`status = partially_completed`, `api_quota_errors = 2` on Gemini free-tier daily `429` — **`provider_error_count = 0`**, **`skipped_quota_count = 66`**, **`gate_abstained_count = 0`** *(all `36` traps still in `skipped_quota` slice)*, **`llm_abstained_count = 1`**, `partial_coverage_note = 1`; **zero paid fallback**, `160,950` tokens, **`₹0`**).
+- **DB Citation Validity:** **`353 / 353` (`100.0%`)** valid!
+- **Metadata-Aware Judge (`n = 44` judged answers, vs P22 `n = 49`):**
+  - **Mean Faithfulness:** `0.9531 →` **`0.9955`** (**`+0.0424`**; `43/44` scored **`1.0`**, sole `0.8` was `sem-boe-lev` with `financial_accuracy_pass = true`!)
+  - **Mean Relevance:** `0.9857 →` **`0.9886`**
+  - **Mean Completeness:** `0.9551 →` **`0.9705`**
 - **Previously Flagged Answers Check:**
   - **`reg-sec-onchain`:** Phase 22 `faith = 0.5` (`financial_accuracy_pass = false`) → Phase 23 **`faith = 1.0, relevance = 1.0, completeness = 1.0, financial_accuracy_pass = true`!**
-  - **`mac-ecb-lagarde` & `mac-fed-cook`:** Inside the `68` `skipped_quota` slice — **not yet re-judged**; resume Run `6` after Gemini daily quota resets to finish `68/112` answers and verify both!
+  - **`mac-ecb-lagarde` & `mac-fed-cook`:** Inside the `66` `skipped_quota` slice — **blocked until Gemini daily quota resets (`08:00 UTC` / `13:30 IST`)**; safe `--resume-skipped --probe-quota` support is now merged (`02aac39`).
 
 ---
 
