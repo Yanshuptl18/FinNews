@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/PageHeader";
 import { fieldLabelClass, inputClass, selectClass } from "../components/ui/FormControls";
 import { DisclaimerBanner, ErrorState } from "../components/common/StateViews";
+import { MagneticWrapper } from "../components/motion/MagneticWrapper";
+import { ProgressButton } from "../components/motion/ProgressButton";
+import { ToggleSquash } from "../components/motion/ToggleSquash";
 import { CitationsList } from "../components/research/CitationsList";
 import { compareCompaniesApi } from "../services/researchApi";
 import type { ResearchPeriod } from "../types/research";
@@ -179,19 +182,26 @@ export function CompetitorsPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
-            <label className="inline-flex items-center gap-2 text-xs text-ink-secondary">
-              <input
-                type="checkbox"
-                checked={includeSectorCandidates}
-                onChange={(e) => setIncludeSectorCandidates(e.target.checked)}
-                className="rounded border-border-strong"
-              />
-              Include same-sector candidates (not labeled direct competitors)
-            </label>
-            <Button type="submit" disabled={companies.length < 2 || mutation.isPending}>
-              {mutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              Compare Companies
-            </Button>
+            <ToggleSquash
+              id="competitors-sector-candidates"
+              checked={includeSectorCandidates}
+              onChange={setIncludeSectorCandidates}
+              label="Include same-sector candidates (not labeled direct competitors)"
+            />
+            <MagneticWrapper>
+              <ProgressButton
+                type="submit"
+                disabled={companies.length < 2}
+                isLoading={mutation.isPending}
+                isSuccess={mutation.isSuccess}
+                isError={mutation.isError}
+                loadingLabel="Comparing..."
+                successLabel="Compared"
+                errorLabel="Failed"
+              >
+                Compare Companies
+              </ProgressButton>
+            </MagneticWrapper>
           </div>
         </form>
       </Card>

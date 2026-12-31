@@ -15,11 +15,13 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { fieldLabelClass, inputClass, selectClass } from "../components/ui/FormControls";
 import {
   CompletenessBadge,
+  ContentReveal,
   DisclaimerBanner,
   EmptyState,
   ErrorState,
   LoadingSkeleton,
 } from "../components/common/StateViews";
+import { SlidingTabs } from "../components/motion/SlidingTabs";
 import { fetchNews } from "../services/newsApi";
 import { formatDateTime, humanizeToken, safeExternalUrl } from "../utils/format";
 
@@ -217,8 +219,25 @@ export function NewsPage() {
         </form>
       </Card>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SlidingTabs
+          ariaLabel="Filter news by source"
+          activeId={source || "all"}
+          onChange={(id) => {
+            setSource(id === "all" ? "" : id);
+            setPage(1);
+          }}
+          items={[
+            { id: "all", label: "All Sources" },
+            { id: "gdelt", label: "GDELT" },
+            { id: "rss", label: "RSS Feeds" },
+            { id: "sec_edgar", label: "SEC EDGAR" },
+          ]}
+        />
+      </div>
+
       {query.isLoading ? (
-        <LoadingSkeleton rows={6} />
+        <LoadingSkeleton variant="wire" rows={6} />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data?.items.length ? (
@@ -232,7 +251,8 @@ export function NewsPage() {
           }
         />
       ) : (
-        <Card flush className="overflow-hidden">
+        <ContentReveal>
+          <Card flush className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-border-subtle bg-surface-tint/60 px-5 py-2.5 text-xs text-ink-muted">
             <span>
               Showing <strong className="font-mono text-ink-primary">{query.data.items.length}</strong>{" "}
@@ -326,6 +346,7 @@ export function NewsPage() {
             </div>
           </div>
         </Card>
+        </ContentReveal>
       )}
 
       <DisclaimerBanner text="To browse coverage by company or event category, use the Companies and Events sections. Respecting publisher licensing, full text is displayed only when permitted." />

@@ -8,6 +8,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { fieldLabelClass, inputClass, selectClass } from "../components/ui/FormControls";
 import {
   ConfidenceBadge,
+  ContentReveal,
   DisclaimerBanner,
   EmptyState,
   ErrorState,
@@ -134,7 +135,7 @@ export function FindingsPage({ mode }: { mode: "risk" | "opportunity" }) {
           }
         />
       ) : query.isLoading ? (
-        <LoadingSkeleton rows={4} />
+        <LoadingSkeleton variant="wire" rows={4} />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !items.length ? (
@@ -143,7 +144,7 @@ export function FindingsPage({ mode }: { mode: "risk" | "opportunity" }) {
           description="No stored evidence matched the selected company and time window."
         />
       ) : (
-        <div className="space-y-5">
+        <ContentReveal className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
             <span>
               Showing <strong className="font-mono text-ink-primary">{items.length}</strong>{" "}
@@ -221,7 +222,7 @@ export function FindingsPage({ mode }: { mode: "risk" | "opportunity" }) {
               <CitationsList items={query.data.references} />
             </Card>
           ) : null}
-        </div>
+        </ContentReveal>
       )}
 
       <DisclaimerBanner text="Confidence labels reflect the strength and independence of stored evidence, not the probability of a financial or stock-price outcome." />

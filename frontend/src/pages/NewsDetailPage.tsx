@@ -5,6 +5,7 @@ import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import {
   CompletenessBadge,
+  ContentReveal,
   ErrorState,
   LoadingSkeleton,
 } from "../components/common/StateViews";
@@ -55,7 +56,7 @@ export function NewsDetailPage() {
   const safeHref = safeExternalUrl(doc.original_url);
 
   return (
-    <div className="space-y-5">
+    <ContentReveal className="space-y-5">
       <Link
         to="/news"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:underline"
@@ -171,6 +172,6 @@ export function NewsDetailPage() {
           </Card>
         </aside>
       </div>
-    </div>
+    </ContentReveal>
   );
 }

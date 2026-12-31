@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { Card } from "../components/ui/Card";
-import { Button } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/PageHeader";
 import { fieldLabelClass, inputClass, selectClass } from "../components/ui/FormControls";
 import { DisclaimerBanner, EmptyState, ErrorState } from "../components/common/StateViews";
+import { MagneticWrapper } from "../components/motion/MagneticWrapper";
+import { ProgressButton } from "../components/motion/ProgressButton";
+import { ToggleSquash } from "../components/motion/ToggleSquash";
 import { executeResearch } from "../services/researchApi";
 import type { AnswerStyle } from "../types/assistant";
 import type { ReportType, ResearchPeriod, ResearchType } from "../types/research";
@@ -293,26 +295,31 @@ export function ResearchPage() {
               />
             </div>
 
-            <label className="flex items-start gap-2 pt-1 text-xs text-ink-secondary">
-              <input
+            <div className="pt-1">
+              <ToggleSquash
                 id="research-use-llm"
                 name="useLlm"
-                type="checkbox"
                 checked={useLlm}
-                onChange={(e) => setUseLlm(e.target.checked)}
-                className="mt-0.5 rounded border-border-strong"
+                onChange={setUseLlm}
+                label="Include grounded AI synthesis (skips safely if unavailable)"
               />
-              <span>Include grounded AI synthesis (skips safely if unavailable)</span>
-            </label>
+            </div>
 
-            <Button type="submit" disabled={mutation.isPending} className="w-full">
-              {mutation.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
+            <MagneticWrapper className="block w-full">
+              <ProgressButton
+                type="submit"
+                isLoading={mutation.isPending}
+                isSuccess={mutation.isSuccess}
+                isError={mutation.isError}
+                loadingLabel="Executing..."
+                successLabel="Complete"
+                errorLabel="Failed"
+                className="w-full"
+              >
                 <Play className="h-3.5 w-3.5" />
-              )}
-              Execute Research
-            </Button>
+                Execute Research
+              </ProgressButton>
+            </MagneticWrapper>
           </form>
         </Card>
 

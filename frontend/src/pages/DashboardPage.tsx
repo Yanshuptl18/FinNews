@@ -18,11 +18,14 @@ import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import {
   CompletenessBadge,
+  ContentReveal,
   DisclaimerBanner,
   EmptyState,
   ErrorState,
   LoadingSkeleton,
 } from "../components/common/StateViews";
+import { MagneticWrapper } from "../components/motion/MagneticWrapper";
+import { VelocityTilt } from "../components/motion/VelocityTilt";
 import { SentimentBarChart } from "../components/charts/SentimentBarChart";
 import { fetchIntelligenceStatus } from "../services/healthApi";
 import { fetchNews } from "../services/newsApi";
@@ -143,13 +146,15 @@ export function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/assistant"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-medium text-white hover:bg-accent-strong"
-            >
-              <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-              Ask Assistant
-            </Link>
+            <MagneticWrapper>
+              <Link
+                to="/assistant"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-medium text-white hover:bg-accent-strong"
+              >
+                <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+                Ask Assistant
+              </Link>
+            </MagneticWrapper>
             <Link
               to="/reports"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-chrome-border bg-chrome-surface px-3.5 text-xs font-medium text-chrome-ink hover:border-[#415048]"
@@ -243,7 +248,7 @@ export function DashboardPage() {
           <div className="px-5">
             {newsQuery.isLoading ? (
               <div className="py-5">
-                <LoadingSkeleton rows={4} />
+                <LoadingSkeleton variant="wire" rows={5} />
               </div>
             ) : newsQuery.isError ? (
               <div className="py-5">
@@ -257,7 +262,8 @@ export function DashboardPage() {
                 />
               </div>
             ) : (
-              <ul className="divide-y divide-border-subtle">
+              <ContentReveal>
+                <ul className="divide-y divide-border-subtle">
                 {newsQuery.data.items.map((doc) => {
                   const href = safeExternalUrl(doc.original_url);
                   return (
@@ -288,37 +294,39 @@ export function DashboardPage() {
                           Original source <ExternalLink className="h-3 w-3" aria-hidden="true" />
                         </a>
                       ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </ContentReveal>
             )}
           </div>
         </Card>
 
-        <Card flush className="flex flex-col lg:col-span-5">
-          <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
-            <div>
-              <h3 className="text-sm font-semibold text-ink-primary">Observed News Sentiment</h3>
-              <p className="text-[11px] text-ink-muted">Aggregate tone across analyzed documents</p>
+        <VelocityTilt maxTilt={2.2} className="lg:col-span-5">
+          <Card flush className="flex h-full flex-col">
+            <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
+              <div>
+                <h3 className="text-sm font-semibold text-ink-primary">Observed News Sentiment</h3>
+                <p className="text-[11px] text-ink-muted">Aggregate tone across analyzed documents</p>
+              </div>
+              <Badge tone="neutral">Descriptive</Badge>
             </div>
-            <Badge tone="neutral">Descriptive</Badge>
-          </div>
-          <div className="flex-1 p-5">
-            {sentimentQuery.isLoading ? (
-              <LoadingSkeleton rows={3} />
-            ) : sentimentQuery.isError ? (
-              <ErrorState
-                error={sentimentQuery.error}
-                onRetry={() => void sentimentQuery.refetch()}
-              />
-            ) : !sentimentQuery.data || sentimentQuery.data.total === 0 ? (
-              <EmptyState
-                title="No sentiment data"
-                description="No sentiment records are available yet."
-              />
-            ) : (
-              <div className="space-y-5">
+            <div className="flex-1 p-5">
+              {sentimentQuery.isLoading ? (
+                <LoadingSkeleton variant="chart" />
+              ) : sentimentQuery.isError ? (
+                <ErrorState
+                  error={sentimentQuery.error}
+                  onRetry={() => void sentimentQuery.refetch()}
+                />
+              ) : !sentimentQuery.data || sentimentQuery.data.total === 0 ? (
+                <EmptyState
+                  title="No sentiment data"
+                  description="No sentiment records are available yet."
+                />
+              ) : (
+                <ContentReveal className="space-y-5">
                 <div className="space-y-2">
                   <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-tint">
                     <div
@@ -376,10 +384,11 @@ export function DashboardPage() {
                 <p className="text-[11px] leading-relaxed text-ink-muted">
                   {sentimentQuery.data.disclaimer}
                 </p>
-              </div>
-            )}
-          </div>
-        </Card>
+                </ContentReveal>
+              )}
+            </div>
+          </Card>
+        </VelocityTilt>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -392,7 +401,7 @@ export function DashboardPage() {
           </div>
           <div className="p-5">
             {eventsQuery.isLoading ? (
-              <LoadingSkeleton rows={3} />
+              <LoadingSkeleton variant="timeline" rows={3} />
             ) : eventsQuery.isError ? (
               <ErrorState error={eventsQuery.error} onRetry={() => void eventsQuery.refetch()} />
             ) : !eventsQuery.data?.items.length ? (
@@ -401,7 +410,8 @@ export function DashboardPage() {
                 description="No financial events have been detected yet."
               />
             ) : (
-              <ol className="relative space-y-4 border-l border-border-subtle pl-4 text-xs">
+              <ContentReveal>
+                <ol className="relative space-y-4 border-l border-border-subtle pl-4 text-xs">
                 {eventsQuery.data.items.map((ev) => (
                   <li key={ev.id} className="relative">
                     <span
@@ -424,7 +434,8 @@ export function DashboardPage() {
                     </Link>
                   </li>
                 ))}
-              </ol>
+                </ol>
+              </ContentReveal>
             )}
           </div>
         </Card>

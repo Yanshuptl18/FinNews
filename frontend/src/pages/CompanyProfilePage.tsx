@@ -1,18 +1,23 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Bookmark, BookmarkCheck, FileText, Loader2 } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
 import {
   CompletenessBadge,
   ConfidenceBadge,
+  ContentReveal,
   DisclaimerBanner,
   EmptyState,
   ErrorState,
   LoadingSkeleton,
 } from "../components/common/StateViews";
+import { LiquidHeartButton } from "../components/motion/LiquidHeartButton";
+import { MagneticWrapper } from "../components/motion/MagneticWrapper";
+import { OriginMenu } from "../components/motion/OriginMenu";
+import { ProgressButton } from "../components/motion/ProgressButton";
+import { SlidingTabs } from "../components/motion/SlidingTabs";
 import { SentimentBarChart } from "../components/charts/SentimentBarChart";
 import { CitationsList } from "../components/research/CitationsList";
 import { fetchCompanyProfile } from "../services/companyApi";
@@ -27,6 +32,7 @@ export function CompanyProfilePage() {
   const id = Number(companyId);
   const validId = Number.isInteger(id) && id > 0;
   const [period, setPeriod] = useState<ResearchPeriod>("last_30_days");
+  const [activeTab, setActiveTab] = useState("metrics");
   const { isSaved, addCompany, removeCompany } = useWatchlistContext();
 
   const query = useQuery({
@@ -73,7 +79,7 @@ export function CompanyProfilePage() {
   const saved = isSaved(p.company_id);
 
   return (
-    <div className="space-y-6">
+    <ContentReveal className="space-y-6">
       <Link
         to="/companies"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:underline"
@@ -81,7 +87,7 @@ export function CompanyProfilePage() {
         <ArrowLeft className="h-3.5 w-3.5" /> Back to Companies
       </Link>
 
-      <section className="overflow-hidden rounded-xl border border-chrome-border bg-chrome text-chrome-ink shadow-card">
+      <section className="rounded-xl border border-chrome-border bg-chrome text-chrome-ink shadow-card">
         <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-start sm:justify-between sm:px-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -103,20 +109,29 @@ export function CompanyProfilePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Analysis period"
+            <OriginMenu<ResearchPeriod>
+              ariaLabel="Analysis period"
+              variant="chrome"
               value={period}
-              onChange={(e) => setPeriod(e.target.value as ResearchPeriod)}
-              className="h-9 rounded-lg border border-chrome-border bg-chrome-surface px-3 text-xs text-chrome-ink"
-            >
-              <option value="last_24_hours">Last 24 hours</option>
-              <option value="last_7_days">Last 7 days</option>
-              <option value="last_30_days">Last 30 days</option>
-              <option value="last_90_days">Last 90 days</option>
-            </select>
-            <Button
-              variant="dark"
-              onClick={() =>
+              onChange={setPeriod}
+              options={[
+                { value: "last_24_hours", label: "Last 24 hours" },
+                { value: "last_7_days", label: "Last 7 days" },
+                { value: "last_30_days", label: "Last 30 days" },
+                { value: "last_90_days", label: "Last 90 days" },
+              ]}
+            />
+            <LiquidHeartButton
+              variant="chrome"
+              saved={saved}
+              label="Save to Watchlist"
+              savedLabel="Saved"
+              ariaLabel={
+                saved
+                  ? `Remove ${p.canonical_name} from watchlist`
+                  : `Add ${p.canonical_name} to watchlist`
+              }
+              onToggle={() =>
                 saved
                   ? removeCompany(p.company_id)
                   : addCompany({
@@ -126,25 +141,22 @@ export function CompanyProfilePage() {
                       sector: p.sector,
                     })
               }
-            >
-              {saved ? (
-                <>
-                  <BookmarkCheck className="h-3.5 w-3.5 text-[#4aa988]" /> Saved
-                </>
-              ) : (
-                <>
-                  <Bookmark className="h-3.5 w-3.5" /> Save to Watchlist
-                </>
-              )}
-            </Button>
-            <Button disabled={reportMutation.isPending} onClick={() => reportMutation.mutate()}>
-              {reportMutation.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
+              className="h-9 px-3 text-xs"
+            />
+            <MagneticWrapper>
+              <ProgressButton
+                isLoading={reportMutation.isPending}
+                isSuccess={reportMutation.isSuccess}
+                isError={reportMutation.isError}
+                loadingLabel="Generating..."
+                successLabel="Report Created"
+                errorLabel="Failed"
+                onClick={() => reportMutation.mutate()}
+              >
                 <FileText className="h-3.5 w-3.5" />
-              )}
-              Generate Report
-            </Button>
+                Generate Report
+              </ProgressButton>
+            </MagneticWrapper>
           </div>
         </div>
 
@@ -163,26 +175,18 @@ export function CompanyProfilePage() {
         </div>
       </section>
 
-      <nav
-        aria-label="Profile sections"
-        className="flex flex-wrap gap-2 text-xs"
-      >
-        {[
-          { id: "metrics", label: "Financial Metrics" },
-          { id: "sentiment", label: "Sentiment" },
-          { id: "findings", label: "Risks & Opportunities" },
-          { id: "developments", label: "Developments" },
-          { id: "sources", label: "Sources" },
-        ].map((sec) => (
-          <a
-            key={sec.id}
-            href={`#${sec.id}`}
-            className="rounded-lg border border-border-subtle bg-surface px-3 py-1.5 font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
-          >
-            {sec.label}
-          </a>
-        ))}
-      </nav>
+      <SlidingTabs
+        ariaLabel="Profile sections"
+        activeId={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { id: "metrics", label: "Financial Metrics", href: "#metrics" },
+          { id: "sentiment", label: "Sentiment", href: "#sentiment" },
+          { id: "findings", label: "Risks & Opportunities", href: "#findings" },
+          { id: "developments", label: "Developments", href: "#developments" },
+          { id: "sources", label: "Sources", href: "#sources" },
+        ]}
+      />
 
       {reportMutation.isError ? (
         <ErrorState error={reportMutation.error} title="Report generation failed" />
@@ -384,6 +388,6 @@ export function CompanyProfilePage() {
       </Card>
 
       <DisclaimerBanner text={p.disclaimer} />
-    </div>
+    </ContentReveal>
   );
 }

@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/PageHeader";
 import { fieldLabelClass, inputClass } from "../components/ui/FormControls";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../components/common/StateViews";
+import { ContentReveal, EmptyState, ErrorState, LoadingSkeleton } from "../components/common/StateViews";
+import { LiquidHeartButton } from "../components/motion/LiquidHeartButton";
 import { fetchCompanies } from "../services/companyApi";
 import { useWatchlistContext } from "../app/appContexts";
 
@@ -86,7 +87,7 @@ export function CompaniesPage() {
       </Card>
 
       {query.isLoading ? (
-        <LoadingSkeleton rows={6} />
+        <LoadingSkeleton variant="table" rows={6} />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data?.items.length ? (
@@ -95,7 +96,8 @@ export function CompaniesPage() {
           description="No canonical company records matched your query. Try clearing your filter or searching another name."
         />
       ) : (
-        <Card flush className="overflow-hidden">
+        <ContentReveal>
+          <Card flush className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-border-subtle bg-surface-tint text-[11px] uppercase tracking-wider text-ink-muted">
@@ -139,9 +141,9 @@ export function CompaniesPage() {
                         {company.cik ?? "—"}
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() =>
+                        <LiquidHeartButton
+                          saved={saved}
+                          onToggle={() =>
                             saved
                               ? removeCompany(company.id)
                               : addCompany({
@@ -151,27 +153,12 @@ export function CompaniesPage() {
                                   sector: company.sector,
                                 })
                           }
-                          aria-label={
+                          ariaLabel={
                             saved
                               ? `Remove ${company.canonical_name} from watchlist`
                               : `Add ${company.canonical_name} to watchlist`
                           }
-                          className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition-colors ${
-                            saved
-                              ? "border-accent-border bg-accent-muted text-accent-soft"
-                              : "border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink-primary"
-                          }`}
-                        >
-                          {saved ? (
-                            <>
-                              <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" /> Saved
-                            </>
-                          ) : (
-                            <>
-                              <Bookmark className="h-3.5 w-3.5" aria-hidden="true" /> Save
-                            </>
-                          )}
-                        </button>
+                        />
                       </td>
                     </tr>
                   );
@@ -207,6 +194,7 @@ export function CompaniesPage() {
             </div>
           </div>
         </Card>
+        </ContentReveal>
       )}
     </div>
   );

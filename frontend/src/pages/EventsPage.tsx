@@ -7,7 +7,7 @@ import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/PageHeader";
 import { fieldLabelClass, inputClass, selectClass } from "../components/ui/FormControls";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../components/common/StateViews";
+import { EmptyState, ErrorState, LoadingSkeleton, ContentReveal } from "../components/common/StateViews";
 import { fetchResearchEvents } from "../services/eventApi";
 import { formatDateOnly, humanizeToken } from "../utils/format";
 
@@ -152,7 +152,7 @@ export function EventsPage() {
       </Card>
 
       {query.isLoading ? (
-        <LoadingSkeleton rows={5} />
+        <LoadingSkeleton variant="timeline" rows={5} />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data?.items.length ? (
@@ -161,7 +161,7 @@ export function EventsPage() {
           description="No clustered financial events match your selected filters."
         />
       ) : (
-        <div className="space-y-4">
+        <ContentReveal className="space-y-4">
           <Card flush className="px-5 py-6 sm:px-7">
             <ol className="relative space-y-6 border-l border-border-strong pl-6">
               {query.data.items.map((ev) => (
@@ -223,7 +223,7 @@ export function EventsPage() {
               </Button>
             </div>
           </div>
-        </div>
+        </ContentReveal>
       )}
     </div>
   );

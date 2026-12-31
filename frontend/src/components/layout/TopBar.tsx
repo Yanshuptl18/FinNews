@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bookmark, Menu, Moon, Search, Sun } from "lucide-react";
 import { useThemeContext, useWatchlistContext } from "../../app/appContexts";
+import { useReducedMotion } from "../../hooks/useMotion";
 
 interface TopBarProps {
   pageTitle: string;
@@ -11,6 +13,16 @@ interface TopBarProps {
 export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProps) {
   const { theme, toggleTheme } = useThemeContext();
   const { items: watchlistItems } = useWatchlistContext();
+  const reduced = useReducedMotion();
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [squashKey, setSquashKey] = useState(0);
+
+  useEffect(() => {
+    if (reduced) return;
+    setSquashKey((k) => k + 1);
+  }, [theme, reduced]);
+
+  const isDark = theme === "dark";
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-chrome-border bg-chrome px-4 text-chrome-ink sm:px-7 lg:px-9">
@@ -35,17 +47,33 @@ export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProp
       </div>
 
       <div className="flex items-center gap-2">
+        {/* Search Expand control: widens smoothly on hover/focus */}
         <button
           type="button"
           onClick={onOpenSearch}
+          onMouseEnter={() => setSearchFocused(true)}
+          onMouseLeave={() => setSearchFocused(false)}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
           aria-label="Open global search"
-          className="inline-flex h-8 items-center gap-2.5 rounded-lg border border-chrome-border bg-chrome-surface px-2.5 text-xs text-chrome-muted hover:border-[#415048] hover:text-chrome-ink sm:min-w-[210px] sm:justify-between sm:px-3"
+          className={`inline-flex h-8 items-center justify-between gap-2.5 overflow-hidden rounded-lg border bg-chrome-surface px-2.5 text-xs transition-all duration-200 ease-out sm:px-3 ${
+            searchFocused
+              ? "border-[#2e8b6c]/70 text-chrome-ink sm:w-[270px]"
+              : "border-chrome-border text-chrome-muted hover:text-chrome-ink sm:w-[196px]"
+          }`}
         >
-          <span className="inline-flex items-center gap-2">
-            <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Search companies, news...</span>
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <Search
+              className={`h-3.5 w-3.5 shrink-0 transition-colors ${
+                searchFocused ? "text-[#4aa988]" : "text-chrome-muted"
+              }`}
+              aria-hidden="true"
+            />
+            <span className="hidden truncate sm:inline">
+              {searchFocused ? "Search companies, news, reports..." : "Search..."}
+            </span>
           </span>
-          <kbd className="hidden rounded border border-chrome-border bg-chrome px-1.5 py-0.5 font-mono text-[10px] font-medium text-chrome-muted md:inline">
+          <kbd className="hidden shrink-0 rounded border border-chrome-border bg-chrome px-1.5 py-0.5 font-mono text-[10px] font-medium text-chrome-muted md:inline">
             Ctrl K
           </kbd>
         </button>
@@ -53,7 +81,7 @@ export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProp
         <Link
           to="/watchlist"
           aria-label={`Open watchlist (${watchlistItems.length} saved)`}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-chrome-border bg-chrome-surface px-2.5 text-xs font-medium text-chrome-ink hover:border-[#415048]"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-chrome-border bg-chrome-surface px-2.5 text-xs font-medium text-chrome-ink transition-colors hover:border-[#415048]"
         >
           <Bookmark className="h-3.5 w-3.5 text-[#4aa988]" aria-hidden="true" />
           <span className="hidden md:inline">Watchlist</span>
@@ -62,18 +90,28 @@ export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProp
           </span>
         </Link>
 
+        {/* Theme Switch with Toggle Squash animation */}
         <button
           type="button"
           onClick={toggleTheme}
-          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-          title={`Switch to ${theme === "dark" ? "light" : "dark"} appearance`}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-chrome-border bg-chrome-surface text-chrome-muted hover:border-[#415048] hover:text-chrome-ink"
+          aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
+          title={`Switch to ${isDark ? "light" : "dark"} appearance`}
+          className="relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border border-chrome-border bg-chrome-surface p-1 transition-colors hover:border-[#415048]"
         >
-          {theme === "dark" ? (
-            <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
+          <span
+            key={squashKey}
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-full shadow-sm transition-transform duration-200 ease-out ${
+              isDark
+                ? "translate-x-6 bg-[#176b50] text-white"
+                : "translate-x-0 bg-[#f5f7f5] text-[#111817]"
+            } ${!reduced && squashKey > 1 ? "fn-toggle-squash" : ""}`}
+          >
+            {isDark ? (
+              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </span>
         </button>
       </div>
     </header>

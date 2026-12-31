@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, FilePlus2, FileText, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, FilePlus2, FileText } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/PageHeader";
 import { fieldLabelClass, inputClass, selectClass } from "../components/ui/FormControls";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../components/common/StateViews";
+import { ContentReveal, EmptyState, ErrorState, LoadingSkeleton } from "../components/common/StateViews";
+import { MagneticWrapper } from "../components/motion/MagneticWrapper";
+import { ProgressButton } from "../components/motion/ProgressButton";
 import { fetchReports, generateReport } from "../services/reportsApi";
 import type { ReportType, ResearchPeriod } from "../types/research";
 import { formatBytes, formatDateTime, humanizeToken } from "../utils/format";
@@ -217,14 +219,21 @@ export function ReportsPage() {
               </div>
             ) : null}
 
-            <Button type="submit" disabled={generateMutation.isPending} className="w-full">
-              {generateMutation.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
+            <MagneticWrapper className="block w-full">
+              <ProgressButton
+                type="submit"
+                isLoading={generateMutation.isPending}
+                isSuccess={generateMutation.isSuccess}
+                isError={generateMutation.isError}
+                loadingLabel="Generating..."
+                successLabel="Saved"
+                errorLabel="Failed"
+                className="w-full"
+              >
                 <FilePlus2 className="h-3.5 w-3.5" />
-              )}
-              Generate &amp; Save
-            </Button>
+                Generate &amp; Save
+              </ProgressButton>
+            </MagneticWrapper>
 
             {generateMutation.isError ? (
               <ErrorState error={generateMutation.error} title="Report generation failed" />
@@ -244,7 +253,7 @@ export function ReportsPage() {
 
           {listQuery.isLoading ? (
             <div className="p-5">
-              <LoadingSkeleton rows={4} />
+              <LoadingSkeleton variant="wire" rows={4} />
             </div>
           ) : listQuery.isError ? (
             <div className="p-5">
@@ -258,7 +267,7 @@ export function ReportsPage() {
               />
             </div>
           ) : (
-            <>
+            <ContentReveal>
               <ul className="divide-y divide-border-subtle">
                 {listQuery.data.items.map((rep) => (
                   <li
@@ -317,7 +326,7 @@ export function ReportsPage() {
                   </Button>
                 </div>
               </div>
-            </>
+            </ContentReveal>
           )}
         </Card>
       </div>

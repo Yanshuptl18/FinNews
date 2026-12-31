@@ -4,6 +4,8 @@ import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { PageHeader } from "../components/ui/PageHeader";
 import { DisclaimerBanner, EmptyState } from "../components/common/StateViews";
+import { HoldToConfirmButton } from "../components/motion/HoldToConfirmButton";
+import { VelocityTilt } from "../components/motion/VelocityTilt";
 import { useWatchlistContext } from "../app/appContexts";
 import { formatDateOnly } from "../utils/format";
 
@@ -42,41 +44,39 @@ export function WatchlistPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
-            <Card
-              key={item.companyId}
-              className="flex flex-col justify-between gap-4 border-l-2 border-l-accent p-5 transition-colors hover:border-border-strong"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
+            <VelocityTilt key={item.companyId} maxTilt={2.6} className="h-full">
+              <Card className="flex h-full flex-col justify-between gap-4 border-l-2 border-l-accent p-5 transition-colors hover:border-border-strong">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <Link
+                      to={`/companies/${item.companyId}`}
+                      className="text-[15px] font-semibold text-ink-primary hover:text-accent-soft"
+                    >
+                      {item.name}
+                    </Link>
+                    {item.ticker ? <Badge tone="success">{item.ticker}</Badge> : null}
+                  </div>
+                  <p className="mt-1.5 text-xs text-ink-muted">
+                    {item.sector ?? "Sector unavailable"} · Added {formatDateOnly(item.addedAt)}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
                   <Link
                     to={`/companies/${item.companyId}`}
-                    className="text-[15px] font-semibold text-ink-primary hover:text-accent-soft"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-accent-soft hover:underline"
                   >
-                    {item.name}
+                    Open profile <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   </Link>
-                  {item.ticker ? <Badge tone="success">{item.ticker}</Badge> : null}
+                  <HoldToConfirmButton
+                    ariaLabel={`Remove ${item.name} from watchlist`}
+                    holdLabel="Hold to remove"
+                    onConfirm={() => removeCompany(item.companyId)}
+                  >
+                    <Trash2 className="h-3 w-3" aria-hidden="true" /> Hold to remove
+                  </HoldToConfirmButton>
                 </div>
-                <p className="mt-1.5 text-xs text-ink-muted">
-                  {item.sector ?? "Sector unavailable"} · Added {formatDateOnly(item.addedAt)}
-                </p>
-              </div>
-              <div className="flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
-                <Link
-                  to={`/companies/${item.companyId}`}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-accent-soft hover:underline"
-                >
-                  Open profile <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => removeCompany(item.companyId)}
-                  aria-label={`Remove ${item.name} from watchlist`}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2.5 text-[11px] font-medium text-ink-muted hover:border-negative-border hover:bg-negative-muted hover:text-negative-soft"
-                >
-                  <Trash2 className="h-3 w-3" aria-hidden="true" /> Remove
-                </button>
-              </div>
-            </Card>
+              </Card>
+            </VelocityTilt>
           ))}
         </div>
       )}

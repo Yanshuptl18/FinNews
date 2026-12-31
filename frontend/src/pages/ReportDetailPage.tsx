@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Printer } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
-import { DisclaimerBanner, ErrorState, LoadingSkeleton } from "../components/common/StateViews";
+import { ContentReveal, DisclaimerBanner, ErrorState, LoadingSkeleton } from "../components/common/StateViews";
+import { SlidingTabs } from "../components/motion/SlidingTabs";
 import { CitationsList } from "../components/research/CitationsList";
 import { fetchReportDetail } from "../services/reportsApi";
 import { formatDateTime, humanizeToken } from "../utils/format";
@@ -19,6 +21,7 @@ const SECTIONS = [
 
 export function ReportDetailPage() {
   const { reportId } = useParams();
+  const [activeSection, setActiveSection] = useState("summary");
 
   const query = useQuery({
     queryKey: ["reports", "detail", reportId],
@@ -45,7 +48,7 @@ export function ReportDetailPage() {
   const payload = report.payload;
 
   return (
-    <div className="space-y-6">
+    <ContentReveal className="space-y-6">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/reports"
@@ -56,6 +59,15 @@ export function ReportDetailPage() {
         <Button variant="secondary" size="sm" onClick={() => window.print()}>
           <Printer className="h-3.5 w-3.5" /> Print / Save PDF
         </Button>
+      </div>
+
+      <div className="no-print lg:hidden">
+        <SlidingTabs
+          ariaLabel="Report sections"
+          activeId={activeSection}
+          onChange={setActiveSection}
+          items={SECTIONS.map((s) => ({ ...s, href: `#${s.id}` }))}
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -205,6 +217,6 @@ export function ReportDetailPage() {
           <DisclaimerBanner text={payload.disclaimer} />
         </article>
       </div>
-    </div>
+    </ContentReveal>
   );
 }

@@ -1,17 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Loader2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/PageHeader";
 import { fieldLabelClass, inputClass } from "../components/ui/FormControls";
 import {
+  ContentReveal,
   DisclaimerBanner,
   EmptyState,
   ErrorState,
   LoadingSkeleton,
 } from "../components/common/StateViews";
+import { ProgressButton } from "../components/motion/ProgressButton";
 import { MacroTrendChart } from "../components/charts/MacroTrendChart";
 import {
   analyzeMacro,
@@ -164,11 +165,11 @@ export function MacroPage() {
 
           <div className="space-y-6 lg:col-span-8">
             {detailQuery.isLoading ? (
-              <LoadingSkeleton rows={4} />
+              <LoadingSkeleton variant="chart" />
             ) : detailQuery.isError ? (
               <ErrorState error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />
             ) : detailQuery.data ? (
-              <>
+              <ContentReveal className="space-y-6">
                 <Card flush className="overflow-hidden">
                   <div className="flex flex-col gap-3 border-b border-chrome-border bg-chrome px-5 py-4 text-chrome-ink sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
@@ -292,16 +293,18 @@ export function MacroPage() {
                         />
                       </div>
                       <div className="flex items-end">
-                        <Button
+                        <ProgressButton
                           type="submit"
-                          disabled={analyzeMutation.isPending}
+                          isLoading={analyzeMutation.isPending}
+                          isSuccess={analyzeMutation.isSuccess}
+                          isError={analyzeMutation.isError}
+                          loadingLabel="Analyzing..."
+                          successLabel="Analyzed"
+                          errorLabel="Failed"
                           className="w-full"
                         >
-                          {analyzeMutation.isPending ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : null}
                           Analyze Series
-                        </Button>
+                        </ProgressButton>
                       </div>
                     </form>
 
@@ -349,7 +352,7 @@ export function MacroPage() {
                     ) : null}
                   </div>
                 </Card>
-              </>
+              </ContentReveal>
             ) : null}
           </div>
         </div>

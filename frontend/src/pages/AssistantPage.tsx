@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Loader2, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/PageHeader";
-import { selectClass, textareaClass } from "../components/ui/FormControls";
+import { textareaClass } from "../components/ui/FormControls";
 import { DisclaimerBanner, ErrorState } from "../components/common/StateViews";
+import { MagneticWrapper } from "../components/motion/MagneticWrapper";
+import { OriginMenu } from "../components/motion/OriginMenu";
+import { ProgressButton } from "../components/motion/ProgressButton";
 import { CitationsList } from "../components/research/CitationsList";
 import {
   askAssistant,
@@ -117,32 +119,34 @@ export function AssistantPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs text-ink-muted">
-              <label htmlFor="assistant-answer-style" className="font-medium">
-                Response Style
-              </label>
-              <select
-                id="assistant-answer-style"
-                name="answerStyle"
+              <span className="font-medium">Response Style</span>
+              <OriginMenu<AnswerStyle>
+                ariaLabel="Response style"
+                align="left"
                 value={answerStyle}
-                onChange={(e) => setAnswerStyle(e.target.value as AnswerStyle)}
-                className={`${selectClass} w-auto min-w-[150px]`}
-              >
-                {ANSWER_STYLES.map((style) => (
-                  <option key={style} value={style}>
-                    {humanizeToken(style)}
-                  </option>
-                ))}
-              </select>
+                onChange={setAnswerStyle}
+                options={ANSWER_STYLES.map((style) => ({
+                  value: style,
+                  label: humanizeToken(style),
+                }))}
+              />
             </div>
 
-            <Button type="submit" disabled={!queryText.trim() || mutation.isPending}>
-              {mutation.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
+            <MagneticWrapper>
+              <ProgressButton
+                type="submit"
+                disabled={!queryText.trim()}
+                isLoading={mutation.isPending}
+                isSuccess={mutation.isSuccess}
+                isError={mutation.isError}
+                loadingLabel="Researching..."
+                successLabel="Answered"
+                errorLabel="Failed"
+              >
                 <Send className="h-3.5 w-3.5" />
-              )}
-              Submit Question
-            </Button>
+                Submit Question
+              </ProgressButton>
+            </MagneticWrapper>
           </div>
         </form>
 

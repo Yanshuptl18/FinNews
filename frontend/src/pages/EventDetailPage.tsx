@@ -1,9 +1,8 @@
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
 import {
   CompletenessBadge,
   DisclaimerBanner,
@@ -11,6 +10,8 @@ import {
   ImpactBadge,
   LoadingSkeleton,
 } from "../components/common/StateViews";
+import { MagneticWrapper } from "../components/motion/MagneticWrapper";
+import { ProgressButton } from "../components/motion/ProgressButton";
 import { CitationsList } from "../components/research/CitationsList";
 import { analyzeEvent, fetchEventDetail } from "../services/eventApi";
 import { formatDateOnly, humanizeToken } from "../utils/format";
@@ -85,18 +86,20 @@ export function EventDetailPage() {
             ) : null}
           </div>
 
-          <Button
-            disabled={analysisMutation.isPending}
-            onClick={() => analysisMutation.mutate()}
-            className="shrink-0"
-          >
-            {analysisMutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
+          <MagneticWrapper className="shrink-0">
+            <ProgressButton
+              isLoading={analysisMutation.isPending}
+              isSuccess={analysisMutation.isSuccess}
+              isError={analysisMutation.isError}
+              loadingLabel="Analyzing..."
+              successLabel="Complete"
+              errorLabel="Failed"
+              onClick={() => analysisMutation.mutate()}
+            >
               <Sparkles className="h-3.5 w-3.5" />
-            )}
-            Run Qualitative Impact Analysis
-          </Button>
+              Run Qualitative Impact Analysis
+            </ProgressButton>
+          </MagneticWrapper>
         </div>
       </section>
 
