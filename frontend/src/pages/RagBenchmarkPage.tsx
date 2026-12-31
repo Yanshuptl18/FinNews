@@ -523,6 +523,14 @@ export function RagBenchmarkPage() {
                     {String(extraAns.v4_unseen_abstention_total ?? 0)})
                   </span>
                 ) : null}
+                {typeof extraAns.v5_unseen_abstention_recall === "number" ? (
+                  <span>
+                    <strong className="text-ink-primary">V5 Held-Out Recall:</strong>{" "}
+                    {(Number(extraAns.v5_unseen_abstention_recall) * 100).toFixed(1)}% (
+                    {String(extraAns.v5_unseen_abstention_tp ?? 0)}/
+                    {String(extraAns.v5_unseen_abstention_total ?? 0)})
+                  </span>
+                ) : null}
                 <span>
                   Faithfulness:{" "}
                   <strong className="text-ink-primary">
