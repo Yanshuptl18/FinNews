@@ -22,7 +22,7 @@ Financial updates are scattered across central banks, securities regulators, cor
 
 When the database does not have enough evidence to answer a question—or when a free AI quota is unavailable—FinNews abstains instead of guessing.
 
-## ✨ Key Features
+## Key Features
 
 - **Global & Indian Public Feeds:** Ingests SEBI, RBI, Federal Reserve, SEC Press Releases, ECB, Bank of England, BIS, **SEC EDGAR** (`10-K`, `10-Q`, `8-K`, `20-F`, `6-K`), **World Bank Open Data**, **GDELT**, and optional **FRED**.
 - **Structured Financial Intelligence:** Resolves canonical companies (with SEC CIK identifiers), classifies and clusters financial events, runs sentiment analysis, and stores macroeconomic series while keeping missing values as `null`.
@@ -32,7 +32,7 @@ When the database does not have enough evidence to answer a question—or when a
 - **Research Workspace:** Company profiles, multi-company comparisons, event impact, risk/opportunity findings, saved JSON reports, browser-`localStorage` watchlists, and a rate-limited public refresh button (`5/hour` globally).
 - **Zero Login & Cloud-Only AI:** No user accounts, passwords, or Ollama/local LLM inference—everything runs in the cloud using free tiers with paid fallback disabled.
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 | Layer | Technologies |
 | --- | --- |
@@ -43,7 +43,7 @@ When the database does not have enough evidence to answer a question—or when a
 | **Testing & CI** | Pytest, Ruff, MyPy, Vitest, Testing Library, ESLint |
 | **Deployment** | Vercel Hobby (frontend), Render Free (backend), Neon Free (database), GitHub Actions |
 
-## 🏗️ System Architecture
+## System Architecture
 
 ```mermaid
 flowchart LR
@@ -59,7 +59,7 @@ flowchart LR
     User ---|Watchlist & Theme| LS["Browser localStorage"]
 ```
 
-## 🔄 How It Works
+## How It Works
 
 1. **Collect:** GitHub Actions runs daily ingestion (`02:30 UTC`) and weekly World Bank macro refreshes (`Mon 03:00 UTC`), skipping duplicates and recording source provenance.
 2. **Process:** FinNews resolves company mentions, classifies financial events, clusters related stories, and runs sentiment analysis.
@@ -67,7 +67,7 @@ flowchart LR
 4. **Ask:** Questions sent to the AI assistant go through the hybrid RAG pipeline, returning either a cited, verified answer or a clear abstention when evidence is insufficient.
 5. **Maintain:** Scheduled cleanup removes expired records while preserving companies, macro history, and research reports—and defers deletions if an evaluation run is active.
 
-## 🔎 RAG Pipeline
+## RAG Pipeline
 
 | Step | What Happens |
 | --- | --- |
@@ -80,7 +80,7 @@ flowchart LR
 | **7. Evidence & Abstention** | Checks missing entities, calendar windows, prompt injection, and metadata-only metric traps. If evidence is weak, skips Gemini completely (`0` tokens used). |
 | **8. Generation & Citations** | Calls `gemini-3.5-flash-lite` on sufficient evidence, validates every citation against PostgreSQL, and checks numeric claim grounding. |
 
-## 📁 Project Structure
+## Project Structure
 
 ```text
 FinNews/
@@ -112,7 +112,7 @@ FinNews/
 └── render.yaml              # Render Free backend blueprint
 ```
 
-## 🚀 Local Setup
+## Local Setup
 
 ### Prerequisites
 - Python `3.11+`
@@ -161,7 +161,7 @@ python -m app.jobs.run_pipeline --source rss,sec_edgar --max-records 5 --dry-run
 python -m app.jobs.cleanup_expired_data --dry-run --json
 ```
 
-## ⚙️ Environment Variables
+## Environment Variables
 
 Copy [`.env.example`](.env.example). **Never commit `.env` or API keys.** Only variables prefixed with `VITE_` are exposed to the browser.
 
@@ -178,7 +178,7 @@ Copy [`.env.example`](.env.example). **Never commit `.env` or API keys.** Only v
 | `MANUAL_REFRESH_GLOBAL_LIMIT_PER_HOUR` | Backend | Rolling-hour global refresh limit (default `5`) |
 | `VITE_API_BASE_URL` | Frontend (public) | Backend API base URL (e.g., `https://finnews-h33t.onrender.com`) |
 
-## ☁️ Deployment Overview
+## Deployment Overview
 
 - **Frontend:** Vercel Hobby (`frontend/`, SPA rewrites in `frontend/vercel.json`).
 - **Backend:** Render Free (`backend/`, `render.yaml`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
@@ -187,7 +187,7 @@ Copy [`.env.example`](.env.example). **Never commit `.env` or API keys.** Only v
 
 FinNews is designed around a **₹0/month free-tier target** with `paid_fallback_enabled: false`. Free tiers have real quotas, RAM limits (`512 MB` on Render Free), and cold starts, and providers may change their terms over time.
 
-## 📊 Testing & Evaluation
+## Testing & Evaluation
 
 ### Run tests locally
 
@@ -219,7 +219,7 @@ Evaluated on **`200` live official documents** and **`133` real-world queries** 
 | Automated Gemini judge (`n = 89` answers) | Faithfulness `0.9910` · Relevance `0.9966` · Completeness `0.9764` |
 | Cloud sentiment benchmark (`full450` / `test_69`) | `gemini-3.5-flash-lite` **`0.8755` / `0.8990` Macro F1** vs. `ProsusAI/finbert` `0.6924` / `0.6157` |
 
-## ⚠️ Known Limitations
+## Known Limitations
 
 - **Metadata-only SEC filings:** Full filing text (financial tables and footnotes) is not stored under the ₹0 storage budget; exact numeric filing questions are abstained instead of fabricated.
 - **Minor pre-LLM abstention edge cases:** 3-letter tickers (e.g., `TCS`) and phrases absent from metadata titles (e.g., `"gross margin"`) can skip the pre-LLM gate when a snippet enters top-`k`; in evaluation, Gemini still refused both cleanly (`faithfulness = 1.0`).
@@ -228,14 +228,14 @@ Evaluated on **`200` live official documents** and **`133` real-world queries** 
 - **Config template note:** `.env.example` still lists `SEC_EDGAR_FORM_TYPES=10-K,10-Q,8-K` and omits `RRF_DYNAMIC_ENABLED` (code defaults are `10-K,10-Q,8-K,20-F,6-K` and `true`).
 - **Deferred upgrade:** `react-router-dom` remains on v6 (v7 is a breaking major upgrade).
 
-## 🔮 Future Scope
+## Future Scope
 
 - Ingest bounded full-text sections of SEC filings (e.g., Item 1A / MD&A) if free storage allows.
 - Support optional Gemini-based sentiment classification in scheduled ingestion with lexicon fallback.
 - Add 3-letter ticker matching in pre-LLM entity gating and a second independent evaluator for RAG judging.
 - Add an explicit open-source `LICENSE` file and migrate to `react-router-dom` v7.
 
-## 📚 Documentation
+## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System design and module boundaries
 - [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) — PostgreSQL + `pgvector` schema
@@ -245,7 +245,7 @@ Evaluated on **`200` live official documents** and **`133` real-world queries** 
 - [docs/EVALUATION.md](docs/EVALUATION.md) — Complete RAG & sentiment evaluation results
 - [infra/README.md](infra/README.md) — Optional local Docker database setup
 
-## 📄 License & Contributing
+## License & Contributing
 
 This repository does not currently include a `LICENSE` file; please check with the repository owner before redistributing or reusing the code.
 
