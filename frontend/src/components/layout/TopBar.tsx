@@ -13,31 +13,33 @@ export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProp
   const { items: watchlistItems } = useWatchlistContext();
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border-subtle bg-surface/90 px-4 backdrop-blur-sm sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border-subtle bg-surface/95 px-4 backdrop-blur-md sm:px-8">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="rounded-md p-1.5 text-ink-secondary hover:bg-surface-hover lg:hidden"
+          className="rounded-lg border border-border-subtle bg-surface p-2 text-ink-secondary hover:bg-surface-hover lg:hidden"
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="h-4 w-4" />
         </button>
-        <h1 className="truncate text-sm font-semibold text-ink-primary sm:text-base">
+        <h1 className="truncate text-base font-semibold tracking-tight text-ink-primary sm:text-lg">
           {pageTitle}
         </h1>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5">
         <button
           type="button"
           onClick={onOpenSearch}
           aria-label="Open global search"
-          className="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-muted hover:border-border-strong hover:text-ink-primary"
+          className="inline-flex items-center gap-2.5 rounded-xl border border-border-subtle bg-surface-tint px-3 py-2 text-xs text-ink-muted hover:border-border-strong hover:bg-surface-hover hover:text-ink-primary sm:min-w-[180px] sm:justify-between"
         >
-          <Search className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Search</span>
-          <kbd className="hidden rounded border border-border-subtle px-1 py-0.5 font-mono text-[10px] md:inline">
+          <span className="inline-flex items-center gap-2">
+            <Search className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            <span className="hidden sm:inline">Search research...</span>
+          </span>
+          <kbd className="hidden rounded-md border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted md:inline">
             Ctrl+K
           </kbd>
         </button>
@@ -45,11 +47,11 @@ export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProp
         <Link
           to="/watchlist"
           aria-label={`Open watchlist (${watchlistItems.length} saved)`}
-          className="relative inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+          className="relative inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary shadow-card hover:border-accent-border hover:bg-surface-tint hover:text-accent"
         >
-          <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+          <Bookmark className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span className="hidden md:inline">Watchlist</span>
-          <span className="rounded bg-accent-muted px-1 font-mono text-[10px] font-semibold text-accent-strong">
+          <span className="rounded-full bg-accent-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent">
             {watchlistItems.length}
           </span>
         </Link>
@@ -58,7 +60,7 @@ export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProp
           type="button"
           onClick={toggleTheme}
           aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-          className="rounded-lg border border-border-subtle bg-surface-elevated p-1.5 text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+          className="rounded-xl border border-border-subtle bg-surface p-2 text-ink-secondary shadow-card hover:border-accent-border hover:bg-surface-tint hover:text-accent"
         >
           {theme === "dark" ? (
             <Sun className="h-4 w-4" aria-hidden="true" />

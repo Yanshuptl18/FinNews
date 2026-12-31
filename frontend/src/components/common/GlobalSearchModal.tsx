@@ -90,18 +90,18 @@ export function GlobalSearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-16 sm:pt-24"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#0b120f]/50 px-4 pt-16 backdrop-blur-[2px] sm:pt-24"
       role="dialog"
       aria-modal="true"
       aria-label="Global FinNews search"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-xl border border-border-strong bg-surface shadow-2xl"
+        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3">
-          <Search className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+        <div className="flex items-center gap-3 border-b border-border-subtle bg-surface-tint/60 px-4 py-3.5">
+          <Search className="h-4 w-4 text-accent" aria-hidden="true" />
           <input
             autoFocus
             type="search"

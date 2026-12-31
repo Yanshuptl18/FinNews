@@ -424,11 +424,11 @@ describe("FinNews Phase 8 Frontend", () => {
 
   it("toggles dark/light theme and persists preference in localStorage", async () => {
     renderAt("/");
-    const toggle = screen.getByRole("button", { name: /switch to light mode/i });
+    const toggle = screen.getByRole("button", { name: /switch to dark mode/i });
     fireEvent.click(toggle);
     await waitFor(() => {
-      expect(window.localStorage.getItem("finnews_theme_v1")).toBe("light");
-      expect(document.documentElement.classList.contains("dark")).toBe(false);
+      expect(window.localStorage.getItem("finnews_theme_v1")).toBe("dark");
+      expect(document.documentElement.classList.contains("dark")).toBe(true);
     });
   });
 

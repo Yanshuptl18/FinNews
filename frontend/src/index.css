@@ -5,40 +5,105 @@
 @layer base {
   :root {
     color-scheme: light;
-    --fn-canvas: #f4f6f9;
+    --fn-canvas: #ffffff;
     --fn-surface: #ffffff;
-    --fn-surface-elevated: #eef2f7;
-    --fn-surface-hover: #e5ebf3;
-    --fn-border-subtle: #d8e0eb;
-    --fn-border-strong: #b8c5d6;
-    --fn-ink-primary: #0f172a;
-    --fn-ink-secondary: #334155;
-    --fn-ink-muted: #64748b;
-    --fn-accent: #059669;
-    --fn-accent-strong: #047857;
-    --fn-accent-muted: rgba(5, 150, 105, 0.12);
+    --fn-surface-tint: #f3f7f5;
+    --fn-surface-elevated: #f6f8f7;
+    --fn-surface-hover: #ebf2ef;
+    --fn-border-subtle: #e2e8e5;
+    --fn-border-strong: #c3d1ca;
+    --fn-ink-primary: #101b17;
+    --fn-ink-secondary: #34463f;
+    --fn-ink-muted: #5d6f67;
+    --fn-accent: #0f5c45;
+    --fn-accent-strong: #0b4634;
+    --fn-accent-soft: #1c7c5f;
+    --fn-accent-muted: rgba(15, 92, 69, 0.08);
+    --fn-accent-border: rgba(15, 92, 69, 0.22);
+    --fn-shadow-card: 0 1px 2px rgba(15, 92, 69, 0.04), 0 4px 12px rgba(16, 27, 23, 0.03);
+    --fn-shadow-hover: 0 4px 14px rgba(15, 92, 69, 0.08), 0 1px 3px rgba(16, 27, 23, 0.04);
   }
 
   .dark {
     color-scheme: dark;
-    --fn-canvas: #080c12;
-    --fn-surface: #0f1520;
-    --fn-surface-elevated: #151d2b;
-    --fn-surface-hover: #1c2638;
-    --fn-border-subtle: #202b3d;
-    --fn-border-strong: #324159;
-    --fn-ink-primary: #f1f5f9;
-    --fn-ink-secondary: #cbd5e1;
-    --fn-ink-muted: #8b9bb0;
-    --fn-accent: #10b981;
-    --fn-accent-strong: #34d399;
-    --fn-accent-muted: rgba(16, 185, 129, 0.14);
+    --fn-canvas: #0b120f;
+    --fn-surface: #111b17;
+    --fn-surface-tint: #14221c;
+    --fn-surface-elevated: #182721;
+    --fn-surface-hover: #1f332b;
+    --fn-border-subtle: #24382f;
+    --fn-border-strong: #355246;
+    --fn-ink-primary: #f2f7f5;
+    --fn-ink-secondary: #c8d6d0;
+    --fn-ink-muted: #8ea39a;
+    --fn-accent: #279471;
+    --fn-accent-strong: #5cc2a0;
+    --fn-accent-soft: #3bb08a;
+    --fn-accent-muted: rgba(39, 148, 113, 0.16);
+    --fn-accent-border: rgba(92, 194, 160, 0.28);
+    --fn-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24), 0 4px 12px rgba(0, 0, 0, 0.18);
+    --fn-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.32);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
     background-color: var(--fn-canvas);
     color: var(--fn-ink-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    letter-spacing: -0.006em;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.018em;
+  }
+
+  /* Consistent, accessible form controls across every research page */
+  input[type="text"],
+  input[type="search"],
+  input[type="number"],
+  input[type="date"],
+  select,
+  textarea {
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  input[type="text"]:focus,
+  input[type="search"]:focus,
+  input[type="number"]:focus,
+  input[type="date"]:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--fn-accent);
+    box-shadow: 0 0 0 3px var(--fn-accent-muted);
+    outline: none;
+  }
+
+  button,
+  a {
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease,
+      box-shadow 150ms ease, opacity 150ms ease;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  thead th {
+    color: var(--fn-ink-muted);
+    font-weight: 600;
+  }
+
+  tbody tr {
+    transition: background-color 120ms ease;
+  }
+
+  tbody tr:hover {
+    background-color: var(--fn-surface-tint);
   }
 
   :focus-visible {
@@ -51,20 +116,21 @@
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--fn-canvas);
+    background: var(--fn-surface-tint);
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--fn-border-subtle);
+    background: var(--fn-border-strong);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--fn-border-strong);
+    background: var(--fn-accent);
   }
 }
 
 @media print {
   aside,
   header,
+  footer,
   .no-print {
     display: none !important;
   }

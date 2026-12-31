@@ -9,6 +9,7 @@ export default {
         canvas: "var(--fn-canvas)",
         surface: {
           DEFAULT: "var(--fn-surface)",
+          tint: "var(--fn-surface-tint)",
           elevated: "var(--fn-surface-elevated)",
           hover: "var(--fn-surface-hover)",
         },
@@ -24,8 +25,14 @@ export default {
         accent: {
           DEFAULT: "var(--fn-accent)",
           strong: "var(--fn-accent-strong)",
+          soft: "var(--fn-accent-soft)",
           muted: "var(--fn-accent-muted)",
+          border: "var(--fn-accent-border)",
         },
+      },
+      boxShadow: {
+        card: "var(--fn-shadow-card)",
+        "card-hover": "var(--fn-shadow-hover)",
       },
       fontFamily: {
         sans: [

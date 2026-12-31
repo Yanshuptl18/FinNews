@@ -10,15 +10,15 @@ interface BadgeProps {
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral:
-    "border-border-subtle bg-surface-elevated text-ink-secondary",
+    "border-border-subtle bg-surface-tint text-ink-secondary",
   success:
-    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    "border-accent-border bg-accent-muted text-accent dark:text-accent-strong",
   warning:
-    "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+    "border-amber-600/25 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/12 dark:text-amber-300",
   danger:
-    "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    "border-rose-600/25 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-300",
   info:
-    "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    "border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600/40 dark:bg-slate-700/30 dark:text-slate-200",
 };
 
 export function Badge({ children, tone = "neutral", className = "" }: BadgeProps) {

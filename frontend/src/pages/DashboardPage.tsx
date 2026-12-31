@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowUpRight,
   Building2,
   CalendarClock,
   ExternalLink,
@@ -32,23 +33,40 @@ function MetricTile({
   value,
   icon: Icon,
   hint,
+  to,
 }: {
   label: string;
   value: string;
   icon: typeof Newspaper;
   hint: string;
+  to: string;
 }) {
   return (
-    <Card className="p-4">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-          {label}
+    <Link to={to} className="group block">
+      <Card
+        variant="tinted"
+        className="h-full p-4 hover:border-accent hover:shadow-card-hover"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+            {label}
+          </p>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-accent shadow-card transition-colors group-hover:bg-accent group-hover:text-white">
+            <Icon className="h-4 w-4" aria-hidden="true" />
+          </span>
+        </div>
+        <p className="mt-3 font-mono text-[26px] font-semibold leading-none tracking-tight text-ink-primary">
+          {value}
         </p>
-        <Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-      </div>
-      <p className="mt-2 font-mono text-2xl font-semibold text-ink-primary">{value}</p>
-      <p className="mt-1 text-[11px] text-ink-muted">{hint}</p>
-    </Card>
+        <p className="mt-2 flex items-center justify-between text-[11px] text-ink-muted">
+          <span>{hint}</span>
+          <ArrowUpRight
+            className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100 group-hover:text-accent"
+            aria-hidden="true"
+          />
+        </p>
+      </Card>
+    </Link>
   );
 }
 
@@ -100,23 +118,23 @@ export function DashboardPage() {
   };
 
   const countOrDash = (loading: boolean, failed: boolean, val: number | undefined) =>
-    loading ? "…" : failed || val === undefined ? "—" : val.toLocaleString("en-US");
+    loading ? "..." : failed || val === undefined ? "-" : val.toLocaleString("en-US");
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-7">
+      <div className="flex flex-col gap-3 border-b border-border-subtle pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-ink-primary">
+          <h2 className="text-xl font-semibold tracking-tight text-ink-primary">
             Global Financial Intelligence Overview
           </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
+          <p className="mt-1 text-[13px] text-ink-muted">
             Global news, filings, companies, events, and macroeconomic indicators.
           </p>
         </div>
         <button
           type="button"
           onClick={refetchAll}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3.5 py-2 text-xs font-medium text-ink-secondary shadow-card hover:border-accent-border hover:bg-surface-tint hover:text-accent"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           Refresh
@@ -125,7 +143,7 @@ export function DashboardPage() {
 
       <section
         aria-label="Research coverage summary"
-        className="grid grid-cols-2 gap-3 lg:grid-cols-5"
+        className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5"
       >
         <MetricTile
           label="Documents"
@@ -135,7 +153,8 @@ export function DashboardPage() {
             newsQuery.data?.total ?? statusQuery.data?.documents_total
           )}
           icon={Newspaper}
-          hint="Ingested records"
+          hint="News and filings"
+          to="/news"
         />
         <MetricTile
           label="Events"
@@ -146,6 +165,7 @@ export function DashboardPage() {
           )}
           icon={CalendarClock}
           hint="Clustered events"
+          to="/events"
         />
         <MetricTile
           label="Companies"
@@ -156,26 +176,32 @@ export function DashboardPage() {
           )}
           icon={Building2}
           hint="Canonical entities"
+          to="/companies"
         />
         <MetricTile
           label="Macro Series"
           value={countOrDash(econQuery.isLoading, econQuery.isError, econQuery.data?.total)}
           icon={Globe2}
           hint="World Bank & FRED"
+          to="/macro"
         />
         <MetricTile
           label="Reports"
           value={countOrDash(reportsQuery.isLoading, reportsQuery.isError, reportsQuery.data?.total)}
           icon={FileText}
-          hint="Saved research reports"
+          hint="Saved research"
+          to="/reports"
         />
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="mb-5 flex items-center justify-between gap-2 border-b border-border-subtle pb-3">
             <h3 className="text-sm font-semibold text-ink-primary">Latest Financial Developments</h3>
-            <Link to="/news" className="text-xs font-medium text-accent-strong hover:underline">
+            <Link
+              to="/news"
+              className="text-xs font-medium text-accent hover:text-accent-strong hover:underline"
+            >
               Explore all
             </Link>
           </div>
@@ -193,16 +219,16 @@ export function DashboardPage() {
               {newsQuery.data.items.map((doc) => {
                 const href = safeExternalUrl(doc.original_url);
                 return (
-                  <li key={doc.id} className="py-3 first:pt-0 last:pb-0">
+                  <li key={doc.id} className="py-3.5 first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] font-medium text-ink-muted">
-                        {doc.publisher} · {formatDateTime(doc.published_at)}
+                        {doc.publisher} - {formatDateTime(doc.published_at)}
                       </span>
                       <CompletenessBadge value={doc.content_completeness} />
                     </div>
                     <Link
                       to={`/news/${doc.id}`}
-                      className="mt-1 block text-sm font-medium text-ink-primary hover:text-accent-strong"
+                      className="mt-1.5 block text-[14px] font-medium leading-snug text-ink-primary hover:text-accent"
                     >
                       {doc.title}
                     </Link>
@@ -211,7 +237,7 @@ export function DashboardPage() {
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 text-[11px] text-ink-muted hover:text-accent-strong"
+                        className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted hover:text-accent"
                       >
                         Original source <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       </a>
@@ -224,7 +250,7 @@ export function DashboardPage() {
         </Card>
 
         <Card>
-          <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-border-subtle pb-3">
             <h3 className="text-sm font-semibold text-ink-primary">Observed News Sentiment</h3>
             <Badge tone="neutral">Not price prediction</Badge>
           </div>
@@ -241,29 +267,31 @@ export function DashboardPage() {
               description="No sentiment records are available yet."
             />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               <SentimentBarChart data={sentimentQuery.data.timeline} height={210} />
-              <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="rounded-lg bg-surface-elevated p-2">
-                  <p className="text-ink-muted">Positive</p>
-                  <p className="font-mono font-semibold text-emerald-500">
+              <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
+                <div className="rounded-xl border border-accent-border bg-surface-tint p-2.5">
+                  <p className="text-[11px] font-medium text-ink-muted">Positive</p>
+                  <p className="mt-0.5 font-mono text-base font-semibold text-accent">
                     {sentimentQuery.data.positive}
                   </p>
                 </div>
-                <div className="rounded-lg bg-surface-elevated p-2">
-                  <p className="text-ink-muted">Neutral</p>
-                  <p className="font-mono font-semibold text-ink-secondary">
+                <div className="rounded-xl border border-border-subtle bg-surface-elevated p-2.5">
+                  <p className="text-[11px] font-medium text-ink-muted">Neutral</p>
+                  <p className="mt-0.5 font-mono text-base font-semibold text-ink-secondary">
                     {sentimentQuery.data.neutral}
                   </p>
                 </div>
-                <div className="rounded-lg bg-surface-elevated p-2">
-                  <p className="text-ink-muted">Negative</p>
-                  <p className="font-mono font-semibold text-rose-500">
+                <div className="rounded-xl border border-rose-600/20 bg-rose-50/70 p-2.5 dark:border-rose-500/25 dark:bg-rose-500/10">
+                  <p className="text-[11px] font-medium text-ink-muted">Negative</p>
+                  <p className="mt-0.5 font-mono text-base font-semibold text-rose-700 dark:text-rose-400">
                     {sentimentQuery.data.negative}
                   </p>
                 </div>
               </div>
-              <p className="text-[11px] text-ink-muted">{sentimentQuery.data.disclaimer}</p>
+              <p className="text-[11px] leading-relaxed text-ink-muted">
+                {sentimentQuery.data.disclaimer}
+              </p>
             </div>
           )}
         </Card>
@@ -271,9 +299,12 @@ export function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card>
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-border-subtle pb-3">
             <h3 className="text-sm font-semibold text-ink-primary">Important Events</h3>
-            <Link to="/events" className="text-xs font-medium text-accent-strong hover:underline">
+            <Link
+              to="/events"
+              className="text-xs font-medium text-accent hover:text-accent-strong hover:underline"
+            >
               View all
             </Link>
           </div>
@@ -291,17 +322,17 @@ export function DashboardPage() {
               {eventsQuery.data.items.map((ev) => (
                 <li
                   key={ev.id}
-                  className="rounded-lg border border-border-subtle bg-surface-elevated/50 p-2.5"
+                  className="rounded-xl border border-border-subtle bg-surface-tint/60 p-3 transition-colors hover:border-accent-border hover:bg-surface-tint"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <Badge tone="info">{humanizeToken(ev.event_type)}</Badge>
+                    <Badge tone="success">{humanizeToken(ev.event_type)}</Badge>
                     <span className="text-[11px] text-ink-muted">
                       {formatDateOnly(ev.event_date)}
                     </span>
                   </div>
                   <Link
                     to={`/events/${ev.id}`}
-                    className="mt-1.5 block font-medium text-ink-primary hover:text-accent-strong"
+                    className="mt-2 block font-medium leading-snug text-ink-primary hover:text-accent"
                   >
                     {ev.title}
                   </Link>
@@ -312,9 +343,12 @@ export function DashboardPage() {
         </Card>
 
         <Card>
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-border-subtle pb-3">
             <h3 className="text-sm font-semibold text-ink-primary">Macroeconomic Series</h3>
-            <Link to="/macro" className="text-xs font-medium text-accent-strong hover:underline">
+            <Link
+              to="/macro"
+              className="text-xs font-medium text-accent hover:text-accent-strong hover:underline"
+            >
               Analyze
             </Link>
           </div>
@@ -332,20 +366,20 @@ export function DashboardPage() {
               {econQuery.data.items.map((s) => (
                 <li
                   key={s.id}
-                  className="rounded-lg border border-border-subtle bg-surface-elevated/50 p-2.5"
+                  className="rounded-xl border border-border-subtle bg-surface-tint/60 p-3 transition-colors hover:border-accent-border hover:bg-surface-tint"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-semibold text-accent-strong">
+                    <span className="font-mono text-[11px] font-semibold text-accent">
                       {s.series_code}
                     </span>
                     <span className="text-[11px] text-ink-muted">
-                      {s.source_name} · {s.country_code || "GLOBAL"}
+                      {s.source_name} - {s.country_code || "GLOBAL"}
                     </span>
                   </div>
-                  <p className="mt-1 font-medium text-ink-primary">{s.name}</p>
-                  <p className="mt-0.5 text-[11px] text-ink-muted">
+                  <p className="mt-1.5 font-medium leading-snug text-ink-primary">{s.name}</p>
+                  <p className="mt-1 text-[11px] text-ink-muted">
                     Updated {formatDateOnly(s.updated_at)}
-                    {s.unit ? ` · ${s.unit}` : ""}
+                    {s.unit ? ` - ${s.unit}` : ""}
                   </p>
                 </li>
               ))}
@@ -354,9 +388,12 @@ export function DashboardPage() {
         </Card>
 
         <Card>
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-border-subtle pb-3">
             <h3 className="text-sm font-semibold text-ink-primary">Recent Research Reports</h3>
-            <Link to="/reports" className="text-xs font-medium text-accent-strong hover:underline">
+            <Link
+              to="/reports"
+              className="text-xs font-medium text-accent hover:text-accent-strong hover:underline"
+            >
               Manage
             </Link>
           </div>
@@ -367,14 +404,14 @@ export function DashboardPage() {
           ) : !reportsQuery.data?.items.length ? (
             <EmptyState
               title="No reports saved yet"
-              description="Generate a structured JSON research report from any company, event, macro series, or sector."
+              description="Generate a research report from any company, event, macro series, or sector."
             />
           ) : (
             <ul className="space-y-2.5 text-xs">
               {reportsQuery.data.items.map((rep) => (
                 <li
                   key={rep.report_uid}
-                  className="rounded-lg border border-border-subtle bg-surface-elevated/50 p-2.5"
+                  className="rounded-xl border border-border-subtle bg-surface-tint/60 p-3 transition-colors hover:border-accent-border hover:bg-surface-tint"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <Badge tone="neutral">{humanizeToken(rep.report_type)}</Badge>
@@ -384,7 +421,7 @@ export function DashboardPage() {
                   </div>
                   <Link
                     to={`/reports/${rep.report_uid}`}
-                    className="mt-1.5 block font-medium text-ink-primary hover:text-accent-strong"
+                    className="mt-2 block font-medium leading-snug text-ink-primary hover:text-accent"
                   >
                     {rep.title}
                   </Link>

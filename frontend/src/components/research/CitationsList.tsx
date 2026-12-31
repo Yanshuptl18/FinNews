@@ -17,11 +17,11 @@ export function CitationsList({
   }
 
   return (
-    <section aria-label={title} className="space-y-2.5">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+    <section aria-label={title} className="space-y-3">
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
         {title} ({items.length})
       </h3>
-      <ol className="space-y-2">
+      <ol className="space-y-2.5">
         {items.map((item) => {
           const safeHref = safeExternalUrl(item.source_url);
           const completeness =
@@ -31,33 +31,33 @@ export function CitationsList({
           return (
             <li
               key={`${item.evidence_id}-${item.document_id}-${item.chunk_id ?? "doc"}`}
-              className="rounded-lg border border-border-subtle bg-surface-elevated/50 p-3 text-xs"
+              className="rounded-xl border border-border-subtle bg-surface-tint/60 p-3.5 text-xs transition-colors hover:border-accent-border hover:bg-surface-tint"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-accent-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-accent-strong">
+                  <span className="rounded-md bg-accent-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-accent">
                     {item.evidence_id}
                   </span>
-                  <span className="font-medium text-ink-primary">{item.publisher}</span>
+                  <span className="font-semibold text-ink-primary">{item.publisher}</span>
                   <span className="text-ink-muted">
                     {formatDateOnly(item.published_at)}
                   </span>
                 </div>
                 <CompletenessBadge value={completeness} />
               </div>
-              <p className="mt-1.5 font-medium text-ink-secondary">{item.title}</p>
+              <p className="mt-2 font-medium leading-snug text-ink-secondary">{item.title}</p>
               {safeHref ? (
                 <a
                   href={safeHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-accent-strong hover:underline"
+                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:text-accent-strong hover:underline"
                 >
                   Open original source
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
               ) : (
-                <span className="mt-1.5 inline-block text-[11px] text-ink-muted">
+                <span className="mt-2 inline-block text-[11px] text-ink-muted">
                   Original URL unavailable or invalid.
                 </span>
               )}

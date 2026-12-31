@@ -3,12 +3,17 @@ import type { ReactNode } from "react";
 interface CardProps {
   children: ReactNode;
   className?: string;
+  variant?: "default" | "tinted";
 }
 
-export function Card({ children, className = "" }: CardProps) {
+export function Card({ children, className = "", variant = "default" }: CardProps) {
+  const surfaceClass =
+    variant === "tinted"
+      ? "bg-surface-tint border-accent-border"
+      : "bg-surface border-border-subtle";
   return (
     <div
-      className={`rounded-xl border border-border-subtle bg-surface p-5 shadow-sm transition-colors ${className}`}
+      className={`rounded-2xl border p-5 shadow-card transition-all duration-150 ${surfaceClass} ${className}`}
     >
       {children}
     </div>
