@@ -100,7 +100,7 @@ export function Sidebar({
         </button>
         {!collapsed ? (
           <p className="mt-2.5 text-center text-[10px] text-ink-muted">
-            Public Access · No Login · ₹0 Free Stack
+            FinNews Research
           </p>
         ) : null}
       </div>

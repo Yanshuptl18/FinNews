@@ -1,9 +1,6 @@
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { Bookmark, Menu, Moon, Search, Sun } from "lucide-react";
-import { fetchHealthSummary } from "../../services/healthApi";
 import { useThemeContext, useWatchlistContext } from "../../app/appContexts";
-import { Badge } from "../ui/Badge";
 
 interface TopBarProps {
   pageTitle: string;
@@ -14,29 +11,6 @@ interface TopBarProps {
 export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProps) {
   const { theme, toggleTheme } = useThemeContext();
   const { items: watchlistItems } = useWatchlistContext();
-
-  const healthQuery = useQuery({
-    queryKey: ["health", "summary"],
-    queryFn: ({ signal }) => fetchHealthSummary(signal),
-    staleTime: 60_000,
-    retry: 0,
-  });
-
-  const apiLabel = healthQuery.isLoading
-    ? "Checking API"
-    : healthQuery.isError
-      ? "API Offline"
-      : healthQuery.data?.status === "ok"
-        ? "API Online"
-        : "API Degraded";
-
-  const apiTone = healthQuery.isLoading
-    ? "neutral"
-    : healthQuery.isError
-      ? "danger"
-      : healthQuery.data?.status === "ok"
-        ? "success"
-        : "warning";
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border-subtle bg-surface/90 px-4 backdrop-blur-sm sm:px-6">
@@ -92,10 +66,6 @@ export function TopBar({ pageTitle, onOpenMobileMenu, onOpenSearch }: TopBarProp
             <Moon className="h-4 w-4" aria-hidden="true" />
           )}
         </button>
-
-        <div className="hidden sm:block">
-          <Badge tone={apiTone}>{apiLabel}</Badge>
-        </div>
       </div>
     </header>
   );

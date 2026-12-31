@@ -418,7 +418,8 @@ describe("FinNews Phase 8 Frontend", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/sign in|log in/i)).not.toBeInTheDocument();
     expect(await screen.findByText("Central Bank Holds Benchmark Rates Steady")).toBeInTheDocument();
-    expect(screen.getByText("API Online")).toBeInTheDocument();
+    expect(screen.queryByText("Model Benchmark")).not.toBeInTheDocument();
+    expect(screen.queryByText("RAG Evaluation")).not.toBeInTheDocument();
   });
 
   it("toggles dark/light theme and persists preference in localStorage", async () => {
@@ -467,10 +468,10 @@ describe("FinNews Phase 8 Frontend", () => {
     expect(screen.getByText("2.9")).toBeInTheDocument();
   });
 
-  it("displays billing-disabled free-tier notice transparently on Assistant page", async () => {
+  it("displays temporary unavailability notice transparently on Assistant page", async () => {
     renderAt("/assistant");
-    expect(await screen.findByText(/evidence-only \(no api key\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/paid_billing_required/i)).toBeInTheDocument();
+    expect(await screen.findByText(/evidence-only mode/i)).toBeInTheDocument();
+    expect(await screen.findByText(/ai answers temporarily unavailable/i)).toBeInTheDocument();
   });
 
   it("runs Event qualitative impact analysis and renders market-price disclaimer", async () => {

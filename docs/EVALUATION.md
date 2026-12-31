@@ -2,10 +2,6 @@
 
 This document consolidates the verified final evaluation results for both the **real-world RAG pipeline** and the **financial sentiment model benchmark**. All benchmarks ran on cloud infrastructure at **₹0.00 cost** using free tiers only, with no local LLM inference and no paid fallbacks.
 
-Live interactive views:
-- RAG evaluation dashboard: https://finnews-blond.vercel.app/rag-benchmark
-- Sentiment benchmark dashboard: https://finnews-blond.vercel.app/benchmark
-
 ---
 
 ## 1. Real-World RAG Evaluation

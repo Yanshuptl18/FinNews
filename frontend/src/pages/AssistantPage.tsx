@@ -71,36 +71,27 @@ export function AssistantPage() {
         <div>
           <h2 className="text-lg font-semibold text-ink-primary">AI Financial Research Assistant</h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Evidence-grounded cloud-LLM research powered by{" "}
-            <code className="font-mono text-[11px]">POST /api/v1/assistant/answer</code>.
+            Ask questions about companies, filings, financial events, risks, and economic trends.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {statusQuery.isLoading ? (
-            <Badge tone="neutral">Checking LLM…</Badge>
+            <Badge tone="neutral">Loading assistant…</Badge>
           ) : statusQuery.isError ? (
-            <Badge tone="danger">Status unavailable</Badge>
+            <Badge tone="danger">Unavailable</Badge>
           ) : llmStatus?.configured ? (
-            <Badge tone="success">
-              {String(llmStatus.model_name ?? "Gemini")} · Free Tier
-            </Badge>
+            <Badge tone="success">Sources &amp; AI Ready</Badge>
           ) : (
-            <Badge tone="warning">Evidence-only (no API key)</Badge>
+            <Badge tone="warning">Evidence-only mode</Badge>
           )}
-          {quota ? (
-            <Badge tone={quota.disabled_category ? "danger" : "neutral"}>
-              RPM {quota.used_requests_last_minute ?? 0}/{quota.max_requests_per_minute ?? "—"} ·
-              RPD {quota.used_requests_last_day ?? 0}/{quota.max_requests_per_day ?? "—"}
-            </Badge>
-          ) : null}
         </div>
       </div>
 
       {quota?.disabled_category ? (
         <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-800 dark:text-rose-200">
-          <strong>Free-tier generation disabled ({quota.disabled_category}):</strong>{" "}
+          <strong>AI answers temporarily unavailable:</strong>{" "}
           {quota.disabled_reason ??
-            "No paid fallback or automatic billing switch is enabled. FinNews continues serving evidence-only results."}
+            "Showing matching evidence and sources only until service capacity resets."}
         </div>
       ) : null}
 
@@ -156,9 +147,7 @@ export function AssistantPage() {
         </form>
 
         <div className="border-t border-border-subtle pt-3">
-          <p className="mb-2 text-[11px] font-medium text-ink-muted">
-            Example prompts (sent live to the backend — not prewritten answers)
-          </p>
+          <p className="mb-2 text-[11px] font-medium text-ink-muted">Example questions</p>
           <div className="flex flex-wrap gap-1.5">
             {EXAMPLE_PROMPTS.map((prompt) => (
               <button

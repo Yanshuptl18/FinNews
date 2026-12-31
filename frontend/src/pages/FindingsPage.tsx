@@ -53,11 +53,7 @@ export function FindingsPage({ mode }: { mode: "risk" | "opportunity" }) {
       <div>
         <h2 className="text-lg font-semibold text-ink-primary">{title}</h2>
         <p className="mt-0.5 text-xs text-ink-muted">
-          Evidence-backed, event-deduplicated {mode} findings retrieved from{" "}
-          <code className="font-mono text-[11px]">
-            GET /api/v1/research/companies/{"{id}"}/findings
-          </code>
-          .
+          Evidence-backed, event-deduplicated {mode} findings for a selected company.
         </p>
       </div>
 

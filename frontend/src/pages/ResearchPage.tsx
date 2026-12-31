@@ -102,8 +102,7 @@ export function ResearchPage() {
       <div>
         <h2 className="text-lg font-semibold text-ink-primary">Unified Research Workspace</h2>
         <p className="mt-0.5 text-xs text-ink-muted">
-          Execute multi-module FinNews workflows via{" "}
-          <code className="font-mono text-[11px]">POST /api/v1/research/execute</code>.
+          Run company, competitor, event, macro, or report workflows from one workspace.
         </p>
       </div>
 

@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity,
   Building2,
   CalendarClock,
   ExternalLink,
@@ -12,8 +11,6 @@ import {
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
-import { ManualRefreshCard } from "../components/dashboard/ManualRefreshCard";
-import { SourceCoveragePanel } from "../components/dashboard/SourceCoveragePanel";
 import {
   CompletenessBadge,
   DisclaimerBanner,
@@ -22,7 +19,7 @@ import {
   LoadingSkeleton,
 } from "../components/common/StateViews";
 import { SentimentBarChart } from "../components/charts/SentimentBarChart";
-import { fetchIntelligenceStatus, fetchSourcesHealth } from "../services/healthApi";
+import { fetchIntelligenceStatus } from "../services/healthApi";
 import { fetchNews } from "../services/newsApi";
 import { fetchCompanies, fetchSentimentOverview } from "../services/companyApi";
 import { fetchResearchEvents } from "../services/eventApi";
@@ -61,11 +58,6 @@ export function DashboardPage() {
     queryFn: ({ signal }) => fetchIntelligenceStatus(signal),
     retry: 0,
   });
-  const sourcesQuery = useQuery({
-    queryKey: ["sources", "health"],
-    queryFn: ({ signal }) => fetchSourcesHealth(signal),
-    retry: 0,
-  });
   const newsQuery = useQuery({
     queryKey: ["news", "dashboard"],
     queryFn: ({ signal }) => fetchNews({ page: 1, page_size: 6 }, signal),
@@ -99,7 +91,6 @@ export function DashboardPage() {
 
   const refetchAll = () => {
     void statusQuery.refetch();
-    void sourcesQuery.refetch();
     void newsQuery.refetch();
     void eventsQuery.refetch();
     void companiesQuery.refetch();
@@ -119,7 +110,7 @@ export function DashboardPage() {
             Global Financial Intelligence Overview
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Live data sourced exclusively from FinNews backend APIs. Zero fabricated figures.
+            Global news, filings, companies, events, and macroeconomic indicators.
           </p>
         </div>
         <button
@@ -132,11 +123,9 @@ export function DashboardPage() {
         </button>
       </div>
 
-      <ManualRefreshCard onCompleted={refetchAll} />
-
       <section
-        aria-label="Platform coverage statistics"
-        className="grid grid-cols-2 gap-3 lg:grid-cols-6"
+        aria-label="Research coverage summary"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-5"
       >
         <MetricTile
           label="Documents"
@@ -178,19 +167,7 @@ export function DashboardPage() {
           label="Reports"
           value={countOrDash(reportsQuery.isLoading, reportsQuery.isError, reportsQuery.data?.total)}
           icon={FileText}
-          hint="Saved JSON reports"
-        />
-        <MetricTile
-          label="Sources Ready"
-          value={
-            sourcesQuery.isLoading
-              ? "…"
-              : sourcesQuery.isError || !sourcesQuery.data
-                ? "—"
-                : `${sourcesQuery.data.configured_sources}/${sourcesQuery.data.total_sources}`
-          }
-          icon={Activity}
-          hint="Configured providers"
+          hint="Saved research reports"
         />
       </section>
 
@@ -208,8 +185,8 @@ export function DashboardPage() {
             <ErrorState error={newsQuery.error} onRetry={() => void newsQuery.refetch()} />
           ) : !newsQuery.data?.items.length ? (
             <EmptyState
-              title="No ingested news records yet"
-              description="Run the Phase 2 ingestion CLI or configure a live PostgreSQL database to populate financial news."
+              title="No news records yet"
+              description="No financial news or filings are available right now."
             />
           ) : (
             <ul className="divide-y divide-border-subtle">
@@ -261,7 +238,7 @@ export function DashboardPage() {
           ) : !sentimentQuery.data || sentimentQuery.data.total === 0 ? (
             <EmptyState
               title="No sentiment data"
-              description="Run Phase 3 intelligence processing to populate document sentiment."
+              description="No sentiment records are available yet."
             />
           ) : (
             <div className="space-y-3">
@@ -418,9 +395,7 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <SourceCoveragePanel />
-
-      <DisclaimerBanner text="FinNews presents observed news, filings, and economic series stored in PostgreSQL. Macroeconomic indicators are not live market prices, and news sentiment does not predict stock returns." />
+      <DisclaimerBanner text="FinNews presents observed news, filings, and economic series. Macroeconomic indicators are not live market prices, and news sentiment does not predict stock returns." />
     </div>
   );
 }

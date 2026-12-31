@@ -48,12 +48,6 @@ const ReportDetailPage = lazy(() =>
 const WatchlistPage = lazy(() =>
   import("./pages/WatchlistPage").then((m) => ({ default: m.WatchlistPage }))
 );
-const BenchmarkPage = lazy(() =>
-  import("./pages/BenchmarkPage").then((m) => ({ default: m.BenchmarkPage }))
-);
-const RagBenchmarkPage = lazy(() =>
-  import("./pages/RagBenchmarkPage").then((m) => ({ default: m.RagBenchmarkPage }))
-);
 const NotFoundPage = lazy(() =>
   import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage }))
 );
@@ -85,8 +79,6 @@ export function App() {
       <Route path="/reports" element={<RouteShell title="Research Reports"><ReportsPage /></RouteShell>} />
       <Route path="/reports/:reportId" element={<RouteShell title="Report Viewer"><ReportDetailPage /></RouteShell>} />
       <Route path="/watchlist" element={<RouteShell title="Watchlist"><WatchlistPage /></RouteShell>} />
-      <Route path="/benchmark" element={<RouteShell title="Model Benchmark"><BenchmarkPage /></RouteShell>} />
-      <Route path="/rag-benchmark" element={<RouteShell title="RAG Evaluation"><RagBenchmarkPage /></RouteShell>} />
       <Route path="*" element={<RouteShell title="Not Found"><NotFoundPage /></RouteShell>} />
     </Routes>
   );

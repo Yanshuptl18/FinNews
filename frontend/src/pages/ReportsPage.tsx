@@ -86,9 +86,8 @@ export function ReportsPage() {
       <div>
         <h2 className="text-lg font-semibold text-ink-primary">Research Reports</h2>
         <p className="mt-0.5 text-xs text-ink-muted">
-          Generate and inspect structured JSON reports stored in PostgreSQL with validated
-          citations. Browser printing is supported on report detail pages; server PDF export is not
-          implemented.
+          Generate and read structured research reports backed by verified citations. Use your
+          browser print dialog to save a report as PDF.
         </p>
       </div>
 

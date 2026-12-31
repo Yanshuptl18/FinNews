@@ -28,7 +28,7 @@ flowchart LR
 | `llm/` | Cloud-only Gemini provider (`gemini-3.5-flash-lite`), quota manager, response cache, claim verifier, abstention fallback |
 | `research/` | Company profiles, competitor comparison, event impact, risk/opportunity, macro analysis, JSON report storage |
 | `jobs/` | CLI entry points for ingestion, processing, indexing, BM25 reindexing, and retention cleanup |
-| `api/` | FastAPI router exposing **70** public endpoints with OpenAPI docs at `/docs` |
+| `api/` | FastAPI router exposing **57** public endpoints with OpenAPI docs at `/docs` |
 
 ## Key Design Decisions
 

@@ -17,7 +17,7 @@ Collects official central bank, regulatory, SEC, and macroeconomic updates into 
 
 <br />
 
-[Live App](https://finnews-blond.vercel.app) | [API Docs](https://finnews-h33t.onrender.com/docs) | [RAG Dashboard](https://finnews-blond.vercel.app/rag-benchmark) | [Sentiment Dashboard](https://finnews-blond.vercel.app/benchmark) | [Documentation](docs/ARCHITECTURE.md)
+[Live App](https://finnews-blond.vercel.app) | [API Docs](https://finnews-h33t.onrender.com/docs) | [Documentation](docs/ARCHITECTURE.md)
 
 </div>
 
@@ -127,7 +127,7 @@ FinNews/
 |-- backend/
 |   |-- alembic/             # PostgreSQL + pgvector schema migrations
 |   |-- app/
-|   |   |-- api/             # FastAPI router and 70 public REST endpoints
+|   |   |-- api/             # FastAPI router and 57 public REST endpoints
 |   |   |-- core/            # Settings, logging, rate limits, SSRF checks
 |   |   |-- db/ and models/  # SQLAlchemy 2 ORM and session handling
 |   |   |-- ingestion/       # Source connectors, dedup, catalog, refresh lock
@@ -142,7 +142,7 @@ FinNews/
 |   `-- src/
 |       |-- components/      # Shared UI, charts, dashboard, research views
 |       |-- hooks/           # Theme and localStorage watchlist hooks
-|       |-- pages/           # Overview, News, Companies, Assistant, Benchmarks
+|       |-- pages/           # Overview, News, Companies, Assistant, Research
 |       `-- services/        # Typed API clients
 |-- docs/                    # Architecture, DB, API, deployment, testing, eval
 |-- infra/                   # Optional local PostgreSQL + pgvector Docker setup

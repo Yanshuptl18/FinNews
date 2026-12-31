@@ -80,8 +80,7 @@ export function CompetitorsPage() {
           Competitor Intelligence &amp; Comparison
         </h2>
         <p className="mt-0.5 text-xs text-ink-muted">
-          Compatibility-checked comparison powered by{" "}
-          <code className="font-mono text-[11px]">POST /api/v1/research/companies/compare</code>.
+          Side-by-side comparison checked for matching periods, currencies, and units.
         </p>
       </div>
 

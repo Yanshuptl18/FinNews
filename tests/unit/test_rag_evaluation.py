@@ -5,12 +5,11 @@ from __future__ import annotations
 import json
 from collections.abc import Generator
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, inspect, select
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session, sessionmaker
 
 from alembic import command
@@ -20,7 +19,6 @@ from app.db.session import get_db
 from app.llm.exceptions import LLMBillingRequiredError, LLMQuotaError
 from app.llm.gemini import classify_gemini_error
 from app.main import create_app
-from app.models.rag_eval import RagEvalMetric, RagEvalRun
 from app.rag.evaluation import (
     abstention_confusion_matrix,
     hit_rate_at_k,
@@ -161,83 +159,16 @@ def test_alembic_0007_upgrade_downgrade_roundtrip(
         get_settings.cache_clear()
 
 
-def test_rag_eval_api_security_and_exports(sqlite_session: Session) -> None:
+def test_rag_status_reflects_configured_gemini_key(sqlite_session: Session) -> None:
     settings = Settings(
         app_env="test",
         rate_limit_enabled=False,
-        benchmark_trigger_secret="secret-p20",
-        github_dispatch_token="ghp-mock",
     )
     app = create_app(settings)
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_db] = lambda: sqlite_session
     client = TestClient(app)
 
-    # Seed one completed run + overall metric
-    run = RagEvalRun(
-        run_uid="rageval-test-1",
-        dataset_version="finnews-live-17-v1",
-        corpus_snapshot_hash="abcd1234",
-        corpus_doc_count=17,
-        status="completed",
-        retrieval_modes=["sparse_bm25"],
-        total_queries=36,
-        completed_queries=36,
-        cost_inr=0.0,
-    )
-    sqlite_session.add(run)
-    sqlite_session.flush()
-    sqlite_session.add(
-        RagEvalMetric(
-            run_id=run.id,
-            mode="sparse_bm25",
-            scope="overall",
-            n_queries=23,
-            recall_at_5=0.913,
-            recall_at_10=0.9565,
-            mrr_at_10=0.8261,
-            ndcg_at_5=0.84,
-            ndcg_at_10=0.86,
-            hit_at_1=0.78,
-            hit_at_5=0.95,
-        )
-    )
-    sqlite_session.commit()
-
-    ov = client.get("/api/v1/rag-eval/overview")
-    assert ov.status_code == 200
-    assert ov.json()["paid_fallback_enabled"] is False
-    assert ov.json()["latest_run"]["corpus_doc_count"] == 17
-
-    exp_csv = client.get(f"/api/v1/rag-eval/runs/{run.id}/export", params={"format": "csv"})
-    assert exp_csv.status_code == 200
-    assert "ndcg_at_10" in exp_csv.text
-    assert "0.86" in exp_csv.text
-
-    # Wrong secret -> 403
-    bad = client.post(
-        "/api/v1/rag-eval/runs/trigger",
-        json={"modes": ["sparse_bm25"]},
-        headers={"X-Benchmark-Secret": "wrong"},
-    )
-    assert bad.status_code == 403
-
-    # Valid trigger dispatches workflow -> 202
-    with patch(
-        "app.api.routes.rag_eval._dispatch_rag_workflow", return_value=(True, None)
-    ):
-        ok = client.post(
-            "/api/v1/rag-eval/runs/trigger",
-            json={"modes": ["sparse_bm25"]},
-            headers={"X-Benchmark-Secret": "secret-p20"},
-        )
-        assert ok.status_code == 202
-        created = sqlite_session.scalar(
-            select(RagEvalRun).where(RagEvalRun.status == "queued")
-        )
-        assert created is not None
-
-    # Dynamic rag/status flag reflects configured gemini_api_key
     s_rag = client.get("/api/v1/rag/status")
     assert s_rag.status_code == 200
     assert s_rag.json()["llm_answer_generation_enabled"] is bool(

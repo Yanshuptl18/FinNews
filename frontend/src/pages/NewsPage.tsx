@@ -64,8 +64,7 @@ export function NewsPage() {
       <div>
         <h2 className="text-lg font-semibold text-ink-primary">Financial News Explorer</h2>
         <p className="mt-0.5 text-xs text-ink-muted">
-          Filter normalized articles, announcements, and filings from{" "}
-          <code className="font-mono text-[11px]">GET /api/v1/news</code>.
+          Search and filter financial articles, announcements, and regulatory filings.
         </p>
       </div>
 

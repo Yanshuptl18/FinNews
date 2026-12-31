@@ -1,6 +1,6 @@
 # FinNews API Documentation
 
-FinNews exposes **70 public REST endpoints** under `/api/v1` (plus `GET /`). No login, JWT, or browser API key is required. Rate limiting returns `HTTP 429` with a `Retry-After` header.
+FinNews exposes **57 public REST endpoints** under `/api/v1` (plus `GET /`). No login, JWT, or browser API key is required. Rate limiting returns `HTTP 429` with a `Retry-After` header.
 
 Interactive schemas are served directly at:
 - Swagger UI: https://finnews-h33t.onrender.com/docs
@@ -87,20 +87,3 @@ Interactive schemas are served directly at:
 | `GET` | `/api/v1/research/reports` | List persisted JSON research reports |
 | `GET` | `/api/v1/research/reports/{report_id}` | Fetch saved report payload |
 | `POST` | `/api/v1/research/reports/generate` | Generate and persist a structured report |
-
-## Evaluation & Benchmarks
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/v1/rag-eval/overview` | Latest RAG evaluation summary |
-| `GET` | `/api/v1/rag-eval/runs` | List RAG evaluation runs |
-| `GET` | `/api/v1/rag-eval/runs/{run_id}` | Detailed run metrics & sweep |
-| `GET` | `/api/v1/rag-eval/runs/{run_id}/queries` | Per-query retrieval & answer rows |
-| `GET` | `/api/v1/rag-eval/runs/{run_id}/export` | Export RAG results (JSON/CSV) |
-| `POST` | `/api/v1/rag-eval/runs/trigger` | Coordinator trigger for cloud RAG worker |
-| `GET` | `/api/v1/benchmark/overview` | Latest sentiment benchmark summary |
-| `GET` | `/api/v1/benchmark/runs` | List sentiment benchmark runs |
-| `GET` | `/api/v1/benchmark/runs/{run_id}` | Sentiment run metrics |
-| `GET` | `/api/v1/benchmark/runs/{run_id}/predictions` | Per-sample model predictions |
-| `GET` | `/api/v1/benchmark/runs/{run_id}/errors` | Error analysis breakdown |
-| `GET` | `/api/v1/benchmark/runs/{run_id}/export` | Export benchmark results (JSON/CSV) |
-| `POST` | `/api/v1/benchmark/runs/trigger` | Coordinator trigger for cloud sentiment worker |
