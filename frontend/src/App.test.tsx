@@ -498,7 +498,8 @@ describe("FinNews Phase 8 Frontend", () => {
     renderAt("/");
     expect(await screen.findByText(/evidence before/i)).toBeInTheDocument();
     expect(await screen.findByText(/six layers\. one grounded answer\./i)).toBeInTheDocument();
-    expect(screen.getByText(/layer 04 of 06/i)).toBeInTheDocument();
+    expect(screen.getByText(/layer 04 \/ 06/i)).toBeInTheDocument();
+    expect(screen.queryByText(/technology stack/i)).not.toBeInTheDocument();
 
     const exploreLinks = screen.getAllByRole("link", { name: /explore finnews/i });
     expect(exploreLinks.length).toBeGreaterThanOrEqual(1);

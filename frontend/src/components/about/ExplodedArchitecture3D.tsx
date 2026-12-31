@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
-import { Database, FileText, Globe2, Layers, Search, Sparkles } from "lucide-react";
-import { SlidingTabs } from "../motion/SlidingTabs";
+import { ArrowDown, Database, FileText, Globe2, Layers, Search, Sparkles } from "lucide-react";
 import { useSectionScrollProgress } from "../../hooks/useScrollProgress";
 import { useReducedMotion } from "../../hooks/useMotion";
 
@@ -11,39 +10,39 @@ interface ArchitectureLayer {
   shortTitle: string;
   icon: typeof Globe2;
   summary: string;
-  components: string[];
+  highlights: string[];
 }
 
 const LAYERS: ArchitectureLayer[] = [
   {
     id: "sources",
     index: "01",
-    title: "Financial News & Official Data Sources",
-    shortTitle: "Data Sources",
+    title: "Financial Sources",
+    shortTitle: "Financial Sources",
     icon: Globe2,
     summary:
-      "Public regulatory filings, financial feeds, global news metadata, and macroeconomic series.",
-    components: ["RSS & Atom Feeds", "SEC EDGAR Filings", "GDELT", "World Bank", "FRED"],
+      "Public regulatory filings, central bank announcements, global financial news, and official economic releases.",
+    highlights: ["Regulatory Filings", "Central Banks", "Financial News", "Economic Data"],
   },
   {
-    id: "ingestion",
+    id: "processing",
     index: "02",
-    title: "Document Ingestion & Processing",
-    shortTitle: "Ingestion & Processing",
+    title: "Document Processing",
+    shortTitle: "Document Processing",
     icon: FileText,
     summary:
-      "Normalizes incoming records, enforces publisher licensing rules, removes duplicates, links companies, and clusters events.",
-    components: ["Deduplication", "Entity Resolution", "Event Clustering", "Sentiment Analysis"],
+      "Cleans incoming records, respects publisher licensing, removes duplicates, links companies, and groups related events.",
+    highlights: ["Deduplication", "Company Linking", "Event Clustering", "Sentiment"],
   },
   {
-    id: "storage",
+    id: "knowledge",
     index: "03",
-    title: "Neon PostgreSQL & pgvector Storage",
-    shortTitle: "PostgreSQL & pgvector",
+    title: "Structured Knowledge Store",
+    shortTitle: "Knowledge Store",
     icon: Database,
     summary:
-      "Stores relational financial records, document chunks, 768-dimensional embeddings, and sparse search terms in one database.",
-    components: ["PostgreSQL", "pgvector HNSW", "BM25 Index", "Alembic Migrations"],
+      "Organizes processed passages, meaning-based search vectors, keyword terms, companies, and event timelines in one place.",
+    highlights: ["Passage Vectors", "Keyword Index", "Company Records", "Event Links"],
   },
   {
     id: "retrieval",
@@ -52,18 +51,18 @@ const LAYERS: ArchitectureLayer[] = [
     shortTitle: "Hybrid Retrieval",
     icon: Search,
     summary:
-      "Blends dense vector similarity with sparse keyword matching, adapts weights by query intent, and ranks supporting evidence.",
-    components: ["Dense Vector Search", "BM25 Sparse Search", "Adaptive RRF", "Reranking"],
+      "Combines meaning similarity with exact keyword matching, adjusts weighting by question type, and ranks the strongest evidence.",
+    highlights: ["Semantic Search", "Exact Keywords", "Adaptive Weighting", "Reranking"],
   },
   {
     id: "research",
     index: "05",
-    title: "Gemini Cloud Research",
-    shortTitle: "Gemini Research",
+    title: "AI Research Engine",
+    shortTitle: "AI Research",
     icon: Sparkles,
     summary:
-      "Coordinates multi-module research workflows and generates structured summaries using free-tier cloud models when available.",
-    components: ["Query Planning", "Sufficiency Gating", "Gemini Cloud API", "Quota Guards"],
+      "Breaks down complex questions, checks whether stored sources cover the topic thoroughly, and coordinates concise synthesis.",
+    highlights: ["Question Planning", "Coverage Check", "Research Synthesis"],
   },
   {
     id: "answers",
@@ -72,12 +71,18 @@ const LAYERS: ArchitectureLayer[] = [
     shortTitle: "Cited Answers",
     icon: Layers,
     summary:
-      "Verifies attached source citations, surfaces contradictions, and switches to safe abstention when evidence is insufficient.",
-    components: ["Citation Validation", "Contradiction Checks", "Safe Abstention", "Source Links"],
+      "Links every supported claim back to its source document, flags conflicting reports, and declines to guess on weak evidence.",
+    highlights: ["Source Citations", "Contradictions", "Safe Abstention"],
   },
 ];
 
 type ViewMode = "auto" | "exploded" | "assembled";
+
+const MODE_OPTIONS: { id: ViewMode; label: string }[] = [
+  { id: "auto", label: "Scroll View" },
+  { id: "exploded", label: "Exploded" },
+  { id: "assembled", label: "Assembled" },
+];
 
 export function ExplodedArchitecture3D() {
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -86,62 +91,80 @@ export function ExplodedArchitecture3D() {
   const [selectedId, setSelectedId] = useState<string>("retrieval");
   const [viewMode, setViewMode] = useState<ViewMode>("auto");
 
-  // Clamp auto mode to a clean minimum separation (0.34..1.0) so layers never mash into a blob
-  const rawScroll = Math.max(0, Math.min(1, (progress - 0.16) / 0.42));
-  const scrollExplode = 0.34 + rawScroll * 0.66;
+  const rawScroll = Math.max(0, Math.min(1, (progress - 0.14) / 0.44));
+  const scrollExplode = 0.36 + rawScroll * 0.64;
   const explodeFactor =
     viewMode === "exploded" ? 1 : viewMode === "assembled" ? 0.24 : reduced ? 1 : scrollExplode;
 
   const activeLayer = LAYERS.find((layer) => layer.id === selectedId) ?? LAYERS[0];
   const ActiveIcon = activeLayer.icon;
-
-  // Vertical spacing in px between stacked isometric plates (calibrated so all 6 fit inside the 560px stage)
-  const plateGapPx = 20 + explodeFactor * 36;
+  const plateGapPx = 22 + explodeFactor * 36;
 
   return (
     <div ref={sectionRef} className="space-y-12">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="max-w-xl">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4aa988]">
-            System Architecture
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#3FF3F5]">
+            How It Connects
           </p>
-          <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-chrome-ink sm:text-4xl">
+          <h2 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#F2F6F6] sm:text-4xl">
             Six layers. One grounded answer.
           </h2>
-          <p className="mt-2.5 text-sm leading-relaxed text-chrome-muted">
-            Scroll to separate the stack or select any layer to inspect how FinNews turns raw
-            financial disclosures into cited research.
+          <p className="mt-3 text-sm leading-relaxed text-[#9BB0AF]">
+            Scroll to separate the research pipeline or select any layer to trace how public
+            financial sources become verified, cited answers.
           </p>
         </div>
 
-        <SlidingTabs
-          variant="chrome"
-          ariaLabel="Architecture view mode"
-          activeId={viewMode}
-          onChange={(id) => setViewMode(id as ViewMode)}
-          items={[
-            { id: "auto", label: "Scroll View" },
-            { id: "exploded", label: "Exploded" },
-            { id: "assembled", label: "Assembled" },
-          ]}
-        />
+        {/* Mode Switcher — Matte Black + Ocean Green + Ice Blue */}
+        <div
+          role="tablist"
+          aria-label="Architecture view mode"
+          className="inline-flex w-fit items-center gap-1 rounded-lg border border-[#277F78]/40 bg-[#111717] p-1"
+        >
+          {MODE_OPTIONS.map((opt) => {
+            const active = viewMode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setViewMode(opt.id)}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
+                  active
+                    ? "border border-[#3FF3F5]/40 bg-[#277F78]/35 text-[#F2F6F6]"
+                    : "border border-transparent text-[#8CA3A1] hover:text-[#F2F6F6]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-        {/* Desktop 3D Isometric Stack — cleanly bounded inside its own stage with zero overlap */}
+        {/* Desktop 3D Isometric Stack */}
         <div className="hidden lg:col-span-7 lg:flex lg:items-center lg:justify-center">
-          <div className="relative flex h-[560px] w-full max-w-[560px] items-center justify-center rounded-2xl border border-chrome-border/60 bg-[#0d1312]/60 px-6 py-8">
-            {/* Soft ambient light beneath the stack */}
+          <div className="relative flex h-[560px] w-full max-w-[580px] items-center justify-center rounded-2xl border border-[#277F78]/30 bg-[#0D1313] px-6 py-8">
+            {/* Soft Ocean Green ambient pool */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-16 bottom-8 h-28 rounded-full bg-[#176b50]/20 blur-3xl"
+              className="pointer-events-none absolute inset-x-14 bottom-10 h-28 rounded-full bg-[#277F78]/20 blur-3xl"
             />
 
-            {/* Subtle vertical guide rail behind stack */}
+            {/* Directional Flow Indicator Rail on left inside stage */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-12 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[#2e8b6c]/35 to-transparent"
-            />
+              className="pointer-events-none absolute inset-y-14 left-6 flex flex-col items-center justify-between text-[10px] font-mono uppercase tracking-[0.14em] text-[#7D9896]"
+            >
+              <span>Answer</span>
+              <span className="my-2 flex flex-1 flex-col items-center justify-center">
+                <span className="h-full w-px bg-gradient-to-t from-[#277F78] via-[#3FF3F5]/55 to-[#3FF3F5]" />
+              </span>
+              <span>Sources</span>
+            </div>
 
             <div
               className="relative h-[460px] w-full max-w-[440px] origin-center scale-[0.9] xl:scale-100"
@@ -149,14 +172,11 @@ export function ExplodedArchitecture3D() {
             >
               <div
                 className="relative h-full w-full"
-                style={{
-                  transformStyle: "preserve-3d",
-                }}
+                style={{ transformStyle: "preserve-3d" }}
               >
                 {LAYERS.map((layer, idx) => {
                   const LayerIcon = layer.icon;
                   const isSelected = layer.id === selectedId;
-                  // Stack top-down visually: layer 06 (Answers) on top, layer 01 (Sources) at bottom
                   const reversedIdx = LAYERS.length - 1 - idx;
                   const yOffset = (reversedIdx - 2.5) * plateGapPx;
 
@@ -168,46 +188,47 @@ export function ExplodedArchitecture3D() {
                       onFocus={() => setSelectedId(layer.id)}
                       aria-pressed={isSelected}
                       aria-label={`Inspect layer ${layer.index}: ${layer.title}`}
-                      className="absolute left-1/2 top-1/2 flex h-[156px] w-[280px] flex-col justify-between rounded-xl border px-5 py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#4aa988]"
+                      className="absolute left-1/2 top-1/2 flex h-[156px] w-[280px] flex-col justify-between rounded-xl border px-5 py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#3FF3F5]"
                       style={{
                         zIndex: isSelected ? 20 : idx + 1,
                         transform: `translate(-50%, calc(-50% + ${yOffset.toFixed(1)}px)) rotateX(56deg) rotateZ(-28deg)`,
                         background: isSelected
-                          ? "linear-gradient(135deg, rgba(23, 107, 80, 0.44) 0%, rgba(17, 24, 23, 0.98) 72%)"
-                          : "linear-gradient(135deg, rgba(32, 41, 37, 0.96) 0%, rgba(17, 24, 23, 0.96) 100%)",
+                          ? "linear-gradient(135deg, rgba(39, 127, 120, 0.52) 0%, rgba(11, 11, 12, 0.96) 78%)"
+                          : "linear-gradient(135deg, rgba(22, 46, 44, 0.92) 0%, rgba(11, 11, 12, 0.95) 100%)",
                         borderColor: isSelected
-                          ? "rgba(74, 169, 136, 0.92)"
-                          : "rgba(48, 59, 53, 0.95)",
+                          ? "rgba(63, 243, 245, 0.72)"
+                          : "rgba(39, 127, 120, 0.42)",
                         boxShadow: isSelected
-                          ? "0 18px 36px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(74, 169, 136, 0.3)"
-                          : "0 10px 24px rgba(0, 0, 0, 0.45)",
+                          ? "0 18px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(63, 243, 245, 0.22)"
+                          : "0 10px 24px rgba(0, 0, 0, 0.5)",
                         transition: reduced
                           ? "none"
                           : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background 180ms ease, box-shadow 220ms ease",
                       }}
                     >
                       <div className="space-y-1.5">
-                        <p className="truncate font-mono text-[10px] text-chrome-muted">
-                          {layer.components.slice(0, 3).join(" · ")}
+                        <p className="truncate font-mono text-[10px] text-[#8CA3A1]">
+                          {layer.highlights.slice(0, 3).join(" · ")}
                         </p>
-                        <div className="h-px w-full bg-gradient-to-r from-[#2e8b6c]/60 via-[#303b35] to-transparent" />
+                        <div className="h-px w-full bg-gradient-to-r from-[#277F78]/80 via-[#277F78]/25 to-transparent" />
                       </div>
+                      {/* Bottom-edge label stays 100% unobstructed below upper plates */}
                       <div className="flex items-center justify-between gap-2 pt-2">
                         <span className="flex min-w-0 items-center gap-2">
                           <span
                             className={`shrink-0 font-mono text-xs font-semibold ${
-                              isSelected ? "text-[#6cd0ad]" : "text-chrome-muted"
+                              isSelected ? "text-[#3FF3F5]" : "text-[#63B5AE]"
                             }`}
                           >
                             {layer.index}
                           </span>
-                          <span className="truncate text-[13px] font-semibold text-chrome-ink">
+                          <span className="truncate text-[13px] font-semibold text-[#F2F6F6]">
                             {layer.shortTitle}
                           </span>
                         </span>
                         <LayerIcon
                           className={`h-4 w-4 shrink-0 ${
-                            isSelected ? "text-[#6cd0ad]" : "text-chrome-muted"
+                            isSelected ? "text-[#3FF3F5]" : "text-[#63B5AE]"
                           }`}
                           aria-hidden="true"
                         />
@@ -220,63 +241,78 @@ export function ExplodedArchitecture3D() {
           </div>
         </div>
 
-        {/* Mobile/Tablet Clean Stacked Layer Cards */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:hidden">
-          {[...LAYERS].reverse().map((layer) => {
+        {/* Mobile/Tablet Flow List with directional connectors */}
+        <div className="flex flex-col gap-1 lg:hidden">
+          {[...LAYERS].reverse().map((layer, idx) => {
             const LayerIcon = layer.icon;
             const isSelected = layer.id === selectedId;
             return (
-              <button
-                key={layer.id}
-                type="button"
-                onClick={() => setSelectedId(layer.id)}
-                aria-pressed={isSelected}
-                className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors ${
-                  isSelected
-                    ? "border-[#2e8b6c]/80 bg-[#176b50]/20 text-chrome-ink"
-                    : "border-chrome-border bg-chrome-surface/70 text-chrome-muted hover:text-chrome-ink"
-                }`}
-              >
-                <span className="flex min-w-0 items-center gap-3">
-                  <span className="shrink-0 font-mono text-xs font-semibold text-[#4aa988]">
-                    {layer.index}
+              <div key={layer.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(layer.id)}
+                  aria-pressed={isSelected}
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors ${
+                    isSelected
+                      ? "border-[#3FF3F5]/65 bg-[#277F78]/25 text-[#F2F6F6]"
+                      : "border-[#277F78]/30 bg-[#101818] text-[#9BB0AF] hover:text-[#F2F6F6]"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`shrink-0 font-mono text-xs font-semibold ${
+                        isSelected ? "text-[#3FF3F5]" : "text-[#58AAA3]"
+                      }`}
+                    >
+                      {layer.index}
+                    </span>
+                    <span className="truncate text-sm font-medium">{layer.shortTitle}</span>
                   </span>
-                  <span className="truncate text-sm font-medium">{layer.shortTitle}</span>
-                </span>
-                <LayerIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              </button>
+                  <LayerIcon
+                    className={`h-4 w-4 shrink-0 ${
+                      isSelected ? "text-[#3FF3F5]" : "text-[#58AAA3]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {idx < LAYERS.length - 1 ? (
+                  <div className="flex justify-center py-0.5 text-[#277F78]" aria-hidden="true">
+                    <ArrowDown className="h-3 w-3 rotate-180" />
+                  </div>
+                ) : null}
+              </div>
             );
           })}
         </div>
 
-        {/* Sharp Foreground Layer Details Panel */}
+        {/* Layer Specification Panel */}
         <div className="space-y-5 lg:col-span-5">
-          <div className="rounded-xl border border-chrome-border bg-chrome-surface/90 p-6 shadow-modal backdrop-blur-md">
-            <div className="flex items-center justify-between border-b border-chrome-border pb-4">
-              <span className="font-mono text-xs font-semibold text-[#4aa988]">
-                Layer {activeLayer.index} of 06
+          <div className="rounded-2xl border border-[#277F78]/40 bg-[#111A1A] p-6 sm:p-7">
+            <div className="flex items-center justify-between border-b border-[#277F78]/25 pb-4">
+              <span className="font-mono text-xs font-semibold text-[#3FF3F5]">
+                Layer {activeLayer.index} / 06
               </span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#2e8b6c]/40 bg-[#176b50]/20 text-[#6cd0ad]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3FF3F5]/30 bg-[#277F78]/25 text-[#3FF3F5]">
                 <ActiveIcon className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
 
-            <h3 className="mt-4 text-xl font-semibold tracking-tight text-chrome-ink">
+            <h3 className="mt-5 text-xl font-semibold tracking-tight text-[#F2F6F6]">
               {activeLayer.title}
             </h3>
-            <p className="mt-2.5 text-sm leading-relaxed text-chrome-muted">
+            <p className="mt-2.5 text-sm leading-relaxed text-[#9BB0AF]">
               {activeLayer.summary}
             </p>
 
-            <div className="mt-5 border-t border-chrome-border pt-4">
-              <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-chrome-muted">
-                Core Components
+            <div className="mt-6 border-t border-[#277F78]/25 pt-5">
+              <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7D9896]">
+                Key Responsibilities
               </p>
               <div className="flex flex-wrap gap-2">
-                {activeLayer.components.map((item) => (
+                {activeLayer.highlights.map((item) => (
                   <span
                     key={item}
-                    className="rounded-md border border-chrome-border bg-chrome px-2.5 py-1 font-mono text-[11px] text-chrome-ink"
+                    className="rounded-md border border-[#277F78]/45 bg-[#0B0B0C] px-2.5 py-1 text-[11px] font-medium text-[#D5E3E2]"
                   >
                     {item}
                   </span>
@@ -285,6 +321,7 @@ export function ExplodedArchitecture3D() {
             </div>
           </div>
 
+          {/* Desktop Layer Quick Selector */}
           <div className="hidden grid-cols-2 gap-2 lg:grid xl:grid-cols-3">
             {LAYERS.map((layer) => {
               const isSelected = layer.id === selectedId;
@@ -293,13 +330,17 @@ export function ExplodedArchitecture3D() {
                   key={layer.id}
                   type="button"
                   onClick={() => setSelectedId(layer.id)}
-                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-[11px] transition-colors ${
+                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[11px] transition-colors ${
                     isSelected
-                      ? "border-[#2e8b6c]/75 bg-[#176b50]/25 font-semibold text-chrome-ink"
-                      : "border-chrome-border bg-chrome-surface/50 text-chrome-muted hover:text-chrome-ink"
+                      ? "border-[#3FF3F5]/55 bg-[#277F78]/30 font-semibold text-[#F2F6F6]"
+                      : "border-[#277F78]/25 bg-[#0F1515] text-[#8CA3A1] hover:border-[#277F78]/55 hover:text-[#F2F6F6]"
                   }`}
                 >
-                  <span className="shrink-0 font-mono text-[10px] text-[#4aa988]">
+                  <span
+                    className={`shrink-0 font-mono text-[10px] ${
+                      isSelected ? "text-[#3FF3F5]" : "text-[#58AAA3]"
+                    }`}
+                  >
                     {layer.index}
                   </span>
                   <span className="truncate">{layer.shortTitle}</span>
