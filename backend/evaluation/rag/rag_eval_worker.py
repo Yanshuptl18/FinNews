@@ -462,8 +462,7 @@ def _build_answer_eval_extra(
         for a in ans_rows
         if not a.is_answerable
         and (a.abstention_bucket or "") != ""
-        and not str(a.abstention_bucket).startswith("unseen_")
-        and not str(a.abstention_bucket).startswith("v3_unseen_")
+        and not str(a.abstention_bucket).startswith(("unseen_", "v3_unseen_", "v4_unseen_"))
     ]
     seen_fn = sum(1 for a in seen_rows if a.abstention_label == "FN")
     seen_tp = sum(1 for a in seen_rows if a.abstention_label == "TP")
@@ -479,6 +478,12 @@ def _build_answer_eval_extra(
         if not a.is_answerable and str(a.abstention_bucket or "").startswith("v3_unseen_")
     ]
     v3_unseen_tp = sum(1 for a in v3_unseen_rows if a.abstention_label == "TP")
+    v4_unseen_rows = [
+        a
+        for a in ans_rows
+        if not a.is_answerable and str(a.abstention_bucket or "").startswith("v4_unseen_")
+    ]
+    v4_unseen_tp = sum(1 for a in v4_unseen_rows if a.abstention_label == "TP")
     extra_ans: dict[str, Any] = {
         "abstention": ab_matrix,
         "gate_abstention": ab_matrix,
@@ -504,6 +509,11 @@ def _build_answer_eval_extra(
         "v3_unseen_abstention_tp": v3_unseen_tp,
         "v3_unseen_abstention_recall": (
             round(v3_unseen_tp / len(v3_unseen_rows), 4) if v3_unseen_rows else None
+        ),
+        "v4_unseen_abstention_total": len(v4_unseen_rows),
+        "v4_unseen_abstention_tp": v4_unseen_tp,
+        "v4_unseen_abstention_recall": (
+            round(v4_unseen_tp / len(v4_unseen_rows), 4) if v4_unseen_rows else None
         ),
         "seen_abstention_fn": seen_fn,
         "dense_weight": dense_weight,
